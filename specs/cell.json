@@ -155,7 +155,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -296,7 +296,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -439,7 +439,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -587,7 +587,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -750,7 +750,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -912,7 +912,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -1071,7 +1071,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -1258,7 +1258,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -1501,7 +1501,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -1647,7 +1647,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -1797,7 +1797,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -1971,7 +1971,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -2121,7 +2121,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -2277,7 +2277,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -2431,7 +2431,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -2585,7 +2585,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -2735,7 +2735,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -2886,7 +2886,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -3019,7 +3019,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -3164,7 +3164,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -3308,7 +3308,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -3448,7 +3448,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -3582,7 +3582,7 @@
             "required": true,
             "schema": {
               "description": "Repository ULID.",
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -3783,7 +3783,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -3923,7 +3923,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -4072,7 +4072,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -4238,7 +4238,7 @@
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -18142,7 +18142,7 @@
     },
     "/repos/{repo_id}/changes/{number}/ci-pr": {
       "post": {
-        "description": "Ensures a Trail has a CI pull request via the opaque repo id path; behaviour, claim protection, 201 response, and Location match the host-addressed route.",
+        "description": "Ensures a Trail has a CI pull request via the opaque repo id path; behaviour, claim protection, 201 response, Location and the 422 forge_unsupported refusal match the host-addressed route.",
         "operationId": "changesCreateCIPrByRepoID",
         "parameters": [
           {
@@ -20224,7 +20224,7 @@
     },
     "/repos/{repo_id}/changes/{number}/merge": {
       "post": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nFailures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `branch_not_found`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repository_unavailable`, or `service_unavailable`, Entire's own services, including a mirror syncing or frozen (`Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
         "operationId": "changesMergeSubmitByRepoID",
         "parameters": [
           {
@@ -20317,16 +20317,6 @@
               }
             },
             "description": "Conflict"
-          },
-          "412": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Precondition Failed"
           },
           "422": {
             "content": {
@@ -23326,7 +23316,7 @@
     },
     "/repos/{repo_id}/changes/{number}/update-branch": {
       "post": {
-        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually.",
+        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `branch_conflict` (resolve manually), `branch_moved` or `upstream_refused`. 422: `branch_not_found`, `merge_not_mergeable`, `invalid_request`, `no_linked_branch` or `trail_not_open`. 403: `merge_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `service_unavailable` (Entire's own services) or `repo_not_synced`. 502: `provider_error` or `comparison_unavailable`.",
         "operationId": "changesUpdateBranchByRepoID",
         "parameters": [
           {
@@ -36082,7 +36072,7 @@
     "/repos/{repo_id}/trails/{number}/ci-pr": {
       "post": {
         "deprecated": true,
-        "description": "Ensures a Trail has a CI pull request via the opaque repo id path; behaviour, claim protection, 201 response, and Location match the host-addressed route.",
+        "description": "Ensures a Trail has a CI pull request via the opaque repo id path; behaviour, claim protection, 201 response, Location and the 422 forge_unsupported refusal match the host-addressed route.",
         "operationId": "trailsCreateCIPrByRepoID",
         "parameters": [
           {
@@ -38176,7 +38166,7 @@
     "/repos/{repo_id}/trails/{number}/merge": {
       "post": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nFailures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `branch_not_found`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repository_unavailable`, or `service_unavailable`, Entire's own services, including a mirror syncing or frozen (`Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
         "operationId": "trailsMergeSubmitByRepoID",
         "parameters": [
           {
@@ -38269,16 +38259,6 @@
               }
             },
             "description": "Conflict"
-          },
-          "412": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Precondition Failed"
           },
           "422": {
             "content": {
@@ -41296,7 +41276,7 @@
     "/repos/{repo_id}/trails/{number}/update-branch": {
       "post": {
         "deprecated": true,
-        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually.",
+        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `branch_conflict` (resolve manually), `branch_moved` or `upstream_refused`. 422: `branch_not_found`, `merge_not_mergeable`, `invalid_request`, `no_linked_branch` or `trail_not_open`. 403: `merge_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `service_unavailable` (Entire's own services) or `repo_not_synced`. 502: `provider_error` or `comparison_unavailable`.",
         "operationId": "trailsUpdateBranchByRepoID",
         "parameters": [
           {
@@ -45960,7 +45940,7 @@
     },
     "/trails/{host}/{owner}/{repo}/{number}/ci-pr": {
       "post": {
-        "description": "Ensures an open GitHub-backed Trail with code changes has a draft pull request, adopting an existing proposal for the branch or creating one as the caller. Concurrent provisioning is claim-protected; every successful response is 201 with the resolved pull request's canonical URL in Location.",
+        "description": "Ensures an open GitHub-backed Trail with code changes has a draft pull request, adopting an existing proposal for the branch or creating one as the caller. Concurrent provisioning is claim-protected; every successful response is 201 with the resolved pull request's canonical URL in Location. A repository whose forge has no CI pull requests answers 422 with code forge_unsupported.",
         "operationId": "trailsCreateCIPr",
         "parameters": [
           {
@@ -88159,7 +88139,7 @@
         "required": true,
         "schema": {
           "type": "string",
-          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+          "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$"
         }
       },
       "FactID": {
