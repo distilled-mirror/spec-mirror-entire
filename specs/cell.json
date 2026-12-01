@@ -592,18 +592,22 @@
             }
           },
           {
+            "description": "Case-insensitive substring match on the branch name. A leading ^ or trailing $ anchors the match. Mutually exclusive with regex.",
             "explode": false,
             "in": "query",
             "name": "search",
             "schema": {
+              "description": "Case-insensitive substring match on the branch name. A leading ^ or trailing $ anchors the match. Mutually exclusive with regex.",
               "type": "string"
             }
           },
           {
+            "description": "RE2 regular expression matched against the branch name. Mutually exclusive with search.",
             "explode": false,
             "in": "query",
             "name": "regex",
             "schema": {
+              "description": "RE2 regular expression matched against the branch name. Mutually exclusive with search.",
               "type": "string"
             }
           },
@@ -4077,18 +4081,22 @@
             }
           },
           {
+            "description": "Case-insensitive substring match on the tag name. A leading ^ or trailing $ anchors the match. Mutually exclusive with regex.",
             "explode": false,
             "in": "query",
             "name": "search",
             "schema": {
+              "description": "Case-insensitive substring match on the tag name. A leading ^ or trailing $ anchors the match. Mutually exclusive with regex.",
               "type": "string"
             }
           },
           {
+            "description": "RE2 regular expression matched against the tag name. Mutually exclusive with search.",
             "explode": false,
             "in": "query",
             "name": "regex",
             "schema": {
+              "description": "RE2 regular expression matched against the tag name. Mutually exclusive with search.",
               "type": "string"
             }
           },
@@ -7022,7 +7030,7 @@
       },
       "x-upstream": "ci-webhooks"
     },
-    "/brain/v1/health": {
+    "/brain/brain/v1/health": {
       "get": {
         "operationId": "health__brainstore",
         "summary": "Liveness check",
@@ -7050,12 +7058,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/facts": {
+    "/brain/repos/{repo_id}/brain/facts": {
       "post": {
         "operationId": "upsertFacts",
         "summary": "Idempotently upsert a batch of fact records",
@@ -7140,7 +7148,7 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "get": {
@@ -7234,12 +7242,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/trails/{trailId}/merged": {
+    "/brain/repos/{repo_id}/brain/trails/{trailId}/merged": {
       "post": {
         "operationId": "recordTrailMerge",
         "summary": "Record a trail merge and stamp its facts",
@@ -7349,12 +7357,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/memories": {
+    "/brain/repos/{repo_id}/brain/memories": {
       "get": {
         "operationId": "listMemories",
         "summary": "List the memories read model",
@@ -7481,12 +7489,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/memories/facet-candidates": {
+    "/brain/repos/{repo_id}/brain/memories/facet-candidates": {
       "get": {
         "operationId": "listMemoryFacetCandidates",
         "summary": "List repository memory filter candidates",
@@ -7570,12 +7578,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/memories/queries": {
+    "/brain/repos/{repo_id}/brain/memories/queries": {
       "post": {
         "operationId": "queryMemories",
         "summary": "List the memories read model, filtered by anchor or trail membership",
@@ -7689,12 +7697,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/memories/{fact_id}": {
+    "/brain/repos/{repo_id}/brain/memories/{fact_id}": {
       "get": {
         "operationId": "getMemory",
         "summary": "Read one memory by fact id",
@@ -7750,7 +7758,7 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "patch": {
@@ -7831,7 +7839,7 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "delete": {
@@ -7889,12 +7897,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/memories/{fact_id}/accept": {
+    "/brain/repos/{repo_id}/brain/memories/{fact_id}/accept": {
       "post": {
         "operationId": "acceptMemory",
         "summary": "Accept a memory in review",
@@ -7953,12 +7961,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/reconcile/runs": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs": {
       "post": {
         "operationId": "openReconcileRun",
         "summary": "Open a reconciliation run",
@@ -8099,12 +8107,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/reconcile/runs/{run_id}": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}": {
       "get": {
         "operationId": "getReconcileRun",
         "summary": "Read a saved reconciliation run",
@@ -8249,12 +8257,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/reconcile/runs/{run_id}/proposals": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}/proposals": {
       "post": {
         "operationId": "submitReconcileProposals",
         "summary": "Submit reconciliation proposals",
@@ -8410,12 +8418,12 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
     },
-    "/repos/{repo_id}/brain/reconcile/runs/{run_id}/commit": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}/commit": {
       "post": {
         "operationId": "commitReconcileRun",
         "summary": "Validate and apply a reconciliation run",
@@ -8541,7 +8549,7 @@
           }
         },
         "tags": [
-          "brainstore"
+          "brain"
         ]
       },
       "x-upstream": "brainstore"
@@ -14856,7 +14864,7 @@
     },
     "/repos/{repo_id}/agents": {
       "get": {
-        "description": "Summarizes every active agent of the repository's project that selects it, by name: what it is called and runs, whether and how it is triggered, and its latest run and reading in this repository. It holds nothing of an agent's configuration beyond that — not the other repositories it selects, nor its environment or instructions: GET /{host}/{project}/agents/{id} returns them to agent managers. Requires pull on the repository.",
+        "description": "Summarizes every active agent of the repository's project that selects it — or, in a repository whose agents are defined in its files, each of those that can run — by name: what it is called and runs, whether and how it is triggered, and its latest run and reading in this repository. It holds nothing of an agent's configuration beyond that — not the other repositories it selects, nor its environment or instructions: GET /{host}/{project}/agents/{id} returns them to agent managers. Requires pull on the repository.",
         "operationId": "repoAgentsList",
         "parameters": [
           {
@@ -16740,6 +16748,142 @@
       },
       "x-upstream": "activity"
     },
+    "/repos/{repo_id}/changes/resolve-rows": {
+      "post": {
+        "description": "Resolves a batch of trail numbers in one repository to their current title, status, web link and parent Trail. The map is keyed by each number as a decimal string. Numbers that do not exist in this repository are absent from the map, whatever repository they may exist in. The parent is null when the trail has none or when it is not visible through this repository, which covers a repository that has left the parent's project or scope; the two cases are indistinguishable. The parent body is cut to a fixed number of characters and body_truncated says when. Built for search-result hydration: the search index stores only index-time text, and this read overlays live row data at query time.",
+        "operationId": "changeRowsResolve",
+        "parameters": [
+          {
+            "description": "Repo id: placement ULID or public repo_<group ULID>",
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "description": "Repo id: placement ULID or public repo_<group ULID>",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrailRowsResolveInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailRowsResolveOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Resolve a batch of Change numbers to rows (repo_id addressing)",
+        "tags": [
+          "trails"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/repos/{repo_id}/changes/stats": {
       "get": {
         "description": "Trail counts bucketed by the four canonical statuses, addressed by opaque repo id. The total also counts legacy statuses that fit no bucket.",
@@ -17044,7 +17188,7 @@
         ]
       },
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nA single trail by number, addressed by opaque repo id. Same fields and composition boundary as the wire-parity path.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nA single trail by number, addressed by opaque repo id. Same fields and composition boundary as the wire-parity path.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changeDetailByRepoID",
         "parameters": [
           {
@@ -17392,7 +17536,7 @@
     },
     "/repos/{repo_id}/changes/{number}/approvals": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changesApprovalsByRepoID",
         "parameters": [
           {
@@ -18305,7 +18449,7 @@
     },
     "/repos/{repo_id}/changes/{number}/discussions": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changeDiscussionsListByRepoID",
         "parameters": [
           {
@@ -18823,7 +18967,7 @@
     },
     "/repos/{repo_id}/changes/{number}/discussions/{discussion_id}": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changeDiscussionDetailByRepoID",
         "parameters": [
           {
@@ -19933,7 +20077,7 @@
     },
     "/repos/{repo_id}/changes/{number}/gates": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nEvaluates configured gates using persisted checks results. mergeable indicates whether these gates allow merging; it does not include merge conflicts or guarantee fresh CI evidence. Use /mergeability for current merge readiness.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nEvaluates configured gates using persisted checks results. mergeable indicates whether these gates allow merging; it does not include merge conflicts or guarantee fresh CI evidence. Use /mergeability for current merge readiness.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changesGatesByRepoID",
         "parameters": [
           {
@@ -20398,7 +20542,7 @@
     },
     "/repos/{repo_id}/changes/{number}/mergeability": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changesMergeabilityByRepoID",
         "parameters": [
           {
@@ -21154,7 +21298,7 @@
     },
     "/repos/{repo_id}/changes/{number}/reviews/comments": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull or read_findings permission (contents:read or findings:read for plugin installations). Findings can include code excerpts: location selected_text and nearby_text, and suggested changes. Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull or read_findings permission (contents:read or findings:read for plugin installations). Findings can include code excerpts: location selected_text and nearby_text, and suggested changes. Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "changeReviewCommentsListByRepoID",
         "parameters": [
           {
@@ -26159,6 +26303,324 @@
           }
         ],
         "summary": "Commit authors across a branch comparison, with commit counts",
+        "tags": [
+          "code"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/repos/{repo_id}/compare/files": {
+      "get": {
+        "description": "The files head changed since it forked from base: a three-dot comparison, diffed from the merge base of the two commits rather than from base itself, so commits only base has are not reported as reverted. base_sha reports that merge base. base and head are each a branch name or a full commit SHA; head_sha reports the commit head resolved to. Two commits with no common history return not found. truncated means the answer is incomplete: either files is a prefix of the change set, or the diff could not be read whole and every patch is withheld while the per-file line counts are still served. A single patch over the size cap is dropped on its own and flagged patch_truncated on that file.",
+        "operationId": "repoCompareFiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Base: a branch name or a full 40- or 64-char hex commit SHA",
+            "explode": false,
+            "in": "query",
+            "name": "base",
+            "schema": {
+              "description": "Base: a branch name or a full 40- or 64-char hex commit SHA",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Head: a branch name or a full 40- or 64-char hex commit SHA",
+            "explode": false,
+            "in": "query",
+            "name": "head",
+            "schema": {
+              "description": "Head: a branch name or a full 40- or 64-char hex commit SHA",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareFilesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Files changed between the merge base of two commits and head, with patches",
+        "tags": [
+          "code"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/repos/{repo_id}/compare/files/patch": {
+      "get": {
+        "description": "One changed file's unified diff between two commits, for a file the compare files read left out for its size. Pass that read's base_sha and head_sha, so the patch is computed at the same pinned revisions. patch is null when the file has no textual diff; too_large is true when its diff is too large to return.",
+        "operationId": "repoCompareFilePatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The files read's base_sha",
+            "explode": false,
+            "in": "query",
+            "name": "base",
+            "schema": {
+              "description": "The files read's base_sha",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The files read's head_sha",
+            "explode": false,
+            "in": "query",
+            "name": "head",
+            "schema": {
+              "description": "The files read's head_sha",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The changed file's path at head",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "description": "The changed file's path at head",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareFilePatchOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One changed file's patch between two commits",
         "tags": [
           "code"
         ]
@@ -34967,7 +35429,7 @@
       },
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nA single trail by number, addressed by opaque repo id. Same fields and composition boundary as the wire-parity path.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nA single trail by number, addressed by opaque repo id. Same fields and composition boundary as the wire-parity path.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailDetailByRepoID",
         "parameters": [
           {
@@ -35317,7 +35779,7 @@
     "/repos/{repo_id}/trails/{number}/approvals": {
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailsApprovalsByRepoID",
         "parameters": [
           {
@@ -36236,7 +36698,7 @@
     "/repos/{repo_id}/trails/{number}/discussions": {
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailDiscussionsListByRepoID",
         "parameters": [
           {
@@ -36757,7 +37219,7 @@
     "/repos/{repo_id}/trails/{number}/discussions/{discussion_id}": {
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailDiscussionDetailByRepoID",
         "parameters": [
           {
@@ -37873,7 +38335,7 @@
     "/repos/{repo_id}/trails/{number}/gates": {
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nEvaluates configured gates using persisted checks results. mergeable indicates whether these gates allow merging; it does not include merge conflicts or guarantee fresh CI evidence. Use /mergeability for current merge readiness.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nEvaluates configured gates using persisted checks results. mergeable indicates whether these gates allow merging; it does not include merge conflicts or guarantee fresh CI evidence. Use /mergeability for current merge readiness.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailsGatesByRepoID",
         "parameters": [
           {
@@ -38341,7 +38803,7 @@
     "/repos/{repo_id}/trails/{number}/mergeability": {
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailsMergeabilityByRepoID",
         "parameters": [
           {
@@ -39102,7 +39564,7 @@
     "/repos/{repo_id}/trails/{number}/reviews/comments": {
       "get": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull or read_findings permission (contents:read or findings:read for plugin installations). Findings can include code excerpts: location selected_text and nearby_text, and suggested changes. Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\n\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull or read_findings permission (contents:read or findings:read for plugin installations). Findings can include code excerpts: location selected_text and nearby_text, and suggested changes. Other authorized automation principals can also use this operation. Trails must be enabled. Send requests to the repository’s primary API region. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured; nothing in the response is actionable for that caller. This exception is outside the user/plugin credential labels.",
         "operationId": "trailReviewCommentsListByRepoID",
         "parameters": [
           {
@@ -43511,7 +43973,7 @@
     },
     "/trails": {
       "get": {
-        "description": "Lists Trails in exactly one required projectId. Missing or multiple project scopes are rejected; there is no global discovery or cross-cell merge. Project authority or read access to a repository in the stored scope admits a Trail; empty scopes require project authority. repoId is an optional filter within that project, not an alternative scope, and requires repository read access. Authorization and independently readable Change phases apply before filtering, counts, grouping, and keyset pagination. Each page includes exact totals and a project- and filter-bound nextPageToken.",
+        "description": "Lists Trails in exactly one required projectId. Missing or multiple project scopes are rejected; there is no global discovery or cross-cell merge. Project authority or read access to a repository in the stored scope admits a Trail; empty scopes require project authority. repoId is an optional filter within that project, not an alternative scope, and requires repository read access. Authorization and independently readable Change phases apply before filtering, counts, grouping, and keyset pagination. Each page includes exact totals and a project- and filter-bound nextPageToken. Signed-out reads require X-Anon-Repo naming a public repository in projectId and are limited to Trails scoped to that repository.",
         "operationId": "projectTrailsList",
         "parameters": [
           {
@@ -43632,12 +44094,12 @@
             }
           },
           {
-            "description": "Match any of these author account ULIDs (repeatable or comma-separated)",
+            "description": "Match any of these author facet values, including saved Agent refs (repeatable or comma-separated)",
             "explode": true,
             "in": "query",
             "name": "author",
             "schema": {
-              "description": "Match any of these author account ULIDs (repeatable or comma-separated)",
+              "description": "Match any of these author facet values, including saved Agent refs (repeatable or comma-separated)",
               "items": {
                 "type": "string"
               },
@@ -43648,12 +44110,12 @@
             }
           },
           {
-            "description": "Exclude these author account ULIDs (repeatable or comma-separated)",
+            "description": "Exclude these author facet values, including saved Agent refs (repeatable or comma-separated)",
             "explode": true,
             "in": "query",
             "name": "authorNot",
             "schema": {
-              "description": "Exclude these author account ULIDs (repeatable or comma-separated)",
+              "description": "Exclude these author facet values, including saved Agent refs (repeatable or comma-separated)",
               "items": {
                 "type": "string"
               },
@@ -43904,7 +44366,7 @@
     },
     "/trails/facets": {
       "get": {
-        "description": "Returns requested facets within exactly one required projectId, with the same scoped authorization as GET /trails. Each facet ignores only its own selected values, so the picker remains usable while all other filters continue to constrain its counts.",
+        "description": "Returns requested facets within exactly one required projectId, with the same scoped authorization as GET /trails. Each facet ignores only its own selected values, so the picker remains usable while all other filters continue to constrain its counts. Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectTrailFacets",
         "parameters": [
           {
@@ -44025,12 +44487,12 @@
             }
           },
           {
-            "description": "Match any of these author account ULIDs (repeatable or comma-separated)",
+            "description": "Match any of these author facet values, including saved Agent refs (repeatable or comma-separated)",
             "explode": true,
             "in": "query",
             "name": "author",
             "schema": {
-              "description": "Match any of these author account ULIDs (repeatable or comma-separated)",
+              "description": "Match any of these author facet values, including saved Agent refs (repeatable or comma-separated)",
               "items": {
                 "type": "string"
               },
@@ -44041,12 +44503,12 @@
             }
           },
           {
-            "description": "Exclude these author account ULIDs (repeatable or comma-separated)",
+            "description": "Exclude these author facet values, including saved Agent refs (repeatable or comma-separated)",
             "explode": true,
             "in": "query",
             "name": "authorNot",
             "schema": {
-              "description": "Exclude these author account ULIDs (repeatable or comma-separated)",
+              "description": "Exclude these author facet values, including saved Agent refs (repeatable or comma-separated)",
               "items": {
                 "type": "string"
               },
@@ -44259,7 +44721,7 @@
     },
     "/trails/repos": {
       "get": {
-        "description": "Returns repositories owned by exactly one required project_id with Trails enabled whose processing-primary placement is recorded in this cell, including repositories with no Trails yet. Only repositories the caller can read (repo/pull, or an automation's read_trails) are returned; project authority does not bypass repository access. Only the processing-primary placement is returned for each repo group; secondary placements are never used as a fallback. Read-time permission filtering may temporarily omit newly granted repositories; when the readable set is empty, repository denials are rechecked at full consistency before the empty-list or 404 decision. Results contain id, full_name, and forge, ordered by case-insensitive full_name then id, with no pagination. Project viewers/managers receive an empty repositories array when none are readable and enabled; other callers receive 404. Use the project's jurisdiction, as for GET /trails.",
+        "description": "Returns repositories owned by exactly one required project_id with Trails enabled whose processing-primary placement is recorded in this cell, including repositories with no Trails yet. Only repositories the caller can read (repo/pull, or an automation's read_trails) are returned; project authority does not bypass repository access. Only the processing-primary placement is returned for each repo group; secondary placements are never used as a fallback. Read-time permission filtering may temporarily omit newly granted repositories; when the readable set is empty, repository denials are rechecked at full consistency before the empty-list or 404 decision. Results contain id, full_name, and forge, ordered by case-insensitive full_name then id, with no pagination. Project viewers/managers receive an empty repositories array when none are readable and enabled; other callers receive 404. Use the project's jurisdiction, as for GET /trails. Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectTrailRepositories",
         "parameters": [
           {
@@ -49001,12 +49463,12 @@
             }
           },
           {
-            "description": "Opaque continuation cursor from next_cursor. Restores include_archived and repository_id; repeating either with another value is refused.",
+            "description": "Opaque continuation cursor from next_cursor. Restores include_archived, repository_id and path; repeating any with another value is refused.",
             "explode": false,
             "in": "query",
             "name": "cursor",
             "schema": {
-              "description": "Opaque continuation cursor from next_cursor. Restores include_archived and repository_id; repeating either with another value is refused.",
+              "description": "Opaque continuation cursor from next_cursor. Restores include_archived, repository_id and path; repeating any with another value is refused.",
               "type": "string"
             }
           },
@@ -49021,12 +49483,23 @@
             }
           },
           {
-            "description": "Only agents whose current selection includes this repository (ULID), including a selected repository the project no longer owns.",
+            "description": "Only agents whose current selection includes this repository (ULID), including a selected repository the project no longer owns; for an agent defined in a repository, that repository.",
             "explode": false,
             "in": "query",
             "name": "repository_id",
             "schema": {
-              "description": "Only agents whose current selection includes this repository (ULID), including a selected repository the project no longer owns.",
+              "description": "Only agents whose current selection includes this repository (ULID), including a selected repository the project no longer owns; for an agent defined in a repository, that repository.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the agent defined by the file at this path, such as .entire/agents/auth-review.md: file.path matched exactly. Agents made in the dashboard never match. With repository_id, that repository's; without, the agent at that path in every repository you can read.",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "description": "Only the agent defined by the file at this path, such as .entire/agents/auth-review.md: file.path matched exactly. Agents made in the dashboard never match. With repository_id, that repository's; without, the agent at that path in every repository you can read.",
+              "maxLength": 512,
               "type": "string"
             }
           }
@@ -49492,7 +49965,7 @@
         ]
       },
       "put": {
-        "description": "Replaces every editable field as a new immutable version; omitted optional fields take their defaults. Send If-Match with the JSON etag value of the last read or write: missing returns 428 and stale returns 412. An archived agent returns 409. Send the definition as for a create, with environment_id or runs_on self_hosted alone. On a hosted model-only replace, omitting model or sending null retains the current selection. runs_on may accompany environment_id when it matches, so an agent read can be sent back. A preset agent's name, model, instructions and signal are the preset's: a replace that sends different ones is refused (422); send preset null with a custom definition to customize the agent under the same id. It saves a version only when what the agent runs changes; repository_ids is applied as adds and removes. is_enabled, if sent, must match the agent's state (422 agent_state_not_replaceable). Requires push on each repository it adds, and on each one it keeps when it saves a version, departed ones included. Removing a repository needs no push. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
+        "description": "Replaces every editable field as a new immutable version; omitted optional fields take their defaults. Send If-Match with the JSON etag value of the last read or write: missing returns 428 and stale returns 412. An archived agent returns 409. Send the definition as for a create, with environment_id or runs_on self_hosted alone. On a hosted model-only replace, omitting model or sending null retains the current selection. runs_on may accompany environment_id when it matches, so an agent read can be sent back. A preset agent's name, model, instructions and signal are the preset's: a replace that sends different ones is refused (422); send preset null with a custom definition to customize the agent under the same id. It saves a version only when what the agent runs changes; repository_ids is applied as adds and removes. is_enabled, if sent, must match the agent's state (422 agent_state_not_replaceable). Requires push on each repository it adds, and on each one it keeps when it saves a version or changes permissions, departed ones included. Removing a repository needs no push. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
         "operationId": "projectAgentReplace",
         "parameters": [
           {
@@ -49921,7 +50394,7 @@
     },
     "/{host}/{project}/agents/{id}/events": {
       "get": {
-        "description": "Pages the agent's history, newest first, with who and when: each saved version (created, edited), selection change and lifecycle change. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
+        "description": "Pages the agent's history, newest first, with who and when: each saved version (created, edited), selection change, permission change and lifecycle change. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
         "operationId": "projectAgentEventsList",
         "parameters": [
           {
@@ -50094,7 +50567,7 @@
     },
     "/{host}/{project}/agents/{id}/pause": {
       "post": {
-        "description": "Sets is_enabled, paused_at and paused_by. Stops its trigger and cancels its queued and running runs; manual runs still work. Needs no repository push: pausing only stops runs. Send If-Match (428 missing, 412 stale) and no body. Already in that state returns 200 and changes nothing. Stale repositories do not block it. An archived agent returns 409. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
+        "description": "Sets is_enabled, paused_at and paused_by. Stops its trigger and cancels its queued and running runs; manual runs still work. Needs no repository push: pausing only stops runs. Send If-Match (428 missing, 412 stale) and no body; an agent defined in a repository needs no If-Match, and its file is unchanged. Already in that state returns 200 and changes nothing. Stale repositories do not block it. An archived agent returns 409. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
         "operationId": "projectAgentPause",
         "parameters": [
           {
@@ -50522,7 +50995,7 @@
     },
     "/{host}/{project}/agents/{id}/resume": {
       "post": {
-        "description": "Sets is_enabled, paused_at and paused_by. Lets its trigger run it again; 422 when its saved version can no longer run. Needs no repository push: it runs again only as already approved. Send If-Match (428 missing, 412 stale) and no body. Already in that state returns 200 and changes nothing. Stale repositories do not block it. An archived agent returns 409. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
+        "description": "Sets is_enabled, paused_at and paused_by. Lets its trigger run it again; 422 when its saved version can no longer run. Needs no repository push: it runs again only as already approved. Send If-Match (428 missing, 412 stale) and no body; an agent defined in a repository needs no If-Match, and its file is unchanged. Already in that state returns 200 and changes nothing. Stale repositories do not block it. An archived agent returns 409. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
         "operationId": "projectAgentResume",
         "parameters": [
           {
@@ -54249,7 +54722,7 @@
     },
     "/{host}/{project}/trails/{trailId}": {
       "get": {
-        "description": "Get a project Trail by ULID or project-local number. With platform_read=true, a successful account read records a last-visited server timestamp on a best-effort basis. Unmarked reads and automation reads do not record visits. Trail timestamps and ETag are unchanged.",
+        "description": "Get a project Trail by ULID or project-local number. Signed-out reads require X-Anon-Repo naming a public repository in the Trail's scope. With platform_read=true, a successful account read records a last-visited server timestamp on a best-effort basis. Unmarked reads, signed-out reads and automation reads do not record visits. Trail timestamps and ETag are unchanged.",
         "operationId": "projectTrailDetail",
         "parameters": [
           {
@@ -55040,7 +55513,7 @@
         ]
       },
       "get": {
-        "description": "Returns repository code work owned by a project Trail under its stable Change ID. Repository access is checked independently; a denied or unknown Change returns the same 404. Repository and branch are display attributes and do not affect the URL.",
+        "description": "Returns repository code work owned by a project Trail under its stable Change ID. Repository access is checked independently; a denied or unknown Change returns the same 404. Repository and branch are display attributes and do not affect the URL. Signed-out reads require a public Trail scope (X-Anon-Repo) and independent public access to the Change repository. They return basic Change detail without automation, runs, or live checks.",
         "operationId": "trailChangeDetail",
         "parameters": [
           {
@@ -55435,7 +55908,7 @@
     },
     "/{host}/{project}/trails/{trailId}/discussions": {
       "get": {
-        "description": "Lists general discussions owned directly by this project Trail, including empty Trails. Uses the parent's project-view or relevant-repository-pull policy. Returns a resumable event cursor and updated-at/ID pagination; no repository or Change is required.",
+        "description": "Lists general discussions owned directly by this project Trail, including empty Trails. Uses the parent's project-view or relevant-repository-pull policy. Returns a resumable event cursor and updated-at/ID pagination; no repository or Change is required. Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectDiscussionsList",
         "parameters": [
           {
@@ -56002,7 +56475,7 @@
     },
     "/{host}/{project}/trails/{trailId}/discussions/{discussionId}": {
       "get": {
-        "description": "Returns a discussion, its messages, and a resumable event cursor after checking project-Trail access and discussion containment. Unknown, mismatched, and denied resources return 404.",
+        "description": "Returns a discussion, its messages, and a resumable event cursor after checking project-Trail access and discussion containment. Unknown, mismatched, and denied resources return 404. Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectDiscussionDetail",
         "parameters": [
           {
@@ -57010,6 +57483,7 @@
     },
     "/{host}/{project}/trails/{trail_id}/attachments": {
       "get": {
+        "description": "Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectTrailAttachmentsList",
         "parameters": [
           {
@@ -57524,6 +57998,7 @@
         ]
       },
       "get": {
+        "description": "Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectTrailAttachmentServe",
         "parameters": [
           {
@@ -58074,7 +58549,7 @@
     },
     "/{host}/{project}/trails/{trail_id}/timeline": {
       "get": {
-        "description": "Newest-first, cursor-paginated merge of the Trail's creation, lifecycle events (status changes, field updates, Change attach/detach) and discussion comments. Change events are omitted for repositories the caller cannot read.",
+        "description": "Newest-first, cursor-paginated merge of the Trail's creation, lifecycle events (status changes, field updates, Change attach/detach) and discussion comments. Change events are omitted for repositories the caller cannot read. Signed-out reads require X-Anon-Repo naming a public repository in the addressed Trail's or project's scope and return only what that repository's readers may see.",
         "operationId": "projectTrailTimeline",
         "parameters": [
           {
@@ -60485,6 +60960,7 @@
             "type": "string"
           },
           "branches": {
+            "description": "Branch names without the refs/heads/ prefix, e.g. main.",
             "items": {
               "$ref": "#/components/schemas/Ref"
             },
@@ -60578,6 +61054,7 @@
             "type": "string"
           },
           "tags": {
+            "description": "Tag names without the refs/tags/ prefix, e.g. v1.0.0.",
             "items": {
               "$ref": "#/components/schemas/Ref"
             },
@@ -65314,7 +65791,7 @@
             "type": "string"
           },
           "archived_at": {
-            "description": "When the agent was archived; null while active.",
+            "description": "When the agent was archived, or its file removed from the default branch; null while active. A removed file that returns revives the same agent.",
             "format": "date-time",
             "type": [
               "string",
@@ -65324,7 +65801,8 @@
           "archived_by": {
             "allOf": [
               {
-                "description": "Who archived the agent; present only once archived."
+                "deprecated": true,
+                "description": "Deprecated: absent on an agent defined in a repository. Who archived the agent; present only once archived."
               },
               {
                 "$ref": "#/components/schemas/ConfigActor"
@@ -65332,18 +65810,29 @@
             ]
           },
           "created_at": {
-            "description": "When version 1 was saved.",
+            "description": "When version 1 was saved, or when the agent's file was first seen on the default branch.",
             "format": "date-time",
             "type": "string"
           },
           "created_by": {
             "allOf": [
               {
-                "description": "Who saved version 1; each version records its own author."
+                "deprecated": true,
+                "description": "Deprecated: absent on an agent defined in a repository, whose file's history is in git. Who saved version 1; each version records its own author."
               },
               {
                 "$ref": "#/components/schemas/ConfigActor"
               }
+            ]
+          },
+          "dependency_repository_ids": {
+            "description": "Current read-only dependency repositories (ULIDs), in order added; [] when none; absent on an agent defined in a repository, which has none. Stored configuration only, not run selection.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
             ]
           },
           "description": {
@@ -65351,15 +65840,37 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "The project environment (ULID) the agent runs in.",
+            "deprecated": true,
+            "description": "Deprecated: use runs_on; absent on an agent defined in a repository. Absent while the agent's file has errors. The project environment (ULID) the agent runs in.",
             "type": "string"
+          },
+          "errors": {
+            "description": "Why the agent's file is not a valid agent, empty when it is. While it has any, the fields describing what it runs are absent and it never runs.",
+            "items": {
+              "$ref": "#/components/schemas/AgentError"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "etag": {
-            "description": "Opaque write token; it changes on every write. Send it as If-Match. Prefer it to the HTTP ETag header, which intermediaries may transform.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository, whose writes need none. Opaque write token; it changes on every write. Send it as If-Match. Prefer it to the HTTP ETag header, which intermediaries may transform.",
             "type": "string"
           },
+          "file": {
+            "allOf": [
+              {
+                "description": "Where the agent is defined: its file on a repository's default branch, or null for an agent made in the dashboard. A defined agent changes only through its file, so the create, replace, archive and restore routes refuse it."
+              },
+              {
+                "$ref": "#/components/schemas/AgentFile"
+              }
+            ]
+          },
           "harness": {
-            "description": "Legacy model family (and CLI for self-hosted agents). Returned for existing clients; omit on hosted writes that select a model by id.",
+            "description": "Absent while the agent's file has errors. Legacy model family (and CLI for self-hosted agents). Returned for existing clients; omit on hosted writes that select a model by id.",
             "type": "string"
           },
           "id": {
@@ -65367,7 +65878,7 @@
             "type": "string"
           },
           "instructions": {
-            "description": "Review focus, rendered after the review contract's guidance; for a write agent, what it is told before each run's objective.",
+            "description": "Absent while the agent's file has errors. Review focus, rendered after the review contract's guidance; for a write agent, what it is told before each run's objective.",
             "type": "string"
           },
           "is_enabled": {
@@ -65375,7 +65886,7 @@
             "type": "boolean"
           },
           "mode": {
-            "description": "review: each run reviews its Change and reports findings and a signal. write: each run changes files, commits them and pushes to the Change's agent branch.",
+            "description": "Absent while the agent's file has errors. review: each run reviews its Change and reports findings and a signal. write: each run changes files, commits them and pushes to the Change's agent branch.",
             "enum": [
               "review",
               "write"
@@ -65383,14 +65894,14 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
+            "description": "Absent while the agent's file has errors. Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
             "type": [
               "string",
               "null"
             ]
           },
           "name": {
-            "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's.",
+            "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's; an agent defined in a repository is named by its file, else by the file's name.",
             "type": "string"
           },
           "paused_at": {
@@ -65411,10 +65922,20 @@
               }
             ]
           },
+          "permissions": {
+            "description": "What the agent's hosted runs may do in the repositories it selects, in the plugin permission vocabulary: trails:create lets a run create a Trail in its own repository. Checked when the run acts, so a revocation takes effect at once. Absent on an agent defined in a repository, which holds none.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "preset": {
             "allOf": [
               {
-                "description": "The Entire preset the agent runs, or null for a custom agent. A preset agent's name, description, model, instructions and signal are the preset's as it is now, read on every read and run; to change them, replace the agent with preset null and every field (it keeps its id)."
+                "description": "Absent while the agent's file has errors. The Entire preset the agent runs, or null for a custom agent. A preset agent's name, description, model, instructions and signal are the preset's as it is now, read on every read and run; to change them, replace the agent with preset null and every field (it keeps its id)."
               },
               {
                 "$ref": "#/components/schemas/AgentPresetRef"
@@ -65426,27 +65947,32 @@
             "type": "string"
           },
           "provider": {
-            "description": "Provider the agent's model runs on, saved when picked on purpose, such as sarvam. Null follows the cell's routing.",
+            "description": "Absent while the agent's file has errors. Provider the agent's model runs on, saved when picked on purpose, such as sarvam. Null follows the cell's routing.",
             "type": [
               "string",
               "null"
             ]
           },
           "reasoning_effort": {
-            "description": "Reasoning effort the agent runs at. Null when its model takes none, or for a version saved before efforts were stored, which runs at the harness default.",
+            "description": "Absent while the agent's file has errors. Reasoning effort the agent runs at. Null when its model takes none, or for a version saved before efforts were stored, which runs at the harness default.",
             "type": [
               "string",
               "null"
             ]
           },
           "repository_count": {
-            "description": "How many repositories it selects, departed ones included. Read the agent for their ids.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository, which runs in that repository (file.repository_id). How many repositories it selects, departed ones included. Read the agent for their ids.",
             "format": "int64",
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "repository_ids": {
-            "description": "The repositories it reviews (ULIDs), in the order added; [] means it never runs.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository, which runs in file.repository_id. The repositories it reviews (ULIDs), in the order added; [] means it never runs.",
             "items": {
               "type": "string"
             },
@@ -65466,7 +65992,7 @@
           "signal": {
             "allOf": [
               {
-                "description": "The agent's signal: each review distilled into one reading. It has no name of its own; a Change shows it under the agent's name. A write agent shows as boolean, higher_is_better, though it stores none and reports no reading; a write may send that back or none."
+                "description": "Absent while the agent's file has errors. The agent's signal: each review distilled into one reading. It has no name of its own; a Change shows it under the agent's name. A write agent shows as boolean, higher_is_better, though it stores none and reports no reading; a write may send that back or none."
               },
               {
                 "$ref": "#/components/schemas/AgentSignal"
@@ -65474,7 +66000,8 @@
             ]
           },
           "stale_repository_ids": {
-            "description": "The selected repositories this cell no longer records as the project's (moved, deleted or unknown). They grant nothing; a replace can drop them.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository. The selected repositories this cell no longer records as the project's (moved, deleted or unknown). They grant nothing; a replace can drop them.",
             "items": {
               "type": "string"
             },
@@ -65483,15 +66010,81 @@
               "null"
             ]
           },
+          "timeout": {
+            "description": "Absent while the agent's file has errors. Agent process time limit as a duration, in the largest unit that holds it whole (90s, 10m, 1h).",
+            "type": "string"
+          },
           "timeout_ms": {
-            "description": "Agent process time limit, in milliseconds.",
+            "deprecated": true,
+            "description": "Deprecated: use timeout. Absent while the agent's file has errors. Agent process time limit, in milliseconds.",
             "format": "int64",
             "type": "integer"
           },
           "triggers": {
-            "description": "Zero or one trigger; empty means the agent only runs when asked to. Push triggers run when the push listener is enabled.",
+            "description": "Absent while the agent's file has errors. Zero or one trigger; empty means the agent only runs when asked to. Push triggers run when the push listener is enabled.",
             "items": {
-              "$ref": "#/components/schemas/AgentTrigger"
+              "additionalProperties": false,
+              "properties": {
+                "branches": {
+                  "description": "Branch name globs (main, release/*, feature/**): the trigger runs only on a Change whose branch one matches; empty, every branch. * matches within one segment of a slash-separated name, ? one character in one, ** as a whole segment any number of segments; anything else is literal and case-sensitive.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "description": "Stable trigger id, unique in the agent. Push runs are deduplicated per trigger id.",
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "push: run on a push to a branch with an open Change in a selected repository, as when admits it.",
+                  "enum": [
+                    "push"
+                  ],
+                  "type": "string"
+                },
+                "paths": {
+                  "description": "Repository path globs (frontend/**, **/*.go), in the syntax of branches: the trigger runs only on a Change that changes a path one matches, over the whole Change from its merge base with its base branch to its head (a renamed file under both names); empty, every Change. A Change too large for the host to list in full runs unless the part listed already matches. Manual runs ignore both filters.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "readiness": {
+                  "description": "Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. not_ready: only a Change not yet ready for review. any: every push, ready or not.",
+                  "enum": [
+                    "ready",
+                    "not_ready",
+                    "any"
+                  ],
+                  "type": "string"
+                },
+                "when": {
+                  "deprecated": true,
+                  "description": "Deprecated: use readiness, where always is any. Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. always: every push, ready or not. not_ready: only a Change not yet ready for review. A Change is ready once marked ready for review, which a GitHub pull request is not while it is a draft. In a repository without an approvals gate, which keeps no readiness, every open Change is ready, so not_ready never runs there.",
+                  "enum": [
+                    "ready",
+                    "always",
+                    "not_ready"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "readiness",
+                "when",
+                "branches",
+                "paths"
+              ],
+              "type": "object"
             },
             "type": [
               "array",
@@ -65504,40 +66097,25 @@
             "type": "string"
           },
           "version": {
-            "description": "Current version.",
+            "deprecated": true,
+            "description": "Deprecated: an agent defined in a repository has no version and omits it. Current version.",
             "format": "int64",
             "minimum": 1,
             "type": "integer"
           }
         },
         "required": [
-          "repository_ids",
           "id",
           "project_id",
-          "version",
-          "etag",
-          "runs_on",
+          "name",
+          "description",
           "is_enabled",
-          "repository_count",
-          "stale_repository_ids",
           "created_at",
-          "created_by",
           "updated_at",
           "archived_at",
           "paused_at",
-          "preset",
-          "environment_id",
-          "triggers",
-          "name",
-          "description",
-          "harness",
-          "model",
-          "provider",
-          "reasoning_effort",
-          "timeout_ms",
-          "instructions",
-          "mode",
-          "signal"
+          "file",
+          "errors"
         ],
         "type": "object"
       },
@@ -65662,6 +66240,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "dependency_repository_ids": {
+            "description": "The whole read-only dependency selection: distinct repository ULIDs placed in this cell, including other projects. Omit or send [] for none. Needs pull on additions and on kept dependencies when saving a new version; removal needs only agent management. Saving grants no runtime access.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "description": {
             "description": "Free-form description.",
             "maxLength": 1024,
@@ -65721,6 +66309,17 @@
             "maxLength": 128,
             "type": "string"
           },
+          "permissions": {
+            "description": "The whole permission set: trails:create. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
+            "items": {
+              "enum": [
+                "trails:create"
+              ],
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
           "preset": {
             "description": "Run an Entire preset (GET /agents/presets) as it is now: its name, description, model, instructions and signal are the preset's, on every read and run. Send null or omit it for a custom agent. One active agent per preset per project.",
             "maxLength": 64,
@@ -65755,7 +66354,7 @@
             ]
           },
           "repository_ids": {
-            "description": "The whole selection: distinct repository ids of the project. A create needs at least one and push on each; a replace may send [] and needs push on each it adds, and on each kept one if it saves a new version.",
+            "description": "The whole selection: distinct repository ids of the project. A create needs at least one and push on each; a replace may send [] and needs push on each it adds, and on each kept one if it saves a new version or changes permissions.",
             "items": {
               "type": "string"
             },
@@ -65864,6 +66463,10 @@
               }
             ]
           },
+          "timeout": {
+            "description": "Agent process time limit as a duration, in the largest unit that holds it whole (90s, 10m, 1h).",
+            "type": "string"
+          },
           "timeout_ms": {
             "description": "Agent process time limit, in milliseconds.",
             "format": "int64",
@@ -65878,9 +66481,44 @@
           "provider",
           "reasoning_effort",
           "timeout_ms",
+          "timeout",
           "instructions",
           "mode",
           "signal"
+        ],
+        "type": "object"
+      },
+      "AgentError": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "invalid_definition: the file does not say a valid agent (message says what). unknown_preset: uses names a preset Entire does not offer. too_large: the file exceeds the size an agent file may have. too_many_agents: the repository has more agent files than it may, and this one is past the limit, in name order. unreadable: the path is not a regular file at the commit.",
+            "enum": [
+              "invalid_definition",
+              "unknown_preset",
+              "too_large",
+              "too_many_agents",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "field": {
+            "description": "The setting at fault as a dotted path (mode.signal), when known.",
+            "type": "string"
+          },
+          "line": {
+            "description": "The file's line at fault, when known.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "description": "What is wrong, for a person.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
         ],
         "type": "object"
       },
@@ -65923,15 +66561,23 @@
               "edited",
               "repository_added",
               "repository_removed",
+              "dependency_added",
+              "dependency_removed",
               "paused",
               "resumed",
               "archived",
-              "restored"
+              "restored",
+              "permission_granted",
+              "permission_revoked"
             ],
             "type": "string"
           },
+          "permission": {
+            "description": "The permission granted or revoked (trails:create); present only for those kinds.",
+            "type": "string"
+          },
           "repository_id": {
-            "description": "The repository added or removed; null for other kinds.",
+            "description": "The run or dependency repository added or removed; null for other kinds.",
             "type": [
               "string",
               "null"
@@ -65954,6 +66600,29 @@
           "changed",
           "actor",
           "created_at"
+        ],
+        "type": "object"
+      },
+      "AgentFile": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "description": "The default-branch commit the file was read at.",
+            "type": "string"
+          },
+          "path": {
+            "description": "The file's path in the repository, as .entire/agents/<name>.md.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "The repository whose default branch holds the file (ULID).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository_id",
+          "path",
+          "commit"
         ],
         "type": "object"
       },
@@ -66052,7 +66721,7 @@
         "additionalProperties": false,
         "properties": {
           "archived_at": {
-            "description": "When the agent was archived; null while active.",
+            "description": "When the agent was archived, or its file removed from the default branch; null while active. A removed file that returns revives the same agent.",
             "format": "date-time",
             "type": [
               "string",
@@ -66062,7 +66731,8 @@
           "archived_by": {
             "allOf": [
               {
-                "description": "Who archived the agent; present only once archived."
+                "deprecated": true,
+                "description": "Deprecated: absent on an agent defined in a repository. Who archived the agent; present only once archived."
               },
               {
                 "$ref": "#/components/schemas/ConfigActor"
@@ -66070,14 +66740,15 @@
             ]
           },
           "created_at": {
-            "description": "When version 1 was saved.",
+            "description": "When version 1 was saved, or when the agent's file was first seen on the default branch.",
             "format": "date-time",
             "type": "string"
           },
           "created_by": {
             "allOf": [
               {
-                "description": "Who saved version 1; each version records its own author."
+                "deprecated": true,
+                "description": "Deprecated: absent on an agent defined in a repository, whose file's history is in git. Who saved version 1; each version records its own author."
               },
               {
                 "$ref": "#/components/schemas/ConfigActor"
@@ -66089,15 +66760,37 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "The project environment (ULID) the agent runs in.",
+            "deprecated": true,
+            "description": "Deprecated: use runs_on; absent on an agent defined in a repository. Absent while the agent's file has errors. The project environment (ULID) the agent runs in.",
             "type": "string"
+          },
+          "errors": {
+            "description": "Why the agent's file is not a valid agent, empty when it is. While it has any, the fields describing what it runs are absent and it never runs.",
+            "items": {
+              "$ref": "#/components/schemas/AgentError"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "etag": {
-            "description": "Opaque write token; it changes on every write. Send it as If-Match. Prefer it to the HTTP ETag header, which intermediaries may transform.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository, whose writes need none. Opaque write token; it changes on every write. Send it as If-Match. Prefer it to the HTTP ETag header, which intermediaries may transform.",
             "type": "string"
           },
+          "file": {
+            "allOf": [
+              {
+                "description": "Where the agent is defined: its file on a repository's default branch, or null for an agent made in the dashboard. A defined agent changes only through its file, so the create, replace, archive and restore routes refuse it."
+              },
+              {
+                "$ref": "#/components/schemas/AgentFile"
+              }
+            ]
+          },
           "harness": {
-            "description": "Legacy model family (and CLI for self-hosted agents). Returned for existing clients; omit on hosted writes that select a model by id.",
+            "description": "Absent while the agent's file has errors. Legacy model family (and CLI for self-hosted agents). Returned for existing clients; omit on hosted writes that select a model by id.",
             "type": "string"
           },
           "id": {
@@ -66105,7 +66798,7 @@
             "type": "string"
           },
           "instructions": {
-            "description": "Review focus, rendered after the review contract's guidance; for a write agent, what it is told before each run's objective.",
+            "description": "Absent while the agent's file has errors. Review focus, rendered after the review contract's guidance; for a write agent, what it is told before each run's objective.",
             "type": "string"
           },
           "is_enabled": {
@@ -66113,7 +66806,7 @@
             "type": "boolean"
           },
           "mode": {
-            "description": "review: each run reviews its Change and reports findings and a signal. write: each run changes files, commits them and pushes to the Change's agent branch.",
+            "description": "Absent while the agent's file has errors. review: each run reviews its Change and reports findings and a signal. write: each run changes files, commits them and pushes to the Change's agent branch.",
             "enum": [
               "review",
               "write"
@@ -66121,14 +66814,14 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
+            "description": "Absent while the agent's file has errors. Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
             "type": [
               "string",
               "null"
             ]
           },
           "name": {
-            "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's.",
+            "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's; an agent defined in a repository is named by its file, else by the file's name.",
             "type": "string"
           },
           "paused_at": {
@@ -66152,7 +66845,7 @@
           "preset": {
             "allOf": [
               {
-                "description": "The Entire preset the agent runs, or null for a custom agent. A preset agent's name, description, model, instructions and signal are the preset's as it is now, read on every read and run; to change them, replace the agent with preset null and every field (it keeps its id)."
+                "description": "Absent while the agent's file has errors. The Entire preset the agent runs, or null for a custom agent. A preset agent's name, description, model, instructions and signal are the preset's as it is now, read on every read and run; to change them, replace the agent with preset null and every field (it keeps its id)."
               },
               {
                 "$ref": "#/components/schemas/AgentPresetRef"
@@ -66164,24 +66857,28 @@
             "type": "string"
           },
           "provider": {
-            "description": "Provider the agent's model runs on, saved when picked on purpose, such as sarvam. Null follows the cell's routing.",
+            "description": "Absent while the agent's file has errors. Provider the agent's model runs on, saved when picked on purpose, such as sarvam. Null follows the cell's routing.",
             "type": [
               "string",
               "null"
             ]
           },
           "reasoning_effort": {
-            "description": "Reasoning effort the agent runs at. Null when its model takes none, or for a version saved before efforts were stored, which runs at the harness default.",
+            "description": "Absent while the agent's file has errors. Reasoning effort the agent runs at. Null when its model takes none, or for a version saved before efforts were stored, which runs at the harness default.",
             "type": [
               "string",
               "null"
             ]
           },
           "repository_count": {
-            "description": "How many repositories it selects, departed ones included. Read the agent for their ids.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository, which runs in that repository (file.repository_id). How many repositories it selects, departed ones included. Read the agent for their ids.",
             "format": "int64",
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "runs_on": {
             "description": "Whose machines run the agent: its environment's runs_on at the environment's current version. self_hosted: a runner the project operates claims each run.",
@@ -66194,7 +66891,7 @@
           "signal": {
             "allOf": [
               {
-                "description": "The agent's signal: each review distilled into one reading. It has no name of its own; a Change shows it under the agent's name. A write agent shows as boolean, higher_is_better, though it stores none and reports no reading; a write may send that back or none."
+                "description": "Absent while the agent's file has errors. The agent's signal: each review distilled into one reading. It has no name of its own; a Change shows it under the agent's name. A write agent shows as boolean, higher_is_better, though it stores none and reports no reading; a write may send that back or none."
               },
               {
                 "$ref": "#/components/schemas/AgentSignal"
@@ -66202,7 +66899,8 @@
             ]
           },
           "stale_repository_ids": {
-            "description": "The selected repositories this cell no longer records as the project's (moved, deleted or unknown). They grant nothing; a replace can drop them.",
+            "deprecated": true,
+            "description": "Deprecated: absent on an agent defined in a repository. The selected repositories this cell no longer records as the project's (moved, deleted or unknown). They grant nothing; a replace can drop them.",
             "items": {
               "type": "string"
             },
@@ -66211,15 +66909,81 @@
               "null"
             ]
           },
+          "timeout": {
+            "description": "Absent while the agent's file has errors. Agent process time limit as a duration, in the largest unit that holds it whole (90s, 10m, 1h).",
+            "type": "string"
+          },
           "timeout_ms": {
-            "description": "Agent process time limit, in milliseconds.",
+            "deprecated": true,
+            "description": "Deprecated: use timeout. Absent while the agent's file has errors. Agent process time limit, in milliseconds.",
             "format": "int64",
             "type": "integer"
           },
           "triggers": {
-            "description": "Zero or one trigger; empty means the agent only runs when asked to. Push triggers run when the push listener is enabled.",
+            "description": "Absent while the agent's file has errors. Zero or one trigger; empty means the agent only runs when asked to. Push triggers run when the push listener is enabled.",
             "items": {
-              "$ref": "#/components/schemas/AgentTrigger"
+              "additionalProperties": false,
+              "properties": {
+                "branches": {
+                  "description": "Branch name globs (main, release/*, feature/**): the trigger runs only on a Change whose branch one matches; empty, every branch. * matches within one segment of a slash-separated name, ? one character in one, ** as a whole segment any number of segments; anything else is literal and case-sensitive.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "description": "Stable trigger id, unique in the agent. Push runs are deduplicated per trigger id.",
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "push: run on a push to a branch with an open Change in a selected repository, as when admits it.",
+                  "enum": [
+                    "push"
+                  ],
+                  "type": "string"
+                },
+                "paths": {
+                  "description": "Repository path globs (frontend/**, **/*.go), in the syntax of branches: the trigger runs only on a Change that changes a path one matches, over the whole Change from its merge base with its base branch to its head (a renamed file under both names); empty, every Change. A Change too large for the host to list in full runs unless the part listed already matches. Manual runs ignore both filters.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "readiness": {
+                  "description": "Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. not_ready: only a Change not yet ready for review. any: every push, ready or not.",
+                  "enum": [
+                    "ready",
+                    "not_ready",
+                    "any"
+                  ],
+                  "type": "string"
+                },
+                "when": {
+                  "deprecated": true,
+                  "description": "Deprecated: use readiness, where always is any. Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. always: every push, ready or not. not_ready: only a Change not yet ready for review. A Change is ready once marked ready for review, which a GitHub pull request is not while it is a draft. In a repository without an approvals gate, which keeps no readiness, every open Change is ready, so not_ready never runs there.",
+                  "enum": [
+                    "ready",
+                    "always",
+                    "not_ready"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "readiness",
+                "when",
+                "branches",
+                "paths"
+              ],
+              "type": "object"
             },
             "type": [
               "array",
@@ -66232,7 +66996,8 @@
             "type": "string"
           },
           "version": {
-            "description": "Current version.",
+            "deprecated": true,
+            "description": "Deprecated: an agent defined in a repository has no version and omits it. Current version.",
             "format": "int64",
             "minimum": 1,
             "type": "integer"
@@ -66241,30 +67006,15 @@
         "required": [
           "id",
           "project_id",
-          "version",
-          "etag",
-          "runs_on",
+          "name",
+          "description",
           "is_enabled",
-          "repository_count",
-          "stale_repository_ids",
           "created_at",
-          "created_by",
           "updated_at",
           "archived_at",
           "paused_at",
-          "preset",
-          "environment_id",
-          "triggers",
-          "name",
-          "description",
-          "harness",
-          "model",
-          "provider",
-          "reasoning_effort",
-          "timeout_ms",
-          "instructions",
-          "mode",
-          "signal"
+          "file",
+          "errors"
         ],
         "type": "object"
       },
@@ -66649,6 +67399,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "dependency_repository_ids": {
+            "description": "The whole read-only dependency selection: distinct repository ULIDs placed in this cell, including other projects. Omit or send [] for none. Needs pull on additions and on kept dependencies when saving a new version; removal needs only agent management. Saving grants no runtime access.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "description": {
             "description": "Free-form description.",
             "maxLength": 1024,
@@ -66698,6 +67458,17 @@
             "maxLength": 128,
             "type": "string"
           },
+          "permissions": {
+            "description": "The whole permission set: trails:create. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
+            "items": {
+              "enum": [
+                "trails:create"
+              ],
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
           "preset": {
             "description": "Run an Entire preset (GET /agents/presets) as it is now: its name, description, model, instructions and signal are the preset's, on every read and run. Send null or omit it for a custom agent. One active agent per preset per project.",
             "maxLength": 64,
@@ -66732,7 +67503,7 @@
             ]
           },
           "repository_ids": {
-            "description": "The whole selection: distinct repository ids of the project. A create needs at least one and push on each; a replace may send [] and needs push on each it adds, and on each kept one if it saves a new version.",
+            "description": "The whole selection: distinct repository ids of the project. A create needs at least one and push on each; a replace may send [] and needs push on each it adds, and on each kept one if it saves a new version or changes permissions.",
             "items": {
               "type": "string"
             },
@@ -66907,6 +67678,15 @@
               "null"
             ]
           },
+          "readiness": {
+            "description": "Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. not_ready: only a Change not yet ready for review. any: every push, ready or not.",
+            "enum": [
+              "ready",
+              "not_ready",
+              "any"
+            ],
+            "type": "string"
+          },
           "when": {
             "description": "Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. always: every push, ready or not. not_ready: only a Change not yet ready for review. A Change is ready once marked ready for review, which a GitHub pull request is not while it is a draft. In a repository without an approvals gate, which keeps no readiness, every open Change is ready, so not_ready never runs there.",
             "enum": [
@@ -66920,6 +67700,7 @@
         "required": [
           "id",
           "kind",
+          "readiness",
           "when",
           "branches",
           "paths"
@@ -66961,6 +67742,15 @@
               "array",
               "null"
             ]
+          },
+          "readiness": {
+            "description": "Which Changes the push trigger runs on, by readiness for review, as an agent read returns it: ready, not_ready, or any (when's always). With when, both must say the same.",
+            "enum": [
+              "ready",
+              "not_ready",
+              "any"
+            ],
+            "type": "string"
           },
           "when": {
             "description": "Which Changes the push trigger runs on, by readiness for review. ready: only a Change ready for review, including when one becomes ready. always: every push, ready or not. not_ready: only a Change not yet ready for review. A Change is ready once marked ready for review, which a GitHub pull request is not while it is a draft. In a repository without an approvals gate, which keeps no readiness, every open Change is ready, so not_ready never runs there. Defaults to ready; push triggers only.",
@@ -67077,6 +67867,10 @@
               }
             ]
           },
+          "timeout": {
+            "description": "Agent process time limit as a duration, in the largest unit that holds it whole (90s, 10m, 1h).",
+            "type": "string"
+          },
           "timeout_ms": {
             "description": "Agent process time limit, in milliseconds.",
             "format": "int64",
@@ -67114,6 +67908,7 @@
           "provider",
           "reasoning_effort",
           "timeout_ms",
+          "timeout",
           "instructions",
           "mode",
           "signal"
@@ -69984,6 +70779,128 @@
         ],
         "type": "object"
       },
+      "CompareFile": {
+        "additionalProperties": false,
+        "properties": {
+          "additions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deletions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "patch": {
+            "description": "Unified diff of this file; absent when there is none or it was withheld",
+            "type": "string"
+          },
+          "patch_truncated": {
+            "description": "True when this file's patch was dropped for its size",
+            "type": "boolean"
+          },
+          "previous_filename": {
+            "description": "Path before a rename or copy",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "status",
+          "additions",
+          "deletions"
+        ],
+        "type": "object"
+      },
+      "CompareFilePatchOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/CompareFilePatchOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "patch": {
+            "description": "The file's unified diff; null when it has no textual diff or is too large",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "too_large": {
+            "description": "True when the file's diff is too large to return",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "patch",
+          "too_large"
+        ],
+        "type": "object"
+      },
+      "CompareFilesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/CompareFilesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "additions": {
+            "description": "Lines added, summed over files",
+            "format": "int64",
+            "type": "integer"
+          },
+          "base_sha": {
+            "description": "Merge base of base and head: the commit the files are diffed from",
+            "type": "string"
+          },
+          "deletions": {
+            "description": "Lines deleted, summed over files",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/CompareFile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "head_sha": {
+            "description": "Head commit the files are diffed to",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "True when files is a prefix of the change set, or when the patches are withheld because the diff could not be read whole",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "base_sha",
+          "head_sha",
+          "files",
+          "additions",
+          "deletions",
+          "truncated"
+        ],
+        "type": "object"
+      },
       "CompareOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -70051,11 +70968,11 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "description": "Full principal id: an account ULID, svc_<ULID> for a service account, aut_<ULID> for an automation, or ins_<ULID> for a plugin installation.",
+            "description": "Full principal id: an account ULID, svc_<ULID> for a service account, aut_<ULID> for an automation, ins_<ULID> for a plugin installation, or entire for Entire itself. Only an account's is a bare ULID.",
             "type": "string"
           },
           "kind": {
-            "description": "Open principal kind; currently account, service_account, or automation, and on a run also plugin_installation (a plugin installation that started it with agents:run). Clients must tolerate future values.",
+            "description": "Open principal kind; currently account, service_account, or automation; entire for what Entire saved itself, such as a managed environment; and on a run also plugin_installation (a plugin installation that started it with agents:run). Clients must tolerate future values.",
             "type": "string"
           }
         },
@@ -70464,7 +71381,7 @@
           "agent": {
             "allOf": [
               {
-                "description": "The saved Agent that acted (GET .../agents/{id}), by its current name; display_name is that name too."
+                "description": "The saved Agent that acted (GET .../agents/{id}); display_name matches its projected name. Trail creation preserves the name captured at run admission."
               },
               {
                 "$ref": "#/components/schemas/AgentNameJSON"
@@ -72251,7 +73168,7 @@
             "type": "string"
           },
           "managed": {
-            "description": "True for the self-hosted Environment Entire keeps for the project, created the first time an agent sends runs_on self_hosted. It cannot be replaced or archived; runners are bound to it as to any self_hosted environment.",
+            "description": "True for an Environment Entire keeps for the project, one per runs_on, saved by Entire the first time an agent needs it: Self-hosted (runs_on self_hosted, when an agent sends that runs_on or an agent defined in a repository runs there; runners are bound to it as to any self_hosted environment) and Entire (runs_on entire, when an agent defined in a repository runs on Entire's machines). It cannot be replaced or archived.",
             "type": "boolean"
           },
           "name": {
@@ -73530,14 +74447,14 @@
             "type": "integer"
           },
           "label": {
-            "description": "Core display name when available, otherwise GitHub login or account ULID",
+            "description": "Display label for the account or author ref, including the pinned name for a saved Agent.",
             "type": "string"
           },
           "login": {
             "type": "string"
           },
           "value": {
-            "description": "Account ULID accepted by the corresponding Trail filter",
+            "description": "Value accepted by the corresponding Trail filter: an account ULID or an author ref (for example agent:<ULID>).",
             "type": "string"
           }
         },
@@ -86810,6 +87727,68 @@
         ],
         "type": "object"
       },
+      "TrailResolvedParent": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "Stored Trail body, cut to a fixed number of characters",
+            "type": "string"
+          },
+          "body_truncated": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "description": "Project-local Trail number, not the repository Change number",
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "body"
+        ],
+        "type": "object"
+      },
+      "TrailResolvedRow": {
+        "additionalProperties": false,
+        "properties": {
+          "html_url": {
+            "description": "Web app page for the Change; empty when this deployment has no frontend origin",
+            "type": "string"
+          },
+          "parent": {
+            "allOf": [
+              {
+                "description": "Parent Trail; null when the Change has none or it is not visible through this repository"
+              },
+              {
+                "$ref": "#/components/schemas/TrailResolvedParent"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "parent",
+          "html_url"
+        ],
+        "type": "object"
+      },
       "TrailResponse": {
         "additionalProperties": false,
         "properties": {
@@ -87054,6 +88033,61 @@
           "login",
           "status",
           "identity"
+        ],
+        "type": "object"
+      },
+      "TrailRowsResolveInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/TrailRowsResolveInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "numbers": {
+            "description": "Change numbers to resolve; numbers that do not exist in this repository are treated as unknown",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "numbers"
+        ],
+        "type": "object"
+      },
+      "TrailRowsResolveOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/TrailRowsResolveOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "rows": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TrailResolvedRow"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "rows"
         ],
         "type": "object"
       },
@@ -88185,8 +89219,8 @@
       "description": "Operations under the /semantic-search surface."
     },
     {
-      "name": "brainstore",
-      "description": "Operations served by the brainstore service."
+      "name": "brain",
+      "description": "Operations under the /brain surface."
     },
     {
       "description": "The authenticated caller's own cross-repo activity, commits, checkpoints, sessions, and recap.",

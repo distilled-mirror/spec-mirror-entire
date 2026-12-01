@@ -807,7 +807,7 @@
             "type": "integer"
           },
           "charge_id": {
-            "description": "Matches the charges list id once settled.",
+            "description": "Settled invoice id: Metronome (card) or Stripe (manual).",
             "type": "string"
           },
           "checkout_url": {
@@ -2359,14 +2359,15 @@
             "type": "boolean"
           },
           "id": {
-            "description": "Resource ID: an org ULID, or plugin_ followed by a ULID.",
+            "description": "Resource ID: an org ULID, or plugin_ followed by a ULID. Empty for sso_managed.",
             "type": "string"
           },
           "kind": {
             "description": "Blocker kind. Clients must tolerate kinds added later.",
             "enum": [
               "owned_org",
-              "owned_plugin"
+              "owned_plugin",
+              "sso_managed"
             ],
             "type": "string",
             "x-open-enum": true
@@ -2732,11 +2733,11 @@
             "type": "string"
           },
           "blocked": {
-            "description": "True when Blockers is non-empty: DELETE /me will be refused with 409.",
+            "description": "True when Blockers is non-empty: DELETE /me will be refused, with 403 for an sso_managed blocker and 409 otherwise.",
             "type": "boolean"
           },
           "blockers": {
-            "description": "Resources that must be resolved before deletion (owned orgs and plugins).",
+            "description": "What must be resolved before deletion: solely owned orgs, owned plugins, or sso_managed.",
             "items": {
               "$ref": "#/components/schemas/DeletionBlocker"
             },
@@ -3396,6 +3397,75 @@
         ],
         "type": "object"
       },
+      "LimitDefaults": {
+        "additionalProperties": true,
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/LimitValue",
+            "description": "Default for an account"
+          },
+          "org": {
+            "$ref": "#/components/schemas/LimitValue",
+            "description": "Default for an organization"
+          },
+          "project": {
+            "$ref": "#/components/schemas/LimitValue",
+            "description": "Default for a project"
+          },
+          "service_account": {
+            "$ref": "#/components/schemas/LimitValue",
+            "description": "Default for a service account"
+          }
+        },
+        "type": "object"
+      },
+      "LimitDefinition": {
+        "additionalProperties": true,
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/LimitDefaults",
+            "description": "The default value for each subject type the limit applies to. A subject type the limit does not apply to is absent"
+          },
+          "description": {
+            "description": "What the limit caps, in one sentence",
+            "examples": [
+              "The number of Entire projects an account or organization can own."
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Limit name. The name never changes",
+            "examples": [
+              "projects_owned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "defaults"
+        ],
+        "type": "object"
+      },
+      "LimitValue": {
+        "additionalProperties": true,
+        "properties": {
+          "unlimited": {
+            "description": "True when the limit has no ceiling. Absent otherwise",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "The limit, a whole number of zero or more. Absent when the limit is unlimited",
+            "examples": [
+              5
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ListAuditEventsOutputBody": {
         "additionalProperties": true,
         "properties": {
@@ -3501,6 +3571,31 @@
         },
         "required": [
           "clusters"
+        ],
+        "type": "object"
+      },
+      "ListLimitsOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListLimitsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "limits": {
+            "description": "Every limit, in a stable order. The list is not paginated",
+            "items": {
+              "$ref": "#/components/schemas/LimitDefinition"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "limits"
         ],
         "type": "object"
       },
@@ -4530,6 +4625,10 @@
           "homeJurisdiction": {
             "type": "string"
           },
+          "sso_managed": {
+            "description": "True when the organization's identity provider manages the account: a WorkOS handle is its only handle. DELETE /me refuses such an account.",
+            "type": "boolean"
+          },
           "username": {
             "description": "The account's Entire username. Empty until claimed.",
             "type": "string"
@@ -4538,7 +4637,8 @@
         "required": [
           "accountId",
           "createdAt",
-          "handles"
+          "handles",
+          "sso_managed"
         ],
         "type": "object"
       },
@@ -8800,7 +8900,7 @@
             "type": "array"
           },
           "memberships": {
-            "description": "Org memberships that will be dropped (non-owned).",
+            "description": "Org memberships that will be dropped: non-owned ones, and owned ones where another active owner remains.",
             "items": {
               "$ref": "#/components/schemas/DeletionMembership"
             },
@@ -9992,6 +10092,114 @@
         "tags": [
           "orgs"
         ]
+      }
+    },
+    "/limits": {
+      "get": {
+        "description": "**Accepted credentials:** User token.\n\nLists every resource limit with its default for each subject type it applies to. Any signed-in account can read it. The list is not paginated.",
+        "operationId": "listLimits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "limits": [
+                    {
+                      "defaults": {
+                        "account": {
+                          "value": 5
+                        },
+                        "org": {
+                          "value": 5
+                        }
+                      },
+                      "description": "The number of Entire projects an account or organization can own at one time.",
+                      "name": "projects_owned"
+                    },
+                    {
+                      "defaults": {
+                        "project": {
+                          "value": 100
+                        }
+                      },
+                      "description": "The number of active plugins a project can own.",
+                      "name": "plugins_owned"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ListLimitsOutputBody"
+                }
+              }
+            },
+            "description": "Every limit with its defaults"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "List the resource limits and their defaults",
+        "tags": [
+          "limits"
+        ],
+        "x-entire-audience": [
+          "user"
+        ],
+        "x-entire-credentials": [
+          "user-token"
+        ],
+        "x-entire-published": true
       }
     },
     "/me": {
