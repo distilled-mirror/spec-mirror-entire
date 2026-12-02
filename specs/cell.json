@@ -6118,7 +6118,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Comma-separated entity types to search. Any of: repos, checkpoints, commits, prs, sessions. Defaults to all types when omitted."
+            "description": "Comma-separated entity types to search. Any of: repos, checkpoints, commits, prs, sessions. Defaults to all of those when omitted. Experimental: where trail search is enabled, `trails` is also accepted. It is never part of the default set; naming it is the opt-in. Where it is not enabled, `trails` is ignored like any unknown type."
           },
           {
             "name": "repo",
@@ -6209,6 +6209,56 @@
               "minimum": 1
             },
             "description": "1-based page number. Only honored with filter_type; ignored on the per-type-capped path (ENT-1363)."
+          },
+          {
+            "name": "file_path",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "style": "form",
+            "explode": true,
+            "description": "Experimental, trails only (requires types to include trails, else 400). Repeatable; a trail matches when it touched any of them. A plain path matches exactly, a trailing \"/\" matches everything under that directory, and a value containing * ? [ or { is a glob, in which * also matches across \"/\" (so *.go matches Go files at any depth). Relative to the repo root; \"..\" is rejected."
+          },
+          {
+            "name": "trail_status",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "open",
+                  "closed",
+                  "merged"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": true,
+            "description": "Experimental, trails only. Repeatable Change status filter."
+          },
+          {
+            "name": "trail",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Experimental, trails only. A project Trail number, or a ULID that matches either a Trail or one of its Changes."
+          },
+          {
+            "name": "exclude_self",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Experimental, trails only. When true, drops Changes authored by the caller."
           }
         ],
         "responses": {
@@ -7063,7 +7113,7 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/facts": {
+    "/brain/repos/{repo_id}/facts": {
       "post": {
         "operationId": "upsertFacts",
         "summary": "Idempotently upsert a batch of fact records",
@@ -7247,7 +7297,193 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/trails/{trailId}/merged": {
+    "/brain/repos/{repo_id}/brain/facts": {
+      "post": {
+        "operationId": "upsertFactsLegacy",
+        "deprecated": true,
+        "summary": "Idempotently upsert a batch of fact records",
+        "description": "The collection's only POST is the batch upsert. The body is NDJSON of entire-brain factmerge records (the module's wire contract, snake_case), identity-verified per record; one invalid record rejects the whole batch. New fact ids insert rows with server-stamped attribution from the token. Existing ids union provenance anchors and advance status one way (active to superseded or retracted, superseded to retracted); regressions are ignored, so re-uploads are idempotent and never churn the feed. Facts whose anchors match an already-merged trail are stamped with its trail id.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-ndjson": {
+              "schema": {
+                "type": "string",
+                "description": "One factmerge record per line; at most 5000 records and 32 MiB per request."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-record outcome counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "integer"
+                    },
+                    "changed": {
+                      "type": "integer"
+                    },
+                    "unchanged": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id, malformed or forged record, invalid status, empty body, or more than 5000 records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInRegion"
+          },
+          "413": {
+            "description": "Request body exceeds 32 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "get": {
+        "operationId": "listFactChangesLegacy",
+        "deprecated": true,
+        "summary": "Repo-wide fact change feed",
+        "description": "Pages all of a repo's facts in server-change order (updated_at ASC, fact_id ASC). No pageToken replays from the beginning; clients filter locally (e.g. by git reachability of anchor commits). A status change or trail stamp bumps a fact's position, so retractions and merges re-deliver through the feed. Unlike a finite list, any non-empty page carries a resume nextPageToken; only an empty (caught-up) page returns null.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of fact changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "record": {
+                            "$ref": "#/components/schemas/FactRecord"
+                          },
+                          "trailId": {
+                            "type": "string",
+                            "description": "Merged trail this fact belongs to; empty until its trail merges."
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "createdByHandle": {
+                            "type": "string",
+                            "description": "Server-stamped display handle; attribution only, never an authz input."
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "description": "Server change stamp (ISO 8601, milliseconds)."
+                          }
+                        }
+                      }
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Resume cursor; null only when the page is empty (caught up)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id or pageToken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInRegion"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/trails/{trailId}/merged": {
       "post": {
         "operationId": "recordTrailMerge",
         "summary": "Record a trail merge and stamp its facts",
@@ -7362,7 +7598,123 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/memories": {
+    "/brain/repos/{repo_id}/brain/trails/{trailId}/merged": {
+      "post": {
+        "operationId": "recordTrailMergeLegacy",
+        "deprecated": true,
+        "summary": "Record a trail merge and stamp its facts",
+        "description": "Core notifies brainstore that a trail merged, carrying the trail's membership. Membership unions; facts whose anchors match any member are stamped with the trail id. Idempotent against redelivery (a repeat stamps 0). Facts uploaded later with matching anchors are stamped at upsert.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "name": "trailId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "At least one member across the three lists; at most 5000 total.",
+                "properties": {
+                  "sessions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "checkpoints": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "commits": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Membership recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stamped": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Facts newly stamped with this trail id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id, invalid trail id, empty membership, or more than 5000 members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInRegion"
+          },
+          "413": {
+            "description": "Request body exceeds 32 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/memories": {
       "get": {
         "operationId": "listMemories",
         "summary": "List the memories read model",
@@ -7494,7 +7846,140 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/memories/facet-candidates": {
+    "/brain/repos/{repo_id}/brain/memories": {
+      "get": {
+        "operationId": "listMemoriesLegacy",
+        "deprecated": true,
+        "summary": "List the memories read model",
+        "description": "FTS-filtered, recency-ordered (updated_at DESC, fact_id ASC) fact rows with provenance anchors, so a UI can render where each memory came from. Repo-wide by default; branch filters on display metadata only (branch is never a storage key).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Optional display-branch filter. maxLength is 512 BYTES, not characters."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Full-text search query, parsed via websearch_to_tsquery (web search syntax; never raises on malformed input)."
+          },
+          {
+            "name": "trail",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated or repeated Trail IDs. Use no-trail for unlinked memories. Applied before pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated or repeated values, OR within this field and AND across fields. Applied before pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated or repeated values, OR within this field and AND across fields. Applied before pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated or repeated values, OR within this field and AND across fields. Applied before pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of memories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MemoryItem"
+                      }
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Set when the page was full; null on the last page."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id, branch, or pageToken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInRegion"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/memories/facet-candidates": {
       "get": {
         "operationId": "listMemoryFacetCandidates",
         "summary": "List repository memory filter candidates",
@@ -7583,7 +8068,97 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/memories/queries": {
+    "/brain/repos/{repo_id}/brain/memories/facet-candidates": {
+      "get": {
+        "operationId": "listMemoryFacetCandidatesLegacy",
+        "deprecated": true,
+        "summary": "List repository memory filter candidates",
+        "description": "Distinct authors and Trail IDs with compact visibility evidence across all repository facts, independent of search, filters and list pagination. The caller must apply default-branch reachability to unlinked anchored candidates before exposing them as repository browser choices. No fact text is returned. More than 10000 candidates returns 503, never a partial list.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete repository filter candidates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "author",
+                          "trailId",
+                          "commit",
+                          "unanchored"
+                        ],
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "trailId": {
+                            "type": "string"
+                          },
+                          "commit": {
+                            "type": "string"
+                          },
+                          "unanchored": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInRegion"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/memories/queries": {
       "post": {
         "operationId": "queryMemories",
         "summary": "List the memories read model, filtered by anchor or trail membership",
@@ -7702,7 +8277,127 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/memories/{fact_id}": {
+    "/brain/repos/{repo_id}/brain/memories/queries": {
+      "post": {
+        "operationId": "queryMemoriesLegacy",
+        "deprecated": true,
+        "summary": "List the memories read model, filtered by anchor or trail membership",
+        "description": "The anchor/trail-filtered counterpart to GET /memories, for callers that need multi-value filtering GET's single q/branch params can't express (e.g. a trail's full session/checkpoint/commit join) — the filter lists carry up to 5000 values, beyond what query params hold, so this is a POST query sub-resource rather than GET params. sessionIds, checkpointIds, commits, and trailIds are ORed together (a memory matches if any anchor value or its trailId matches any listed value); empty strings are stripped before matching. Pages the same (updated_at DESC, fact_id ASC) keyset as GET /memories, so a nextPageToken from either endpoint is valid input to the other.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "At least one value across the four lists after stripping empty strings; at most 5000 total.",
+                "properties": {
+                  "sessionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "checkpointIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "commits": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "trailIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 50,
+                    "description": "Out-of-range values are clamped (below 1 to 50, above 100 to 100), never rejected."
+                  },
+                  "pageToken": {
+                    "type": "string",
+                    "description": "Opaque cursor from a prior nextPageToken. An unparseable or stale token is a 400 (restart without a token), never a silent first page."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A page of memories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MemoryItem"
+                      }
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Set when the page was full; null on the last page."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id, empty filter, more than 5000 values, or invalid pageToken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotInRegion"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/memories/{fact_id}": {
       "get": {
         "operationId": "getMemory",
         "summary": "Read one memory by fact id",
@@ -7902,7 +8597,210 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/memories/{fact_id}/accept": {
+    "/brain/repos/{repo_id}/brain/memories/{fact_id}": {
+      "get": {
+        "operationId": "getMemoryLegacy",
+        "deprecated": true,
+        "summary": "Read one memory by fact id",
+        "description": "Returns one read-model row in any status — superseded and retracted included, so a client can follow supersededBy hop by hop to the active head of an edit chain (e.g. after a 409 on editMemory) without paging the list. Requires repo read access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/FactID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The memory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id or fact id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/MemoryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "patch": {
+        "operationId": "editMemoryLegacy",
+        "deprecated": true,
+        "summary": "Replace a memory's statement with a successor fact",
+        "description": "Mints a successor fact for the new text (content-derived id, same paths), copies the original's anchors, kind, and trail stamp, and advances the original to superseded pointing at the successor — the original row and its provenance are preserved, never rewritten. An edit whose normalized text matches an existing ACTIVE fact links to that fact instead of inserting a duplicate; matching a superseded or retracted fact is a 409 (the one-way status lattice cannot reactivate it). Normalized text that leaves the id unchanged is a no-op. Requires repo write access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/FactID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 16384,
+                    "description": "Replacement statement; must normalize non-empty. maxLength is BYTES."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The successor memory (the original, when the edit was a no-op)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id, fact id, body, or text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/MemoryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/MemoryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "delete": {
+        "operationId": "retractMemoryLegacy",
+        "deprecated": true,
+        "summary": "Retract a memory",
+        "description": "Advances the fact to retracted (from active or superseded) — the one-way terminal state behind the memories drawer's Delete and the trail review's Deny. Idempotent. The row is never deleted: history and lineage stay readable. Requires repo write access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/FactID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The retracted memory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id or fact id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/MemoryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/memories/{fact_id}/accept": {
       "post": {
         "operationId": "acceptMemory",
         "summary": "Accept a memory in review",
@@ -7966,7 +8864,72 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/reconcile/runs": {
+    "/brain/repos/{repo_id}/brain/memories/{fact_id}/accept": {
+      "post": {
+        "operationId": "acceptMemoryLegacy",
+        "deprecated": true,
+        "summary": "Accept a memory in review",
+        "description": "Records that the caller reviewed and kept an active fact (trail review's Accept). Acceptance is a fact attribute, not a lifecycle status: the fact stays active, nothing reaches the sync feed, and the read model reports accepted=true from then on. Idempotent. Requires repo write access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/FactID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The accepted memory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repo id or fact id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/MemoryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/MemoryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/reconcile/runs": {
       "post": {
         "operationId": "openReconcileRun",
         "summary": "Open a reconciliation run",
@@ -8112,7 +9075,154 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs": {
+      "post": {
+        "operationId": "openReconcileRunLegacy",
+        "deprecated": true,
+        "summary": "Open a reconciliation run",
+        "description": "Takes the repo's reconciliation lease and opens a run. One run may be open per repo; an open run whose lease expired is replaced. The nightly reconciliation runner holds no direct write access to facts: it opens a run, submits proposals, and commits, with the server validating and applying. Requires repo write access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dryRun": {
+                    "type": "boolean",
+                    "description": "Record proposals and the report without applying any fact changes."
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "promptVersion": {
+                    "type": "string"
+                  },
+                  "watermark": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "leaseSeconds": {
+                    "type": "integer",
+                    "description": "Lease length; defaults to 3600, capped at 86400."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The opened run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "dryRun": {
+                      "type": "boolean"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "promptVersion": {
+                      "type": "string"
+                    },
+                    "watermark": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "description": "Durable workflow stage, present for internal resumable runs.",
+                      "enum": [
+                        "routing",
+                        "prepare",
+                        "judge",
+                        "ready",
+                        "done",
+                        "conflicted",
+                        "failed"
+                      ]
+                    },
+                    "retryOf": {
+                      "type": "string",
+                      "description": "Previous run ID when a fact-version conflict required a fresh snapshot."
+                    },
+                    "leaseGeneration": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Worker lease generation for an internal resumable run."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, watermark, or lease",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "A reconcile run is already open for this repo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/reconcile/runs/{run_id}": {
       "get": {
         "operationId": "getReconcileRun",
         "summary": "Read a saved reconciliation run",
@@ -8262,7 +9372,158 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}/proposals": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}": {
+      "get": {
+        "operationId": "getReconcileRunLegacy",
+        "deprecated": true,
+        "summary": "Read a saved reconciliation run",
+        "description": "Returns metadata, the persisted routing plan, the report, and the commit result. Requires repository read access, without the reconciliation writer allowlist. Completed and expired runs remain readable. Reading does not renew a lease or change the run. Missing artifacts are null.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/ReconcileRunID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved run and audit artifacts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "runId",
+                    "status",
+                    "dryRun",
+                    "model",
+                    "promptVersion",
+                    "createdAt",
+                    "expiresAt",
+                    "updatedAt",
+                    "routingPlan",
+                    "report",
+                    "result"
+                  ],
+                  "properties": {
+                    "runId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "dryRun": {
+                      "type": "boolean"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "promptVersion": {
+                      "type": "string"
+                    },
+                    "watermark": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "description": "Durable workflow stage, present for internal resumable runs.",
+                      "enum": [
+                        "routing",
+                        "prepare",
+                        "judge",
+                        "ready",
+                        "done",
+                        "conflicted",
+                        "failed"
+                      ]
+                    },
+                    "retryOf": {
+                      "type": "string",
+                      "description": "Previous run ID when a fact-version conflict required a fresh snapshot."
+                    },
+                    "leaseGeneration": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Worker lease generation for an internal resumable run."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "routingPlan": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": true
+                    },
+                    "report": {
+                      "nullable": true,
+                      "description": "The caller's report, retained as JSON without schema restriction."
+                    },
+                    "result": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository or run identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Run not found in this repository, or repository not hosted in this region",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/reconcile/runs/{run_id}/proposals": {
       "post": {
         "operationId": "submitReconcileProposals",
         "summary": "Submit reconciliation proposals",
@@ -8423,9 +9684,303 @@
       },
       "x-upstream": "brainstore"
     },
-    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}/commit": {
+    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}/proposals": {
+      "post": {
+        "operationId": "submitReconcileProposalsLegacy",
+        "deprecated": true,
+        "summary": "Submit reconciliation proposals",
+        "description": "Stores a batch of proposed decisions verbatim, including the runner's gate outcomes and validity-window estimates. Structural rejects are 400 naming the failing fact. Resubmitting a fact id in the same run replaces its proposal. Requires repo write access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/ReconcileRunID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "proposals"
+                ],
+                "properties": {
+                  "proposals": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "factId",
+                        "action",
+                        "factVersion"
+                      ],
+                      "properties": {
+                        "factId": {
+                          "type": "string"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "keep",
+                            "revise",
+                            "retire",
+                            "merge"
+                          ]
+                        },
+                        "text": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Complete replacement statement; required for revise."
+                        },
+                        "basis": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Fact ids justifying a destructive action; required for retire and merge."
+                        },
+                        "sourceRefs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "validAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "invalidAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "gate": {
+                          "type": "object",
+                          "description": "The runner's gate outcome, stored verbatim for audit."
+                        },
+                        "factVersion": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The fact's updatedAt as the proposer saw it (optimistic concurrency token)."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted batch size",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structural reject, naming the failing fact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Run is not open (committed, expired, or replaced)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/reconcile/runs/{run_id}/commit": {
       "post": {
         "operationId": "commitReconcileRun",
+        "summary": "Validate and apply a reconciliation run",
+        "description": "Validates every proposal and applies revises and retires as ordinary supersessions and retractions in one transaction, writing the run report with them; or, for a dry run, records outcomes and the report without touching facts. Merge proposals are stored and never applied. Commit without a report is refused (no-report-no-write). A version conflict (409) means refresh and resubmit; an invalid basis (422) is terminal for the proposal as submitted.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RepoID"
+          },
+          {
+            "$ref": "#/components/parameters/ReconcileRunID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "report"
+                ],
+                "properties": {
+                  "report": {
+                    "type": "object",
+                    "description": "The run report; stored with the commit."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Commit result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "applied": {
+                      "type": "integer"
+                    },
+                    "kept": {
+                      "type": "integer"
+                    },
+                    "noops": {
+                      "type": "integer"
+                    },
+                    "mergesStored": {
+                      "type": "integer"
+                    },
+                    "proposed": {
+                      "type": "integer"
+                    },
+                    "failureCode": {
+                      "type": "string",
+                      "description": "Failure classification for a replayed workflow outcome."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing report or invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Run not open, or a fact changed since it was proposed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A retire's basis is missing, retracted, or resolves to a retracted fact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "tags": [
+          "brain"
+        ]
+      },
+      "x-upstream": "brainstore"
+    },
+    "/brain/repos/{repo_id}/brain/reconcile/runs/{run_id}/commit": {
+      "post": {
+        "operationId": "commitReconcileRunLegacy",
+        "deprecated": true,
         "summary": "Validate and apply a reconciliation run",
         "description": "Validates every proposal and applies revises and retires as ordinary supersessions and retractions in one transaction, writing the run report with them; or, for a dry run, records outcomes and the report without touching facts. Merge proposals are stored and never applied. Commit without a report is refused (no-report-no-write). A version conflict (409) means refresh and resubmit; an invalid basis (422) is terminal for the proposal as submitted.",
         "security": [
@@ -18137,7 +19692,7 @@
     },
     "/repos/{repo_id}/changes/{number}/branch": {
       "delete": {
-        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: moved, protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A refusal answers 422 or 503 with `code` set to its reason. A branch state that could not be read, a move of a Trail based on it that failed, and any other storage failure carry `code` failed.",
+        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, merge_forbidden, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
         "operationId": "changesDeleteBranchByRepoID",
         "parameters": [
           {
@@ -19858,12 +21413,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, or finding categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, or finding categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -19874,12 +21429,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, or finding categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, or finding categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -20368,7 +21923,7 @@
     },
     "/repos/{repo_id}/changes/{number}/merge": {
       "post": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nFailures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `branch_not_found`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repository_unavailable`, or `service_unavailable`, Entire's own services, including a mirror syncing or frozen (`Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nMerging a Trail that has stack members beneath it merges them too, bottom first, onto the stack's base: all of them land or none. Each Trail beneath must be open and pass its own gates; `bypass` covers only the merged Trail. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `merge_stack_diverged` (native only: a Trail in the stack has commits the Trail above it lacks), `merge_stack_too_large` (native only: the stack has more Trails than one merge takes; merge its bottom Trail first), `branch_not_found`, `head_unresolved`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repo_not_synced`, or `service_unavailable` (Entire's own services, including storage that is not configured and a mirror syncing or frozen; `Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
         "operationId": "changesMergeSubmitByRepoID",
         "parameters": [
           {
@@ -23460,7 +25015,7 @@
     },
     "/repos/{repo_id}/changes/{number}/update-branch": {
       "post": {
-        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `branch_conflict` (resolve manually), `branch_moved` or `upstream_refused`. 422: `branch_not_found`, `merge_not_mergeable`, `invalid_request`, `no_linked_branch` or `trail_not_open`. 403: `merge_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `service_unavailable` (Entire's own services) or `repo_not_synced`. 502: `provider_error` or `comparison_unavailable`.",
+        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `branch_conflict` (resolve manually), `branch_moved` or `upstream_refused`. 422: `branch_not_found`, `head_unresolved`, `merge_not_mergeable`, `invalid_request`, `no_linked_branch` or `trail_not_open`. 403: `merge_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `service_unavailable` (Entire's own services) or `repo_not_synced`. 502: `provider_error` or `comparison_unavailable`.",
         "operationId": "changesUpdateBranchByRepoID",
         "parameters": [
           {
@@ -36384,7 +37939,7 @@
     "/repos/{repo_id}/trails/{number}/branch": {
       "delete": {
         "deprecated": true,
-        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: moved, protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A refusal answers 422 or 503 with `code` set to its reason. A branch state that could not be read, a move of a Trail based on it that failed, and any other storage failure carry `code` failed.",
+        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, merge_forbidden, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
         "operationId": "trailsDeleteBranchByRepoID",
         "parameters": [
           {
@@ -38115,12 +39670,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, or finding categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, or finding categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -38131,12 +39686,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, or finding categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, or finding categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -38628,7 +40183,7 @@
     "/repos/{repo_id}/trails/{number}/merge": {
       "post": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nFailures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `branch_not_found`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repository_unavailable`, or `service_unavailable`, Entire's own services, including a mirror syncing or frozen (`Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nMerging a Trail that has stack members beneath it merges them too, bottom first, onto the stack's base: all of them land or none. Each Trail beneath must be open and pass its own gates; `bypass` covers only the merged Trail. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `merge_stack_diverged` (native only: a Trail in the stack has commits the Trail above it lacks), `merge_stack_too_large` (native only: the stack has more Trails than one merge takes; merge its bottom Trail first), `branch_not_found`, `head_unresolved`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repo_not_synced`, or `service_unavailable` (Entire's own services, including storage that is not configured and a mirror syncing or frozen; `Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
         "operationId": "trailsMergeSubmitByRepoID",
         "parameters": [
           {
@@ -41738,7 +43293,7 @@
     "/repos/{repo_id}/trails/{number}/update-branch": {
       "post": {
         "deprecated": true,
-        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `branch_conflict` (resolve manually), `branch_moved` or `upstream_refused`. 422: `branch_not_found`, `merge_not_mergeable`, `invalid_request`, `no_linked_branch` or `trail_not_open`. 403: `merge_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `service_unavailable` (Entire's own services) or `repo_not_synced`. 502: `provider_error` or `comparison_unavailable`.",
+        "description": "Updates a Trail branch by merging its base branch into it. Native repositories need write access and an open Trail, and merge in repository storage with both tips fenced at their resolved SHAs. GitHub-backed repositories need only read access because the merge runs on GitHub as the caller; the new head arrives through the mirror sync. Content conflicts leave the branch unchanged and must be resolved manually. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `branch_conflict` (resolve manually), `branch_moved` or `upstream_refused`. 422: `branch_not_found`, `head_unresolved`, `merge_not_mergeable`, `invalid_request`, `no_linked_branch` or `trail_not_open`. 403: `merge_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `service_unavailable` (Entire's own services) or `repo_not_synced`. 502: `provider_error` or `comparison_unavailable`.",
         "operationId": "trailsUpdateBranchByRepoID",
         "parameters": [
           {
@@ -47882,12 +49437,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, or finding categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, or finding categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -47898,12 +49453,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, or finding categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, or finding categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -49965,7 +51520,7 @@
         ]
       },
       "put": {
-        "description": "Replaces every editable field as a new immutable version; omitted optional fields take their defaults. Send If-Match with the JSON etag value of the last read or write: missing returns 428 and stale returns 412. An archived agent returns 409. Send the definition as for a create, with environment_id or runs_on self_hosted alone. On a hosted model-only replace, omitting model or sending null retains the current selection. runs_on may accompany environment_id when it matches, so an agent read can be sent back. A preset agent's name, model, instructions and signal are the preset's: a replace that sends different ones is refused (422); send preset null with a custom definition to customize the agent under the same id. It saves a version only when what the agent runs changes; repository_ids is applied as adds and removes. is_enabled, if sent, must match the agent's state (422 agent_state_not_replaceable). Requires push on each repository it adds, and on each one it keeps when it saves a version or changes permissions, departed ones included. Removing a repository needs no push. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
+        "description": "Replaces every editable field as a new immutable version; omitted optional fields take their defaults. Send If-Match with the JSON etag value of the last read or write: missing returns 428 and stale returns 412. An archived agent returns 409. Send the definition as for a create, with environment_id or runs_on self_hosted alone. On a hosted model-only replace, omitting model or sending null retains the current selection. runs_on may accompany environment_id when it matches, so an agent read can be sent back. A preset agent's name, model, instructions and signal are the preset's: a replace that sends different ones is refused (422); send preset null with a custom definition to customize the agent under the same id. It saves a version only when what the agent runs changes; repository_ids is applied as adds and removes. is_enabled, if sent, must match the agent's state (422 agent_state_not_replaceable). Requires push on each repository it adds, and on each one it keeps when it saves a version or changes permissions, departed ones included. Removing a repository needs no push. A 503 agent_trail_revocation_pending means the settings were saved but Core has not confirmed revocation. Read the new revision before retrying. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
         "operationId": "projectAgentReplace",
         "parameters": [
           {
@@ -50180,7 +51735,7 @@
     },
     "/{host}/{project}/agents/{id}/archive": {
       "post": {
-        "description": "Archives the agent under the same If-Match precondition as a replace (428 missing, 412 stale). Send no body, or an empty object. The version does not change but the ETag does; history stays readable, the record leaves the default list, and further writes, including a second archive, return 409. Needs no repository push. Restore it with POST .../agents/{id}/restore. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
+        "description": "Archives the agent under the same If-Match precondition as a replace (428 missing, 412 stale). Send no body, or an empty object. The version does not change but the ETag does; history stays readable, the record leaves the default list, and further writes, including a second archive, return 409. Needs no repository push. Restore it with POST .../agents/{id}/restore. A 503 agent_trail_revocation_pending means the agent was archived but Core has not confirmed revocation. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
         "operationId": "projectAgentArchive",
         "parameters": [
           {
@@ -62940,7 +64495,7 @@
           },
           "partial": {
             "type": "boolean",
-            "description": "True when the fan-out could not query every accessible namespace (some repos errored or timed out), so results may be incomplete. Omitted when the search was complete. A missing (404) namespace — a new or never-indexed repo — does not set this."
+            "description": "True when the fan-out could not query every accessible namespace (some repos errored or timed out), or when trail results from some repos could not be confirmed (an entire-api failure, or more repos or Changes than one search confirms) and were left out, so results may be incomplete. Omitted when the search was complete. A missing (404) namespace — a new or never-indexed repo — does not set this."
           },
           "fanout": {
             "$ref": "#/components/schemas/FanoutStats"
@@ -62951,6 +64506,13 @@
               "type": "string"
             },
             "description": "Resolved placement ULIDs of the repos counted in `fanout.missing` (matching `accessible_repos[].repo_id`; a filter value that is a row alias echoes its home placement), so a client can tell the user which repo is still being indexed instead of showing a generic empty state (ENT-3634). Deliberately top-level, not inside `fanout`, whose values are numeric counters that clients merge by summation. Populated only when the request supplied a repo filter; omitted on unscoped searches, where hundreds of accessible repos may be unindexed. Missing repos still do not set `partial`."
+          },
+          "grouping": {
+            "type": "string",
+            "enum": [
+              "page"
+            ],
+            "description": "Present when trails were requested. \"page\" means Changes are grouped under their Trail within the returned page only."
           },
           "accessible_repos": {
             "type": "array",
@@ -63002,7 +64564,8 @@
               "checkpoint",
               "commit",
               "pr",
-              "session"
+              "session",
+              "trail"
             ]
           },
           "data": {
@@ -63021,6 +64584,9 @@
               },
               {
                 "$ref": "#/components/schemas/SessionResult"
+              },
+              {
+                "$ref": "#/components/schemas/TrailResult"
               }
             ]
           },
@@ -63160,6 +64726,10 @@
           },
           "sessions": {
             "type": "integer"
+          },
+          "trails": {
+            "type": "integer",
+            "description": "Distinct Trails among the ranked results the caller is confirmed to see (a Change with no parent Trail counts as one). Always a lower bound: Trails are never counted from the index, because that would count Changes the caller cannot see. Present only when trails were requested."
           }
         }
       },
@@ -63181,6 +64751,10 @@
           },
           "sessions": {
             "type": "boolean"
+          },
+          "trails": {
+            "type": "boolean",
+            "description": "Omitted when false."
           }
         }
       },
@@ -63202,6 +64776,10 @@
           },
           "sessions": {
             "type": "boolean"
+          },
+          "trails": {
+            "type": "boolean",
+            "description": "Omitted when false."
           }
         }
       },
@@ -63235,6 +64813,192 @@
           "timeout": {
             "type": "integer",
             "description": "Namespaces cut off by the fan-out deadline or cancellation."
+          }
+        }
+      },
+      "TrailResult": {
+        "type": "object",
+        "description": "Experimental. One Trail with its matched Changes, best first, or a single Change with no parent Trail (projectTrail null). Commits and sessions a Trail links to stay top-level results; a Change lists them only as ids. Every Change is confirmed with entire-api as the caller before it is served. A Change is left out when the caller cannot see it, or cannot see through its repo the parent Trail it was indexed under, because it matched on that parent's text.",
+        "required": [
+          "projectTrail",
+          "changes",
+          "changesComplete"
+        ],
+        "properties": {
+          "projectTrail": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "id",
+              "number",
+              "title",
+              "body",
+              "bodyTruncated"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string",
+                "description": "The Trail body, cut to at most 16,384 characters."
+              },
+              "bodyTruncated": {
+                "type": "boolean",
+                "description": "True when body was cut."
+              }
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailChange"
+            }
+          },
+          "changesComplete": {
+            "type": "boolean",
+            "description": "False when unmatched sibling Changes are not listed."
+          }
+        }
+      },
+      "TrailChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "htmlUrl",
+          "status",
+          "author",
+          "repo",
+          "matchedSections",
+          "searchMeta"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "htmlUrl": {
+            "type": "string",
+            "description": "Web page for the Change; empty when the deployment has none."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed",
+              "merged"
+            ]
+          },
+          "branch": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "headSha": {
+            "type": "string"
+          },
+          "mergedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "accountId": {
+                "type": "string"
+              },
+              "login": {
+                "type": "string"
+              }
+            }
+          },
+          "org": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "github",
+              "entire"
+            ]
+          },
+          "repoId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "filesTouched": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filesTouchedComplete": {
+            "type": "boolean"
+          },
+          "commitShas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checkpointIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "linksComplete": {
+            "type": "boolean"
+          },
+          "matchedSections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "section",
+                "snippet",
+                "score"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "body",
+                    "discussion"
+                  ]
+                },
+                "snippet": {
+                  "type": "string",
+                  "description": "Matched text from the parent Trail, or from the Change's own title when it has no parent."
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "searchMeta": {
+            "$ref": "#/components/schemas/SearchMeta"
           }
         }
       },
@@ -65894,7 +67658,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Absent while the agent's file has errors. Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
+            "description": "Absent while the agent's file has errors. Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -65923,7 +67687,7 @@
             ]
           },
           "permissions": {
-            "description": "What the agent's hosted runs may do in the repositories it selects, in the plugin permission vocabulary: trails:create lets a run create a Trail in its own repository. Checked when the run acts, so a revocation takes effect at once. Absent on an agent defined in a repository, which holds none.",
+            "description": "Desired Core grants for this Agent on its selected run repositories. [] grants no extra Trail access; trails:write allows reading, creating and editing Trails. Dependency repositories are excluded. Absent on an agent defined in a repository, which holds none.",
             "items": {
               "type": "string"
             },
@@ -66310,10 +68074,10 @@
             "type": "string"
           },
           "permissions": {
-            "description": "The whole permission set: trails:create. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
+            "description": "The desired permission set: [] or [trails:write]. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
             "items": {
               "enum": [
-                "trails:create"
+                "trails:write"
               ],
               "type": "string"
             },
@@ -66429,7 +68193,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
+            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -66573,7 +68337,7 @@
             "type": "string"
           },
           "permission": {
-            "description": "The permission granted or revoked (trails:create); present only for those kinds.",
+            "description": "The declared permission added or removed; present only for those event kinds.",
             "type": "string"
           },
           "repository_id": {
@@ -66814,7 +68578,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Absent while the agent's file has errors. Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
+            "description": "Absent while the agent's file has errors. Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -67459,10 +69223,10 @@
             "type": "string"
           },
           "permissions": {
-            "description": "The whole permission set: trails:create. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
+            "description": "The desired permission set: [] or [trails:write]. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
             "items": {
               "enum": [
-                "trails:create"
+                "trails:write"
               ],
               "type": "string"
             },
@@ -67823,7 +69587,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id.",
+            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -67959,6 +69723,10 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "blocking_trail": {
+            "format": "int64",
+            "type": "integer"
           },
           "code": {
             "type": "string"
@@ -78503,6 +80271,13 @@
               "null"
             ]
           },
+          "parentShas": {
+            "description": "Direct parent SHAs in Git parent order; empty for a root commit.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "url": {
             "type": [
               "string",
@@ -78512,6 +80287,7 @@
         },
         "required": [
           "commitSha",
+          "parentShas",
           "commitMessage",
           "commitSubject",
           "commitBody",
@@ -79764,7 +81540,7 @@
             ]
           },
           "model": {
-            "description": "Model passed to the harness; null uses the harness default.",
+            "description": "Model passed to the harness; null uses the harness default. Also null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -80151,6 +81927,13 @@
               "null"
             ]
           },
+          "parentShas": {
+            "description": "Direct parent SHAs in Git parent order; empty for a root commit.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "trailNumber": {
             "description": "Most recently updated change whose head is this commit; see trailNumbers when several share it",
             "format": "int64",
@@ -80181,6 +81964,7 @@
           "trailNumber",
           "trailNumbers",
           "commitSha",
+          "parentShas",
           "commitMessage",
           "commitSubject",
           "commitBody",
@@ -80943,7 +82727,7 @@
             "type": "string"
           },
           "event_type": {
-            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers.",
+            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system).",
             "type": "string",
             "x-open-enum": [
               "code_version.created",
@@ -80955,6 +82739,7 @@
               "suggested_change.created",
               "gate.updated",
               "agents.settled",
+              "change.status_changed",
               "monitor.updated",
               "agent.updated",
               "runner.run",
@@ -87304,8 +89089,19 @@
             "type": "string"
           },
           "mergedBase": {
-            "description": "Branch the merge landed on, without refs/heads/: for a stacked GitHub pull request, the stack's base rather than the Trail's own base, unless GitHub reported the merge first, in which case the base it reported. Omitted when the destination is unknown or the merge record could not be read.",
+            "description": "Branch the merge landed on, without refs/heads/: for a Trail with stack members beneath it, the stack's base rather than the Trail's own base, unless GitHub reported the merge first, in which case the base it reported. Omitted when the destination is unknown or the merge record could not be read.",
             "type": "string"
+          },
+          "mergedTrails": {
+            "description": "Numbers of the native Trails this request merged when the Trail had stack members beneath it, bottom of the stack first and ending with this Trail. Omitted when the request merged this Trail alone, and for a GitHub-backed Trail.",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "ok": {
             "type": "boolean"
@@ -88383,6 +90179,10 @@
                 "$ref": "#/components/schemas/TrailStackJSON"
               }
             ]
+          },
+          "unavailable": {
+            "description": "True when the stack lookup failed, so a null stack does not mean the trail is in no stack.",
+            "type": "boolean"
           }
         },
         "required": [

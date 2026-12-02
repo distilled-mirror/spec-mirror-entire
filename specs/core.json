@@ -1545,6 +1545,123 @@
         ],
         "type": "object"
       },
+      "ConnectPluginTemplateInputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ConnectPluginTemplateInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accepted_permissions": {
+            "description": "The permissions validate returned, as the user was shown them, as resource:access. A list that no longer matches answers 409. Omitted accepts them as they stand",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "connect_token": {
+            "description": "The connect token the consent page showed",
+            "maxLength": 8192,
+            "minLength": 1,
+            "type": "string"
+          },
+          "project_id": {
+            "description": "Entire project that owns the instance and installs it",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          },
+          "repository_ids": {
+            "description": "Public repository ids (repo_<ULID>) when repository_selection is selected",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "repository_selection": {
+            "description": "All repositories in the project, or only repository_ids",
+            "enum": [
+              "all",
+              "selected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "connect_token",
+          "project_id",
+          "repository_selection"
+        ],
+        "type": "object"
+      },
+      "ConnectPluginTemplateOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ConnectPluginTemplateOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "description": "Provider account for this installation (ins-<ulid>)",
+            "type": "string"
+          },
+          "installation_id": {
+            "description": "Installation id (ins_<ULID>) the plugin stores",
+            "type": "string"
+          },
+          "manage_url": {
+            "description": "Web app page where the customer manages a project installation",
+            "type": "string"
+          },
+          "org_id": {
+            "description": "The project's owning org, when it has one",
+            "type": "string"
+          },
+          "plugin_id": {
+            "description": "The instance's id (plugin_<ULID>)",
+            "type": "string"
+          },
+          "plugin_slug": {
+            "description": "The instance's slug",
+            "type": "string"
+          },
+          "profile": {
+            "additionalProperties": {},
+            "description": "Opaque output from the selected static plugin profile",
+            "type": "object"
+          },
+          "project": {
+            "$ref": "#/components/schemas/PluginProject"
+          },
+          "project_id": {
+            "description": "Entire project the installation belongs to",
+            "type": "string"
+          },
+          "repository_selection": {
+            "description": "all or selected",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin_id",
+          "plugin_slug",
+          "installation_id",
+          "account",
+          "profile"
+        ],
+        "type": "object"
+      },
       "CreateBillingCheckoutPurchaseRequest": {
         "additionalProperties": true,
         "properties": {
@@ -4695,6 +4812,9 @@
           "orgName": {
             "type": "string"
           },
+          "reference": {
+            "$ref": "#/components/schemas/InvitationReference"
+          },
           "role": {
             "enum": [
               "owner",
@@ -5682,6 +5802,10 @@
           "slug": {
             "description": "Plugin slug, the {plugin} in plugin paths",
             "type": "string"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Plugin",
+            "description": "The template the plugin was connected from, in its partial form. Absent for any other plugin, after the template's delete, and in a partial plugin"
           }
         },
         "required": [
@@ -6240,6 +6364,18 @@
             "minLength": 3,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
             "type": "string"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Plugin",
+            "description": "The template, in its partial form. Absent for any other plugin and after the template's delete."
+          },
+          "template_id": {
+            "description": "The template the plugin was connected from, as plugin_ followed by a ULID. Absent for any other plugin.",
+            "type": "string"
+          },
+          "templateable": {
+            "description": "Makes the plugin a template that self-hosted servers connect from. Nobody installs a template. A replace that omits it keeps the stored value.",
+            "type": "boolean"
           },
           "webhook_url": {
             "description": "HTTPS URL receiving the plugin's event deliveries. Empty delivers nothing.",
@@ -8868,6 +9004,78 @@
         ],
         "type": "object"
       },
+      "ValidatePluginTemplateConnectInputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ValidatePluginTemplateConnectInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "connect_token": {
+            "description": "The connect token: a JWT that the server signed with its new key",
+            "maxLength": 8192,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "connect_token"
+        ],
+        "type": "object"
+      },
+      "ValidatePluginTemplateConnectOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ValidatePluginTemplateConnectOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "base_url": {
+            "description": "The server's root URL, with any path prefix",
+            "type": "string"
+          },
+          "cancel_url": {
+            "description": "Where a declined consent goes. Absent when the server gets its receipt by paste",
+            "type": "string"
+          },
+          "name": {
+            "description": "The default name of the instance",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "The permissions the consent grants: the template's. Send them back as accepted_permissions",
+            "items": {
+              "$ref": "#/components/schemas/PluginPermission"
+            },
+            "type": "array"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Plugin"
+          },
+          "webhooks": {
+            "description": "Whether Entire delivers events to the server",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "template",
+          "permissions",
+          "base_url",
+          "name",
+          "webhooks"
+        ],
+        "type": "object"
+      },
       "WillDeleteStruct": {
         "additionalProperties": true,
         "properties": {
@@ -9870,6 +10078,16 @@
     "/invitations/preview": {
       "post": {
         "operationId": "previewInvitation",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "include_expired",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9887,6 +10105,9 @@
                 "schema": {
                   "additionalProperties": true,
                   "properties": {
+                    "expired": {
+                      "type": "boolean"
+                    },
                     "inviterAvatarUrl": {
                       "description": "The inviter's avatar URL. Absent when unseeded.",
                       "type": "string"
@@ -20132,7 +20353,7 @@
     },
     "/plugin-registrations": {
       "get": {
-        "description": "With project_id, requires project#manage on it. Without one, lists the plugins of every project where the caller holds project#manage. Plugins are ordered by name, ignoring case, then slug.",
+        "description": "With project_id, requires project#manage on it. A GitHub namespace admin of a mirrored project also sees its plugins. Without one, lists the plugins of every project where the caller holds project#manage. Plugins are ordered by name, ignoring case, then slug.",
         "operationId": "listPluginRegistrations",
         "parameters": [
           {
@@ -20400,7 +20621,7 @@
     },
     "/plugin-registrations/{plugin_id}": {
       "delete": {
-        "description": "Requires project#manage on the plugin's owner project. Any other caller gets 404. Refused with plugin_listed while the plugin is listed. The plugin is gone from every read, install and token mint at once, and core deletes its uploaded logo. Core then uninstalls each installation, as its project's manager would, and then removes the plugin.",
+        "description": "Requires project#manage on the plugin's owner project. A GitHub namespace admin of a mirrored owner project also manages the plugins it owns. Any other caller gets 404. Refused with plugin_listed while the plugin is listed. The plugin is gone from every read, install and token mint at once, and core deletes its uploaded logo. Core then uninstalls each installation, as its project's manager would, and then removes the plugin.",
         "operationId": "deletePluginRegistration",
         "parameters": [
           {
@@ -20520,7 +20741,7 @@
         ]
       },
       "get": {
-        "description": "Requires project#manage on the plugin's owner project. Any other caller gets 404.",
+        "description": "Requires project#manage on the plugin's owner project. A GitHub namespace admin of a mirrored owner project also manages the plugins it owns. Any other caller gets 404.",
         "operationId": "getPluginRegistration",
         "parameters": [
           {
@@ -20627,7 +20848,7 @@
         ]
       },
       "put": {
-        "description": "Requires project#manage on the plugin's owner project. Any other caller gets 404. Full replace of the owner settings. The slug and owner_project_id cannot change. Entire sets the listing level and repo_create_daily_limit; the plugin's owner reads them. Core fetches a changed jwks_url once before saving it. event_groups names groups from GET /api/v1/plugin-permissions, and the permissions must admit each one. A create that omits it receives installation events only. A replace that omits it keeps the stored groups the new permissions admit. An empty list receives installation events only, which every plugin receives. A save can keep a deprecated group that the plugin holds, but no save can add one. A group can gain event types, so a webhook answers 2xx to a type it does not handle. logo_url and a non-empty logo_dark_url must name an image the caller uploaded with an entire.com session to PUT /api/v1/plugin-images on the web app origin; a replace may also keep the plugin's current logo. A save that sets a new upload publishes it, and a replace deletes each uploaded logo it no longer names. An expired upload is refused with logo_upload_expired. ",
+        "description": "Requires project#manage on the plugin's owner project. A GitHub namespace admin of a mirrored owner project also manages the plugins it owns. Any other caller gets 404. Full replace of the owner settings. The slug and owner_project_id cannot change. Entire sets the listing level and repo_create_daily_limit; the plugin's owner reads them. Core fetches a changed jwks_url once before saving it. event_groups names groups from GET /api/v1/plugin-permissions, and the permissions must admit each one. A create that omits it receives installation events only. A replace that omits it keeps the stored groups the new permissions admit. An empty list receives installation events only, which every plugin receives. A save can keep a deprecated group that the plugin holds, but no save can add one. A group can gain event types, so a webhook answers 2xx to a type it does not handle. logo_url and a non-empty logo_dark_url must name an image the caller uploaded with an entire.com session to PUT /api/v1/plugin-images on the web app origin; a replace may also keep the plugin's current logo. A save that sets a new upload publishes it, and a replace deletes each uploaded logo it no longer names. An expired upload is refused with logo_upload_expired. ",
         "operationId": "replacePluginRegistration",
         "parameters": [
           {
@@ -20759,6 +20980,282 @@
           }
         ],
         "summary": "Replace a plugin's settings",
+        "tags": [
+          "plugins"
+        ]
+      }
+    },
+    "/plugin-templates/{template}/connect/validate": {
+      "post": {
+        "description": "Verifies the token's signature with the key in its jwk header, and previews the instance it asks for. cancel_url is absent when the server gets its receipt by paste: a plain-HTTP server on a host that is not loopback. Answers 404 for a plugin that is not a template, and 409 with key_in_use for a key that any plugin holds. The connect route checks the token again.",
+        "operationId": "validatePluginTemplateConnect",
+        "parameters": [
+          {
+            "description": "The template's slug",
+            "in": "path",
+            "name": "template",
+            "required": true,
+            "schema": {
+              "description": "The template's slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidatePluginTemplateConnectInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatePluginTemplateConnectOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "Check a connect token before its consent page",
+        "tags": [
+          "plugins"
+        ]
+      }
+    },
+    "/plugin-templates/{template}/instances": {
+      "post": {
+        "description": "Requires project#manage on project_id. A mirrored project may own an instance. Creates an instance plugin that the project owns, from the template and the connect token, and installs it in the project. The profile output carries the install receipt, and redirect_to when the server registers a post-install URL. Every connect creates a new instance: a key connects once. A key that any plugin holds answers 409 with key_in_use; the server starts again with a new key. A failed install leaves the key free to retry, unless the installation was written: then the answer is 503, and the server starts again with a new key. A core outside the project's jurisdiction answers 421 with the project's home core; retry there.",
+        "operationId": "connectPluginTemplate",
+        "parameters": [
+          {
+            "description": "The template's slug",
+            "in": "path",
+            "name": "template",
+            "required": true,
+            "schema": {
+              "description": "The template's slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectPluginTemplateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectPluginTemplateOutputBody"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "Connect a self-hosted server from a template",
         "tags": [
           "plugins"
         ]
