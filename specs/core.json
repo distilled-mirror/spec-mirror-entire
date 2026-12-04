@@ -4742,6 +4742,10 @@
           "homeJurisdiction": {
             "type": "string"
           },
+          "managing_org": {
+            "$ref": "#/components/schemas/MeManagingOrg",
+            "description": "The organization that manages the account. Absent when the account has no recorded managing organization."
+          },
           "sso_managed": {
             "description": "True when the organization's identity provider manages the account: a WorkOS handle is its only handle. DELETE /me refuses such an account.",
             "type": "boolean"
@@ -4850,6 +4854,24 @@
           "invitedBy",
           "createdAt",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "MeManagingOrg": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "description": "The ID of the organization.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the organization.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },

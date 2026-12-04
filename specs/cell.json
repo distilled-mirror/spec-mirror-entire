@@ -6844,6 +6844,23 @@
               "description": "Branch name, or a refs/heads/... ref",
               "type": "string"
             }
+          },
+          {
+            "description": "The branch's recent first-parent commits, newest first. When set, only suites at these commits decide the verdict, and the newest listed commit with a finished result wins.",
+            "explode": false,
+            "in": "query",
+            "name": "commits",
+            "schema": {
+              "description": "The branch's recent first-parent commits, newest first. When set, only suites at these commits decide the verdict, and the newest listed commit with a finished result wins.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -10576,7 +10593,8 @@
     },
     "/cache/prs": {
       "get": {
-        "description": "Your open pull requests across every repository you belong to, most-recently-updated first.",
+        "deprecated": true,
+        "description": "Deprecated: this endpoint will be removed. Your open pull requests across every repository you belong to, most-recently-updated first. Only pull requests a code host reports appear; repositories Entire hosts contribute none.",
         "operationId": "cacheOpenPRs",
         "parameters": [
           {
@@ -16015,7 +16033,7 @@
     },
     "/repos/batch": {
       "post": {
-        "description": "Hydrates an explicit repository-id set from this cell. Repositories that are unknown here or that you cannot view metadata for are silently omitted.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nReturns the repositories named by repo IDs that are held in this region. IDs for repositories in other regions, unknown IDs, and repositories you cannot view are omitted without error.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository view_metadata permission on each requested repository, which pull, list or manage_settings grants (contents:read for plugin installations). Other authorized automation principals can also use this operation.",
         "operationId": "batchRepos",
         "requestBody": {
           "content": {
@@ -16123,12 +16141,22 @@
         "summary": "Hydrate repositories by id",
         "tags": [
           "repos"
-        ]
+        ],
+        "x-entire-audience": [
+          "user",
+          "plugin"
+        ],
+        "x-entire-credentials": [
+          "user-token",
+          "installation-token"
+        ],
+        "x-entire-published": true
       },
       "x-upstream": "activity"
     },
     "/repos/{repo_id}": {
       "get": {
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nReturns one repository's display metadata and its settings flags. Access fields describe the caller: for a plugin installation token, the installation's access. An anonymous caller reads the read tier, with runners_enabled, auto_run_on_push and public_sharing_enabled false and is_provider_admin omitted; trails_enabled is the stored value.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Separate anonymous exception: with no bearer, X-Anon-Repo naming this repository authorizes the read when the repository is public and anonymous signing is configured. This exception is outside the user/plugin credential labels.",
         "operationId": "repoMeta",
         "parameters": [
           {
@@ -16238,7 +16266,16 @@
         "summary": "Metadata for one repository",
         "tags": [
           "repos"
-        ]
+        ],
+        "x-entire-audience": [
+          "user",
+          "plugin"
+        ],
+        "x-entire-credentials": [
+          "user-token",
+          "installation-token"
+        ],
+        "x-entire-published": true
       },
       "x-upstream": "activity"
     },
@@ -19692,7 +19729,7 @@
     },
     "/repos/{repo_id}/changes/{number}/branch": {
       "delete": {
-        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, merge_forbidden, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
+        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, permission_denied, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
         "operationId": "changesDeleteBranchByRepoID",
         "parameters": [
           {
@@ -21923,7 +21960,7 @@
     },
     "/repos/{repo_id}/changes/{number}/merge": {
       "post": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nMerging a Trail that has stack members beneath it merges them too, bottom first, onto the stack's base: all of them land or none. Each Trail beneath must be open and pass its own gates; `bypass` covers only the merged Trail. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `merge_stack_diverged` (native only: a Trail in the stack has commits the Trail above it lacks), `merge_stack_too_large` (native only: the stack has more Trails than one merge takes; merge its bottom Trail first), `branch_not_found`, `head_unresolved`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repo_not_synced`, or `service_unavailable` (Entire's own services, including storage that is not configured and a mirror syncing or frozen; `Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nMerging a Trail that has stack members beneath it merges them too, bottom first, onto the stack's base: all of them land or none. Each Trail beneath must be open and pass its own gates; `bypass` covers only the merged Trail. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `merge_stack_diverged` (native only: a Trail in the stack has commits the Trail above it lacks), `merge_stack_too_large` (native only: the stack has more Trails than one merge takes; merge its bottom Trail first), `branch_not_found`, `head_unresolved`, `invalid_request` (the merge was asked for without what the forge needs), `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repo_not_synced`, or `service_unavailable` (Entire's own services, including storage that is not configured and a mirror syncing or frozen; `Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed, or `comparison_unavailable`, the branch and base could not be compared. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
         "operationId": "changesMergeSubmitByRepoID",
         "parameters": [
           {
@@ -37939,7 +37976,7 @@
     "/repos/{repo_id}/trails/{number}/branch": {
       "delete": {
         "deprecated": true,
-        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, merge_forbidden, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
+        "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, permission_denied, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
         "operationId": "trailsDeleteBranchByRepoID",
         "parameters": [
           {
@@ -40183,7 +40220,7 @@
     "/repos/{repo_id}/trails/{number}/merge": {
       "post": {
         "deprecated": true,
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nMerging a Trail that has stack members beneath it merges them too, bottom first, onto the stack's base: all of them land or none. Each Trail beneath must be open and pass its own gates; `bypass` covers only the merged Trail. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `merge_stack_diverged` (native only: a Trail in the stack has commits the Trail above it lacks), `merge_stack_too_large` (native only: the stack has more Trails than one merge takes; merge its bottom Trail first), `branch_not_found`, `head_unresolved`, `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repo_not_synced`, or `service_unavailable` (Entire's own services, including storage that is not configured and a mirror syncing or frozen; `Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nMerging a Trail that has stack members beneath it merges them too, bottom first, onto the stack's base: all of them land or none. Each Trail beneath must be open and pass its own gates; `bypass` covers only the merged Trail. Failures carry a stable `code` and a sentence for people; a 4xx adds `detail` with the reason when there is one. 409: `merge_head_mismatch` (the branch or its base moved, or expectedHeadSha is stale), `merge_stack_changed`, `merge_pending` (the code host is still merging), `branch_conflict` (the base conflicts with the branch; resolve it manually), `upstream_refused` (the repository's upstream rejected the update) or `merge_in_progress` (this Trail or one below it is being merged). 422: `merge_not_mergeable`, `behind` (the branch must first be updated from its base), `merge_gates_pending`, `merge_gates_failed`, `merge_stack_diverged` (native only: a Trail in the stack has commits the Trail above it lacks), `merge_stack_too_large` (native only: the stack has more Trails than one merge takes; merge its bottom Trail first), `branch_not_found`, `head_unresolved`, `invalid_request` (the merge was asked for without what the forge needs), `no_linked_branch`, `no_linked_pr` (a GitHub-backed Trail has no pull request yet), `no_base_branch` or `trail_not_open`. 403: `merge_forbidden`, or `merge_gates_bypass_forbidden`. 401: `reconnect_required`, `credential_unavailable` or `unauthenticated`. 429: `rate_limited`, Entire limiting the caller; honour `Retry-After`. 503: `provider_rate_limited`, the code host limiting Entire (`Retry-After` is when its limit resets), `repo_not_synced`, or `service_unavailable` (Entire's own services, including storage that is not configured and a mirror syncing or frozen; `Retry-After` when known). 502: `provider_error`, the code host or a mirror's upstream failed, or `comparison_unavailable`, the branch and base could not be compared. A 500 has no `code`.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission (contents:write for plugin installations). Accounts and automation principals may call it; a plugin installation's writes are credited to the installation, so refreshed tokens keep authorship. Trails must be enabled. Send requests to the repository’s primary API region. Merge additionally enforces current merge policy, gates and any bypass authorization.",
         "operationId": "trailsMergeSubmitByRepoID",
         "parameters": [
           {
@@ -56326,6 +56363,16 @@
             }
           },
           {
+            "description": "Return intentDocument instead of the legacy bodyDocument field",
+            "explode": false,
+            "in": "query",
+            "name": "intent_document",
+            "schema": {
+              "description": "Return intentDocument instead of the legacy bodyDocument field",
+              "type": "boolean"
+            }
+          },
+          {
             "description": "Set by the UI when viewing Trail details to record the caller's last visit; omit for background reads",
             "explode": false,
             "in": "query",
@@ -56506,6 +56553,16 @@
             "name": "If-Match",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Return intentDocument instead of the legacy bodyDocument field",
+            "explode": false,
+            "in": "query",
+            "name": "intent_document",
+            "schema": {
+              "description": "Return intentDocument instead of the legacy bodyDocument field",
+              "type": "boolean"
             }
           }
         ],
@@ -59921,6 +59978,7 @@
     },
     "/{host}/{project}/trails/{trail_id}/body-document/ensure": {
       "post": {
+        "deprecated": true,
         "operationId": "projectTrailBodyDocumentEnsure",
         "parameters": [
           {
@@ -60095,7 +60153,190 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Ensure a project Trail's collaborative body document",
+        "summary": "Ensure a project Trail's collaborative intent document",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/{host}/{project}/trails/{trail_id}/intent-document/ensure": {
+      "post": {
+        "operationId": "projectTrailIntentDocumentEnsure",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Globally unique Trail ULID or project-local positive number",
+            "in": "path",
+            "name": "trail_id",
+            "required": true,
+            "schema": {
+              "description": "Globally unique Trail ULID or project-local positive number",
+              "pattern": "^([0-7][0-9A-HJKMNP-TV-Z]{25}|[1-9][0-9]{0,9})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorDocumentIdentityJSON"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ensure a project Trail's collaborative intent document",
         "tags": [
           "projects"
         ]
@@ -63793,10 +64034,10 @@
           "review": {
             "allOf": [
               {
-                "description": "Review tokens, the sum of fresh_input, output, cache_write and cache_read over the Trail's runner runs and agent runs, each distinct run counted once; all runners count and none is identified. Not included in models or phases. Summed over trail-metrics rows it equals trail-activity-summary review.tokens for the same repo and merged_at window with has_activity unset. Always present on provisional responses (consult runner_usage for availability); on stored merged metrics, present once runner spend is recorded, as tokens 0 when no runner ran. Absent means not recorded yet; read it as not available, never as 0."
+                "description": "Review tokens, the sum of fresh_input, output, cache_write and cache_read over the Trail's runner runs and agent runs, each distinct run counted once; all runners count and none is identified. Not included in models or phases. Summed over trail-metrics rows, review.tokens equals trail-activity-summary review.tokens and each counter matches its summary counterpart for the same repo and merged_at window with has_activity unset. Always present on provisional responses (consult runner_usage for availability); on stored merged metrics, present once runner spend is recorded, with all counters zero when no runner ran. Absent means not recorded yet; read it as not available, never as 0."
               },
               {
-                "$ref": "#/components/schemas/TokenTotal"
+                "$ref": "#/components/schemas/ReviewTokenCounts"
               }
             ]
           },
@@ -63935,10 +64176,10 @@
           "review": {
             "allOf": [
               {
-                "description": "Review tokens, the sum of fresh_input, output, cache_write and cache_read over every runner run of Trails in scope (latest TCO row, active installation, same repo and merged_at window), all runners included. Runs are reached through each Trail's TCO row, so a merged Trail whose TCO is unavailable or not yet computed contributes nothing, as in trail-metrics. 0 when none match; runner spend not recorded yet and no runs both read as 0."
+                "description": "Review tokens, the sum of fresh_input, output, cache_write and cache_read over every runner run of Trails in scope (latest TCO row, active installation, same repo and merged_at window), all runners included. Runs are reached through each Trail's TCO row, so a merged Trail whose TCO is unavailable or not yet computed contributes nothing, as in trail-metrics. All counters are zero when no runs match, including when runner spend is not recorded yet."
               },
               {
-                "$ref": "#/components/schemas/TokenTotal"
+                "$ref": "#/components/schemas/ReviewTokenCounts"
               }
             ]
           }
@@ -63954,6 +64195,43 @@
             "type": "integer",
             "format": "int64",
             "description": "Token count summed over the counters named by the field that holds this object."
+          }
+        }
+      },
+      "ReviewTokenCounts": {
+        "type": "object",
+        "required": [
+          "tokens",
+          "fresh_input",
+          "cache_read",
+          "cache_write",
+          "output"
+        ],
+        "properties": {
+          "tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sum of the four review token counters including cache reads."
+          },
+          "fresh_input": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens not served from cache."
+          },
+          "cache_read": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input served from the prompt cache."
+          },
+          "cache_write": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tokens written to the prompt cache across all TTLs."
+          },
+          "output": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Output tokens."
           }
         }
       },
@@ -77227,6 +77505,8 @@
             "type": "string"
           },
           "body": {
+            "deprecated": true,
+            "description": "Legacy alias for intent",
             "type": "string"
           },
           "capabilities": {
@@ -77254,6 +77534,9 @@
             "type": "string"
           },
           "id": {
+            "type": "string"
+          },
+          "intent": {
             "type": "string"
           },
           "is_possibly_partial": {
@@ -77342,6 +77625,7 @@
           "project",
           "number",
           "title",
+          "intent",
           "body",
           "status",
           "phase",
@@ -79223,7 +79507,8 @@
             ]
           },
           "body": {
-            "description": "Markdown, stored as written. A line holding only ![alt](attachment:<attachment ULID>) is an inline image when the ULID names an inline-safe image (PNG, JPEG, GIF, WebP) attachment of this Trail; any other reference stays literal text. References are checked whenever the body is converted to rich content (detail reads, editor initialization), so attachments uploaded after creation count. Alt text is not stored. See docs/project-trail-attachments.md.",
+            "deprecated": true,
+            "description": "Legacy alias for intent. If both strings are supplied, they must match.",
             "maxLength": 1048576,
             "type": "string"
           },
@@ -79237,6 +79522,11 @@
               "array",
               "null"
             ]
+          },
+          "intent": {
+            "description": "Markdown, stored as written. Standalone attachment image references are resolved when the intent is converted to rich content. See docs/project-trail-attachments.md.",
+            "maxLength": 1048576,
+            "type": "string"
           },
           "metadata": {
             "additionalProperties": {},
@@ -79332,13 +79622,15 @@
             "type": "string"
           },
           "body": {
-            "description": "Markdown until the first editor-backed body write; a plain-text projection thereafter, in which each inline image is a line ![image](attachment:<attachment ULID>) that a body PATCH accepts back. Rich content is in bodyDocument.",
+            "deprecated": true,
+            "description": "Legacy alias for intent; always the same string.",
             "type": "string"
           },
           "bodyDocument": {
             "allOf": [
               {
-                "description": "Rich body snapshot on detail responses; omitted from lists. No CRDT state."
+                "deprecated": true,
+                "description": "Legacy name for the rich snapshot, used by GET and PATCH unless intent_document=true."
               },
               {
                 "$ref": "#/components/schemas/TrailBodyDocumentJSON"
@@ -79373,6 +79665,20 @@
           },
           "id": {
             "type": "string"
+          },
+          "intent": {
+            "description": "Markdown until the first editor-backed write; plain-text projection thereafter. Each inline image is a standalone ![image](attachment:<attachment ULID>) that PATCH accepts back.",
+            "type": "string"
+          },
+          "intentDocument": {
+            "allOf": [
+              {
+                "description": "Rich snapshot from GET or PATCH with intent_document=true. No CRDT state."
+              },
+              {
+                "$ref": "#/components/schemas/TrailBodyDocumentJSON"
+              }
+            ]
           },
           "isPossiblyPartial": {
             "description": "True when access filtering means repoIds or changes must not be interpreted as a complete aggregate; this is conservative and does not indicate that any item was omitted",
@@ -79478,6 +79784,7 @@
           "projectId",
           "number",
           "title",
+          "intent",
           "body",
           "status",
           "phase",
@@ -79631,7 +79938,13 @@
             "type": "array"
           },
           "body": {
-            "description": "Markdown input. When an editor document exists, updates its rich content and stores the plain-text projection in body. A line holding only ![alt](attachment:<attachment ULID>) becomes an inline image when the ULID names an inline-safe image (PNG, JPEG, GIF, WebP) attachment of this Trail; any other reference stays literal text. Alt text is not stored. See docs/project-trail-attachments.md.",
+            "deprecated": true,
+            "description": "Legacy alias for intent. If both strings are supplied, they must match.",
+            "maxLength": 1048576,
+            "type": "string"
+          },
+          "intent": {
+            "description": "Markdown. Omit to keep the current intent; send an empty string to clear it. If an editor document exists, replaces its rich content and stores the plain-text projection.",
             "maxLength": 1048576,
             "type": "string"
           },
@@ -79997,12 +80310,15 @@
         "additionalProperties": false,
         "properties": {
           "can_manage_access": {
+            "description": "Whether the caller can manage who has access to the repository. Always false for a repository mirrored from GitHub, whose access GitHub controls.",
             "type": "boolean"
           },
           "can_manage_settings": {
+            "description": "Whether the caller can change the repository's settings.",
             "type": "boolean"
           },
           "data_role": {
+            "description": "The caller's git access: read or write. Independent of can_manage_settings.",
             "type": "string"
           }
         },
@@ -80636,6 +80952,7 @@
             "type": "string"
           },
           "activity": {
+            "description": "Default-branch commits per week for the last 52 weeks, oldest first, weeks starting Monday UTC. Present only when include has activity.",
             "items": {
               "format": "int64",
               "type": "integer"
@@ -80646,59 +80963,80 @@
             ]
           },
           "archived": {
+            "description": "Whether the repository is archived on GitHub; false until GitHub reports it.",
             "type": "boolean"
           },
           "auto_run_on_push": {
+            "description": "Whether runners start automatically on push.",
             "type": "boolean"
           },
           "capabilities": {
-            "$ref": "#/components/schemas/RepoCapabilities"
+            "allOf": [
+              {
+                "description": "The caller's rights on the repository."
+              },
+              {
+                "$ref": "#/components/schemas/RepoCapabilities"
+              }
+            ]
           },
           "checkpoint_count": {
+            "description": "Number of checkpoints recorded for the repository.",
             "format": "int64",
             "type": "integer"
           },
           "default_branch": {
+            "description": "Default branch name, such as main, without refs/heads/; main when unknown.",
             "type": "string"
           },
           "description": {
+            "description": "The repository description; null when none is known.",
             "type": [
               "string",
               "null"
             ]
           },
           "full_name": {
+            "description": "owner/repo; the repository ID when no name is known.",
             "type": "string"
           },
           "github_id": {
+            "description": "GitHub's numeric repository ID; 0 when the repository has no current GitHub metadata.",
             "format": "int64",
             "type": "integer"
           },
           "html_url": {
+            "description": "The repository's GitHub URL; null when none is known.",
             "type": [
               "string",
               "null"
             ]
           },
           "id": {
+            "description": "The repository's ID: repo_ followed by a ULID.",
+            "pattern": "^(repo_)?[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
             "type": "string"
           },
           "is_provider_admin": {
+            "description": "Whether the caller is an admin of the repository on GitHub. For display only: it grants nothing here. Omitted for repositories not mirrored from GitHub and for anonymous callers.",
             "type": "boolean"
           },
           "language": {
+            "description": "Primary language as GitHub reports it; null when unknown.",
             "type": [
               "string",
               "null"
             ]
           },
           "name": {
+            "description": "The repository name without its owner; null when no name is known.",
             "type": [
               "string",
               "null"
             ]
           },
           "open_pr_count": {
+            "description": "Number of open pull requests for a GitHub repository, or open changes for a repository hosted on Entire; 0 when none.",
             "format": "int64",
             "type": "integer"
           },
@@ -80707,31 +81045,43 @@
             "type": "string"
           },
           "permission": {
+            "deprecated": true,
+            "description": "Deprecated: use capabilities. The caller's tier: read, write, or admin. admin means can_manage_settings and does not imply write.",
             "type": "string"
           },
           "private": {
+            "description": "Whether the repository is private.",
             "type": "boolean"
           },
           "public_sharing_enabled": {
+            "description": "Whether sessions on this repository can be shared by public link.",
             "type": "boolean"
           },
           "repo_group_id": {
+            "deprecated": true,
+            "description": "Deprecated: use id. The ULID in id, without its repo_ prefix.",
             "type": "string"
           },
           "runners_enabled": {
+            "description": "Whether runners are enabled for the repository.",
             "type": "boolean"
           },
           "stargazers_count": {
+            "description": "GitHub star count; 0 when unknown.",
             "format": "int64",
             "type": "integer"
           },
           "trails_enabled": {
+            "description": "Whether trails are enabled for the repository.",
             "type": "boolean"
           },
           "updated_at": {
+            "description": "Time of the last push; when that is unknown, the time Entire last synced the repository.",
+            "format": "date-time",
             "type": "string"
           },
           "viewer_can_see_checkpoint_data": {
+            "description": "Whether the caller can read the repository's checkpoints and sessions. A caller who can manage settings but not read data sees false.",
             "type": "boolean"
           }
         },
@@ -80747,7 +81097,6 @@
           "language",
           "private",
           "archived",
-          "updated_at",
           "default_branch",
           "permission",
           "capabilities",
@@ -81436,8 +81785,9 @@
             "type": "string"
           },
           "ids": {
-            "description": "Repo ids to authorize and hydrate",
+            "description": "Repo IDs to look up.",
             "items": {
+              "pattern": "^(repo_)?[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
               "type": "string"
             },
             "maxItems": 500,
@@ -81478,9 +81828,11 @@
             "type": "string"
           },
           "from_db": {
+            "description": "Always true. Kept for compatibility.",
             "type": "boolean"
           },
           "repos": {
+            "description": "One item per requested ID the caller can see. IDs the caller cannot see are omitted, and order does not follow ids.",
             "items": {
               "$ref": "#/components/schemas/RepoListItem"
             },
@@ -81490,6 +81842,8 @@
             ]
           },
           "updated_at": {
+            "description": "When the response was generated.",
+            "format": "date-time",
             "type": "string"
           }
         },
@@ -87699,6 +88053,10 @@
               "null"
             ]
           },
+          "commit_status": {
+            "description": "True for a GitHub commit status rather than a check run. The checks gate counts one only when required_checks names it.",
+            "type": "boolean"
+          },
           "completed_at": {
             "format": "date-time",
             "type": [
@@ -89148,11 +89506,12 @@
             "type": "string"
           },
           "conflict_status": {
-            "description": "Provider conflict verdict for headSha; mergeable requires clean, independently of gates and CI evidence. The merge action is blocked only by conflicting: an unknown verdict leaves conflicts to the forge's merge.",
+            "description": "Provider conflict verdict for headSha; mergeable requires clean, independently of gates and CI evidence. The merge action is blocked only by conflicting: an unknown or pending verdict leaves conflicts to the forge's merge. pending means the forge has not answered for headSha yet and is expected to soon: read again shortly. It turns into clean, conflicting or unknown.",
             "enum": [
               "clean",
               "conflicting",
-              "unknown"
+              "unknown",
+              "pending"
             ],
             "type": "string"
           },
@@ -89635,13 +89994,15 @@
             "type": "string"
           },
           "body": {
-            "description": "Markdown until the first editor-backed body write; a plain-text projection thereafter, in which each inline image is a line ![image](attachment:<attachment ULID>) that a body PATCH accepts back. Rich content is in bodyDocument.",
+            "deprecated": true,
+            "description": "Legacy alias for intent; always the same string.",
             "type": "string"
           },
           "bodyDocument": {
             "allOf": [
               {
-                "description": "Rich body snapshot on detail responses; omitted from lists. No CRDT state."
+                "deprecated": true,
+                "description": "Legacy name for the rich snapshot, used by GET and PATCH unless intent_document=true."
               },
               {
                 "$ref": "#/components/schemas/TrailBodyDocumentJSON"
@@ -89669,6 +90030,20 @@
           },
           "id": {
             "type": "string"
+          },
+          "intent": {
+            "description": "Markdown until the first editor-backed write; plain-text projection thereafter. Each inline image is a standalone ![image](attachment:<attachment ULID>) that PATCH accepts back.",
+            "type": "string"
+          },
+          "intentDocument": {
+            "allOf": [
+              {
+                "description": "Rich snapshot from GET or PATCH with intent_document=true. No CRDT state."
+              },
+              {
+                "$ref": "#/components/schemas/TrailBodyDocumentJSON"
+              }
+            ]
           },
           "isPossiblyPartial": {
             "description": "True when access filtering means repoIds or changes must not be interpreted as a complete aggregate; this is conservative and does not indicate that any item was omitted",
@@ -89761,6 +90136,7 @@
           "projectId",
           "number",
           "title",
+          "intent",
           "body",
           "status",
           "phase",
