@@ -1680,12 +1680,12 @@
             "type": "integer"
           },
           "cancel_url": {
-            "description": "Trusted HTTPS cancellation URL.",
+            "description": "Trusted HTTPS cancellation URL. Optionally include purchase_id={PURCHASE_ID} for Core to fill in the purchase ID.",
             "maxLength": 2048,
             "type": "string"
           },
           "success_url": {
-            "description": "Trusted HTTPS return URL containing {CHECKOUT_SESSION_ID}.",
+            "description": "Trusted HTTPS return URL. Include {CHECKOUT_SESSION_ID} for Stripe to replace. Optionally include purchase_id={PURCHASE_ID} for Core to fill in the purchase ID.",
             "maxLength": 2048,
             "type": "string"
           }
@@ -2699,7 +2699,7 @@
             "type": "string"
           },
           "status": {
-            "description": "Real detach only. complete: every step finished. in_progress: the repository is native and frozen while the rewire runs on. stalled: the rewire stopped; the repository stays frozen until the core's sweep resumes it, after the lease expires, or a call resumes it.",
+            "description": "Real detach only. The call answers in_progress as soon as the detach is admitted and writes are frozen. The repository is native and frozen while the rewire runs in the background. Poll statusUrl to follow it to its end.",
             "enum": [
               "complete",
               "in_progress",
@@ -2708,7 +2708,7 @@
             "type": "string"
           },
           "statusUrl": {
-            "description": "in_progress and stalled only. The path of GET /api/v1/repos/{repoId}/detach. Poll it to follow the rewire to its end.",
+            "description": "in_progress only. The path of GET /api/v1/repos/{repoId}/detach. Poll it to follow the rewire to its end.",
             "type": "string"
           },
           "targetProject": {
@@ -3321,6 +3321,14 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "permissions": {
+            "description": "Permissions to hold beside the role, such as deployments:write. Repo grants only. Omit it to keep the permissions the grant holds; send [] to remove them all.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
           },
           "resourceId": {
             "minLength": 1,
@@ -4742,12 +4750,19 @@
           "homeJurisdiction": {
             "type": "string"
           },
+          "linkable_providers": {
+            "description": "The providers the account may link a handle of now. Absent when none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "managing_org": {
             "$ref": "#/components/schemas/MeManagingOrg",
             "description": "The organization that manages the account. Absent when the account has no recorded managing organization."
           },
           "sso_managed": {
-            "description": "True when the organization's identity provider manages the account: a WorkOS handle is its only handle. DELETE /me refuses such an account.",
+            "description": "True when the organization's identity provider manages the account: a WorkOS handle is the only handle that signs in. A linked handle does not change it. DELETE /me refuses such an account.",
             "type": "boolean"
           },
           "username": {
@@ -4778,12 +4793,17 @@
           },
           "providerUserId": {
             "type": "string"
+          },
+          "signs_in": {
+            "description": "False for a linked handle, which never signs in to the account. Clients that predate this field treat a handle as signing in.",
+            "type": "boolean"
           }
         },
         "required": [
           "provider",
           "handle",
-          "providerUserId"
+          "providerUserId",
+          "signs_in"
         ],
         "type": "object"
       },
@@ -5686,6 +5706,10 @@
           "id": {
             "type": "string"
           },
+          "idp_managed": {
+            "description": "The organization's identity provider owns this membership. Removing it answers 409 with problem type org-member/idp-managed.",
+            "type": "boolean"
+          },
           "role": {
             "type": "string"
           },
@@ -5854,6 +5878,7 @@
             "type": "string"
           },
           "expires_at": {
+            "format": "date-time",
             "type": "string"
           },
           "permissions": {
@@ -6032,7 +6057,8 @@
               "suspended",
               "deleting"
             ],
-            "type": "string"
+            "type": "string",
+            "x-open-enum": true
           },
           "project_id": {
             "type": "string"
@@ -6535,12 +6561,23 @@
         "additionalProperties": true,
         "properties": {
           "api_base_url": {
+            "description": "Origin of this copy's API. Absent when the server cannot derive it.",
+            "type": "string"
+          },
+          "clone_url": {
+            "description": "HTTPS clone URL of this copy. Absent when the server cannot build it.",
+            "type": "string"
+          },
+          "entire_clone_url": {
+            "description": "entire:// clone URL of this copy. Absent when the server cannot build it.",
             "type": "string"
           },
           "region": {
+            "description": "The region's cell id.",
             "type": "string"
           },
           "role": {
+            "description": "processing_primary or mirror. Tolerate roles you do not know.",
             "type": "string"
           }
         },
@@ -6563,7 +6600,7 @@
             "type": "string"
           },
           "next_cursor": {
-            "description": "Always null: the list is one page."
+            "description": "A cursor string, or null on the last page. Tolerate this field being omitted on the last page."
           },
           "repositories": {
             "items": {
@@ -6573,8 +6610,7 @@
           }
         },
         "required": [
-          "repositories",
-          "next_cursor"
+          "repositories"
         ],
         "type": "object"
       },
@@ -6597,6 +6633,7 @@
             "type": "string"
           },
           "placements": {
+            "description": "The regions holding a copy, the processing_primary first. Git reads work against any placement. Writes go to the processing_primary.",
             "items": {
               "$ref": "#/components/schemas/PluginRepoPlacement"
             },
@@ -8318,6 +8355,13 @@
       "ServiceAccountGrant": {
         "additionalProperties": true,
         "properties": {
+          "permissions": {
+            "description": "Permissions the grant holds beside its role, such as deployments:write. Empty for a project grant. A Core from before repo grant permissions omits it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "resourceId": {
             "type": "string"
           },
@@ -16257,6 +16301,7 @@
     },
     "/orgs/{orgId}/members/{membershipId}": {
       "delete": {
+        "description": "A member that the organization's identity provider manages cannot be removed here: the removal answers 409 with type https://entire.com/errors/org-member/idp-managed.",
         "operationId": "removeOrgMemberByMembershipID",
         "parameters": [
           {
@@ -16373,6 +16418,7 @@
         ]
       },
       "patch": {
+        "description": "The organization's identity provider sets the member or admin role of a member it manages. A change between member and admin answers 409 with type https://entire.com/errors/org-member/idp-managed. A change to or from owner succeeds.",
         "operationId": "updateOrgMemberRole",
         "parameters": [
           {
@@ -16508,6 +16554,7 @@
     },
     "/orgs/{orgId}/members/{provider}/{providerUserId}": {
       "delete": {
+        "description": "A member that the organization's identity provider manages cannot be removed here: the removal answers 409 with type https://entire.com/errors/org-member/idp-managed.",
         "operationId": "removeOrgMember",
         "parameters": [
           {
@@ -21794,7 +21841,8 @@
         ],
         "x-entire-credentials": [
           "plugin-jwt"
-        ]
+        ],
+        "x-entire-published": true
       },
       "post": {
         "description": "Requires project#manage with project_id. Without installation_id, creates a project installation (201). A project holds one installation of each plugin: a second create answers 409, and the error whose location is installation_id carries the existing installation's id. Update that installation with updatePluginInstallation. With an installation_id the project owns, refreshes the selected static profile output (200). A core outside the project's jurisdiction answers 421 with the project's home core; retry there.",
@@ -22427,7 +22475,7 @@
                 }
               }
             },
-            "description": "The request body is invalid, or names a repository_id with repositories:create (code invalid_request, unsupported_permission, repository_required)."
+            "description": "The request body is invalid, or names a repository_id with repositories:create (code invalid_request, unsupported_permission, repository_required). The cursor, per_page, or q is invalid, or the cursor was issued for another q (code bad_request)."
           },
           "401": {
             "content": {
@@ -22467,7 +22515,7 @@
                 }
               }
             },
-            "description": "The installation's repositories changed during the mint; retry (code coverage_changed)."
+            "description": "The installation's repositories changed during the mint; retry (code coverage_changed). The installation changed during a repository walk; restart from the first page (code conflict)."
           },
           "429": {
             "content": {
@@ -22504,12 +22552,13 @@
         ],
         "x-entire-credentials": [
           "plugin-jwt"
-        ]
+        ],
+        "x-entire-published": true
       }
     },
     "/plugins/{plugin}/installations/{id}/repositories": {
       "get": {
-        "description": "**Accepted credentials:** Plugin JWT, Plugin installation token.\n\nCalled by the plugin with a JWT it signed for the installation, or with a token this core issued to the installation's automation.",
+        "description": "**Accepted credentials:** Plugin JWT, Plugin installation token.\n\nCalled by the plugin with a JWT it signed for the installation, or with a token this core issued to the installation's automation. A page can be shorter than per_page while next_cursor continues the walk. A token scoped to one repository lists only that repository, on one page.",
         "operationId": "listPluginInstallationRepositories",
         "parameters": [
           {
@@ -22529,6 +22578,37 @@
             "required": true,
             "schema": {
               "description": "Installation id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor of the previous page",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, 1 to 100. The default is 30.",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Page size, 1 to 100. The default is 30.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Literal case-insensitive substring match on the full name (owner/repo).",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Literal case-insensitive substring match on the full name (owner/repo).",
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -22552,7 +22632,7 @@
                 }
               }
             },
-            "description": "The request body is invalid, or names a repository_id with repositories:create (code invalid_request, unsupported_permission, repository_required)."
+            "description": "The request body is invalid, or names a repository_id with repositories:create (code invalid_request, unsupported_permission, repository_required). The cursor, per_page, or q is invalid, or the cursor was issued for another q (code bad_request)."
           },
           "401": {
             "content": {
@@ -22592,7 +22672,7 @@
                 }
               }
             },
-            "description": "The installation's repositories changed during the mint; retry (code coverage_changed)."
+            "description": "The installation's repositories changed during the mint; retry (code coverage_changed). The installation changed during a repository walk; restart from the first page (code conflict)."
           },
           "429": {
             "content": {
@@ -22633,7 +22713,8 @@
         "x-entire-credentials": [
           "plugin-jwt",
           "installation-token"
-        ]
+        ],
+        "x-entire-published": true
       }
     },
     "/plugins/{plugin}/installations/{id}/repository-selection": {
@@ -23126,7 +23207,7 @@
                 }
               }
             },
-            "description": "The cursor or per_page is invalid (code bad_request)."
+            "description": "The cursor, per_page, or q is invalid, or the cursor was issued for another q (code bad_request)."
           },
           "401": {
             "content": {
@@ -23193,7 +23274,8 @@
         ],
         "x-entire-credentials": [
           "plugin-user-token"
-        ]
+        ],
+        "x-entire-published": true
       }
     },
     "/plugins/{plugin}/user/installations/{id}/repositories": {
@@ -23240,6 +23322,17 @@
               "description": "Page size, 1 to 100. The default is 30.",
               "type": "string"
             }
+          },
+          {
+            "description": "Literal case-insensitive substring match on the full name (owner/repo).",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Literal case-insensitive substring match on the full name (owner/repo).",
+              "maxLength": 200,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -23261,7 +23354,7 @@
                 }
               }
             },
-            "description": "The cursor or per_page is invalid (code bad_request)."
+            "description": "The cursor, per_page, or q is invalid, or the cursor was issued for another q (code bad_request)."
           },
           "401": {
             "content": {
@@ -23328,7 +23421,8 @@
         ],
         "x-entire-credentials": [
           "plugin-user-token"
-        ]
+        ],
+        "x-entire-published": true
       }
     },
     "/project-resolver/{forge_prefix}/{project}": {
@@ -28238,7 +28332,7 @@
     },
     "/repos/{repoId}/detach": {
       "get": {
-        "description": "Reports whether a detach of the repository is recorded, in progress, stalled, or complete, and its last finished step. Poll it after a detach answers in_progress or stalled: in_progress turns into complete when step 9 finishes. A stalled detach with resumable true reads in_progress again once the core's sweep resumes it. The sweep skips one with resumable false; a call to the detach from an admin of the repo's project or a platform admin resumes it. A requester who cannot see the repository gets 404. No other permission is needed.",
+        "description": "Reports whether a detach of the repository is recorded, in progress, stalled, or complete, and its last finished step. Poll it after a detach answers in_progress: in_progress turns into complete when step 9 finishes. A stalled detach with resumable true reads in_progress again once the core's sweep resumes it. The sweep skips one with resumable false; a call to the detach from an admin of the repo's project or a platform admin resumes it. A requester who cannot see the repository gets 404. No other permission is needed.",
         "operationId": "getRepoDetach",
         "parameters": [
           {
@@ -28353,7 +28447,7 @@
         ]
       },
       "post": {
-        "description": "Converts the sole placement of a GitHub mirror into a native repository of the target project. The checks apply to the caller. Only a platform admin with an undelegated credential may set requestedBy to run them for another account. A dry run changes nothing and returns a snapshot: the detach checks every precondition again. A real detach freezes writes, waits for the mirror to match GitHub's refs, and rewires the repository. After the detach, only the target project grants member access. A public repository stays public, and platform admins keep access. It answers complete, in_progress while the rewire runs on, or stalled when the rewire stopped; the repository stays frozen until it finishes. An in_progress or stalled answer carries statusUrl, the path of GET /repos/{repoId}/detach. Poll it until it reads complete. A stalled detach reads in_progress again once the sweep or a call resumes it. A call on a detach that stopped after its group rewrite resumes it and skips the preconditions. A requester who fails the authorization rule, or a repo whose GitHub App is not installed, gets a refusal instead of a plan, so the github-app-installed and requester-authorized results always pass in a returned plan. import-complete fails until the placement's data plane marks its initial import complete. A mirror with no completed sync since the mark was introduced needs a resync first; if the check still fails after the sync, ask support.",
+        "description": "Converts the sole placement of a GitHub mirror into a native repository of the target project. The checks apply to the caller. Only a platform admin with an undelegated credential may set requestedBy to run them for another account. A dry run changes nothing and returns a snapshot: the detach checks every precondition again. A real detach freezes writes, waits for the mirror to match GitHub's refs, and rewires the repository. After the detach, only the target project grants member access. A public repository stays public, and platform admins keep access. A real detach answers in_progress with statusUrl, the path of GET /repos/{repoId}/detach, once the group is rewritten. The rewire runs in the background and the repository stays frozen until it finishes. Poll statusUrl until it reads complete. A detach that stalls reads stalled, and reads in_progress again once the sweep or a call resumes it. A call on a detach that stopped after its group rewrite resumes it and skips the preconditions. A requester who fails the authorization rule, or a repo whose GitHub App is not installed, gets a refusal instead of a plan, so the github-app-installed and requester-authorized results always pass in a returned plan. import-complete fails until the placement's data plane marks its initial import complete. A mirror with no completed sync since the mark was introduced needs a resync first; if the check still fails after the sync, ask support.",
         "operationId": "detachRepo",
         "parameters": [
           {

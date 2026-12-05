@@ -5265,6 +5265,124 @@
       },
       "x-upstream": "agent-insights"
     },
+    "/insights/projects/{project_id}/change-totals": {
+      "get": {
+        "operationId": "getChangeTotals",
+        "tags": [
+          "insights"
+        ],
+        "summary": "Token totals for a set of Changes across the repos of one project",
+        "description": "Sums the token use of the Changes the caller names with repeated\nchange=<repo_id>:<number> parameters, 1 to 20, in any repos of the\nproject. Agent Insights does not know which Changes belong together;\nthe caller supplies the set. A Change is read as the single-Change\nmetrics operation reads it: its stored metrics, or for an open or\nmerged-not-yet-computed Change a provisional computation.\n\ntokens, models and review are plain sums of the covered Changes' own\ntotals, so the parts add up to the whole. Only sessions are\nde-duplicated across Changes, by agent and session id: a session\ncheckpointed in two repos is one session here. Its calls are still\ncounted in each repo's Change, so tokens can over-count; whenever a\nsession was removed as a duplicate, notes says so. Future work may\nchange how such calls are attributed without changing this shape.\n\nA Change is covered when it has readable metrics. Otherwise it is\nlisted with covered false and a reason: not_installed (no active\ninstallation of the project covers its repo) or unavailable\n(installed, but the Change is unknown, closed unmerged, not\nreadable, or merged with no merged_at or record). Uncovered Changes add\nnothing to the totals. A failed Trail lookup is not unavailable: it fails\nthe request with 503.\n\nchanges lists every requested Change in request order. size sums\nadditions and deletions over the covered Changes that have a size;\nunsized_changes counts the covered ones that do not. review is absent\nwhen no covered Change has review recorded.\n\nA covered Change carries its own notes, as its single-Change metrics\ndo. When any covered Change has notes, the top-level notes say so once,\nafter the shared-session note.\n\nThe caller needs view access to the project and pull access to every\nrepo named; one denied repo fails the whole request with 403. Methods other than GET\nand HEAD answer 405 method_not_allowed. A project_id that is not a ULID\ngets the same 403 as a project the caller cannot view.\n",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "description": "The project's ID (a ULID).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "change",
+            "in": "query",
+            "required": true,
+            "description": "A Change as <repo_id>:<number>, the repo's public ID (repo_<ULID>, as trail-metrics' repo_id) and the positive Change number. Repeat for each Change; 1 to 20, no duplicates.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totals over the covered Changes, and one entry per requested Change.",
+            "headers": {
+              "X-Agent-Insights-Version": {
+                "$ref": "#/components/headers/AgentInsightsVersion"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeTotals"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No change, more than 20, a malformed one, a number below 1, or the same Change twice (invalid_request).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The bearer token is not valid (unauthenticated). A request with no Authorization header is refused by the gateway before it reaches this service, and that body has no code.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Always Bearer.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not an account, or lacks view access to the project, or lacks pull access to a repo named (forbidden). The answer is the same whether or not the project or repo exists or is installed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The token or the caller's access could not be checked, a Trail lookup failed or was unconfigured, or the request ran past its 4s deadline (service_unavailable). Details are sanitized.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-upstream": "agent-insights"
+    },
     "/insights/projects/{project_id}/trail-activity-summary": {
       "get": {
         "operationId": "getTrailActivitySummary",
@@ -5420,7 +5538,7 @@
           "insights"
         ],
         "summary": "Metrics for one merged or open trail",
-        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff. Merged Trails not\nyet computed return provisional true with merged_at set to the Trail's\nmerge time, computed at that merged_at cutoff, the same cutoff the\nstored metrics will use. Provisional Trails with no matching checkpoints\nreturn 200 with empty models and phases arrays.\nProvisional totals are not persisted and may change as work is ingested.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
+        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff. Merged Trails not\nyet computed return provisional true with merged_at set to the Trail's\nmerge time, computed at that merged_at cutoff, the same cutoff the\nstored metrics will use. Provisional Trails with no matching checkpoints\nreturn 200 with empty models and phases arrays.\nProvisional totals are not persisted and may change as work is ingested.\nProvisional responses also carry size when it can be computed: the Trail's\ncurrent head against its base, which changes as the branch moves and is\nreplaced by the exact size once the Trail is processed. size is absent\nwhen it cannot be computed (no commit range, a commit EntireDB lacks, or\nEntireDB unreachable); that never fails the request. trail-metrics peer\ncomparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -5939,7 +6057,7 @@
           "insights"
         ],
         "summary": "Token use of a repo's merged trails of one size",
-        "description": "Peers are the repo's merged trails, each at its latest TCO version,\nwith a current change size in the bucket, merged at or after since,\nminus trail. During a regeneration peers can mix TCO versions. A\ntrail with no model rows is a peer with 0 tokens. without_cache_reads\nleaves out cache reads; cache writes stay in. Statistics are null,\nnever omitted, when they cannot be computed. A parameter other than\nphase given twice, or a bracketed name, is invalid_request; other\nunlisted parameters are ignored. A project_id that is not a ULID gets\nthe same 403 as a project the caller cannot view. Methods other than\nGET answer 405 method_not_allowed.\n",
+        "description": "Peers are the repo's merged trails, each at its latest TCO version,\nwith a current change size in the bucket, merged at or after since,\nminus trail. During a regeneration peers can mix TCO versions. Tokens\ncombine session models and hosted review usage; a trail with neither\ncontributes 0 tokens. without_cache_reads leaves out cache reads from\nboth sources; cache writes stay in. Statistics are null,\nnever omitted, when they cannot be computed. A parameter other than\nphase given twice, or a bracketed name, is invalid_request; other\nunlisted parameters are ignored. A project_id that is not a ULID gets\nthe same 403 as a project the caller cannot view. Methods other than\nGET answer 405 method_not_allowed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -6110,7 +6228,7 @@
               "type": "string",
               "maxLength": 500
             },
-            "description": "Search query (max 500 characters)"
+            "description": "Search query (max 500 characters). A commit SHA or checkpoint id in the query is looked up exactly and pinned to the top; with trails requested, so is a Trail or Change ID (a ULID), under the trail filters. A project Trail number such as `#166` is matched as text."
           },
           {
             "name": "types",
@@ -6233,32 +6351,14 @@
               "items": {
                 "type": "string",
                 "enum": [
-                  "draft",
                   "open",
-                  "closed",
-                  "merged"
+                  "closed"
                 ]
               }
             },
             "style": "form",
             "explode": true,
-            "description": "Experimental, trails only. Repeatable Change status filter."
-          },
-          {
-            "name": "trail",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Experimental, trails only. A project Trail number, or a ULID that matches either a Trail or one of its Changes."
-          },
-          {
-            "name": "exclude_self",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            },
-            "description": "Experimental, trails only. When true, drops Changes authored by the caller."
+            "description": "Experimental, trails only. Repeatable filter on the parent Trail's status, not its Changes'. A Change with no parent Trail never matches. Each Change's own status is in changes[].status."
           }
         ],
         "responses": {
@@ -64050,9 +64150,167 @@
           }
         }
       },
+      "ChangeTotals": {
+        "type": "object",
+        "required": [
+          "provisional",
+          "sessions",
+          "tokens",
+          "models",
+          "size",
+          "changes",
+          "notes"
+        ],
+        "properties": {
+          "provisional": {
+            "type": "boolean",
+            "description": "True when any covered Change is provisional."
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Distinct sessions over the covered Changes"
+          },
+          "tokens": {
+            "allOf": [
+              {
+                "description": "Sum of the covered Changes' model tokens."
+              },
+              {
+                "$ref": "#/components/schemas/TokenCounts"
+              }
+            ]
+          },
+          "review": {
+            "allOf": [
+              {
+                "description": "Sum of the covered Changes' review tokens. Absent when none has review recorded."
+              },
+              {
+                "$ref": "#/components/schemas/ReviewTokenCounts"
+              }
+            ]
+          },
+          "models": {
+            "type": "array",
+            "description": "Per agent and model, merged over the covered Changes with calls summed, ordered by agent then model.",
+            "items": {
+              "$ref": "#/components/schemas/ModelUse"
+            }
+          },
+          "size": {
+            "type": "object",
+            "required": [
+              "additions",
+              "deletions",
+              "sized_changes",
+              "unsized_changes"
+            ],
+            "properties": {
+              "additions": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Lines added over the covered Changes that have a size."
+              },
+              "deletions": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Lines deleted over the covered Changes that have a size."
+              },
+              "sized_changes": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Covered Changes that have a size."
+              },
+              "unsized_changes": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Covered Changes without a size."
+              }
+            }
+          },
+          "changes": {
+            "type": "array",
+            "description": "One entry per requested Change, in request order.",
+            "items": {
+              "$ref": "#/components/schemas/ChangeTotal"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "description": "Caveats on the totals; empty when there are none. One of them points to changes[].notes when any covered Change has notes.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ChangeTotal": {
+        "type": "object",
+        "required": [
+          "repo_id",
+          "number",
+          "covered"
+        ],
+        "properties": {
+          "repo_id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "covered": {
+            "type": "boolean",
+            "description": "When false"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why an uncovered Change has no totals; one of not_installed, unavailable today. New values may appear."
+          },
+          "provisional": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Agent sessions in the Change"
+          },
+          "tokens": {
+            "allOf": [
+              {
+                "description": "Sum of the Change's model tokens."
+              },
+              {
+                "$ref": "#/components/schemas/TokenCounts"
+              }
+            ]
+          },
+          "review": {
+            "allOf": [
+              {
+                "description": "The Change's review tokens, absent when not recorded."
+              },
+              {
+                "$ref": "#/components/schemas/ReviewTokenCounts"
+              }
+            ]
+          },
+          "size": {
+            "$ref": "#/components/schemas/ChangeSize"
+          },
+          "notes": {
+            "type": "array",
+            "description": "The Change's computation caveats, as the notes of its single-Change metrics, plus one more when its runner_usage status there is partial. Absent when it has none, as for stored merged metrics.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ChangeSize": {
         "type": "object",
-        "description": "Absent when the trail has no size yet, or cannot be sized (no commit range, or EntireDB lacks one of its commits).",
+        "description": "Absent when the trail has no size yet, or cannot be sized (no commit range, or EntireDB lacks one of its commits). On a provisional response it is the current head against the base, and may change until the trail is processed.",
         "required": [
           "bucket",
           "additions",
@@ -64889,7 +65147,7 @@
               "both",
               "exact"
             ],
-            "description": "How the result was matched. \"exact\" marks a known-item hit resolved by an exact/prefix identifier lookup (a pasted commit SHA) and pinned to the top, rather than ranked by relevance."
+            "description": "How the result was matched. \"exact\" marks a known-item hit resolved by an exact/prefix identifier lookup (a pasted commit SHA, checkpoint id or Trail ID) and pinned to the top, rather than ranked by relevance."
           },
           "score": {
             "type": "number",
@@ -65120,6 +65378,14 @@
               "number": {
                 "type": "integer"
               },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "description": "The Trail's own status, which trail_status filters on. Absent only for a Change indexed before it was recorded, when the live read did not carry it either."
+              },
               "title": {
                 "type": "string"
               },
@@ -65179,7 +65445,8 @@
               "open",
               "closed",
               "merged"
-            ]
+            ],
+            "description": "The Change's own status. Not filterable; trail_status is the Trail's."
           },
           "branch": {
             "type": "string"
@@ -70716,6 +70983,70 @@
         ],
         "type": "object"
       },
+      "ChangeAutoMergeJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "Whether auto-merge can be switched on for this Change, apart from who asks.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "Whether this Change merges by itself once its blocking gates pass.",
+            "type": "boolean"
+          },
+          "enabledAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabledBy": {
+            "allOf": [
+              {
+                "description": "The account that switched auto-merge on, in the timeline's actor shape; the merge is done for it. Null while off."
+              },
+              {
+                "$ref": "#/components/schemas/TimelineActor"
+              }
+            ]
+          },
+          "source": {
+            "description": "requested when someone asked for it, repo_default when it came from the repository's opt_out policy. Null while off.",
+            "enum": [
+              "requested",
+              "repo_default"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unavailableReason": {
+            "enum": [
+              "not_rolled_out",
+              "not_supported_for_github_repos",
+              "policy_disabled",
+              "gates_disabled",
+              "no_blocking_gate",
+              "not_open"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "enabledBy",
+          "enabledAt",
+          "source",
+          "available",
+          "unavailableReason"
+        ],
+        "type": "object"
+      },
       "ChangeResponse": {
         "additionalProperties": false,
         "properties": {
@@ -70750,6 +71081,16 @@
           },
           "author": {
             "$ref": "#/components/schemas/TrailAuthor"
+          },
+          "auto_merge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAutoMergeJSON"
+              }
+            ]
           },
           "base": {
             "type": "string"
@@ -70963,6 +71304,7 @@
           "updated_at",
           "merged_at",
           "last_activity_at",
+          "auto_merge",
           "branch_state",
           "code_changes",
           "lifecycle_sync",
@@ -70981,6 +71323,16 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "autoMerge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/ChangeAutoMergeJSON"
+              }
+            ]
           },
           "base": {
             "type": "string"
@@ -71056,7 +71408,8 @@
           "hasCodeChanges",
           "createdAt",
           "updatedAt",
-          "lastActivityAt"
+          "lastActivityAt",
+          "autoMerge"
         ],
         "type": "object"
       },
@@ -76429,7 +76782,11 @@
             "type": "string"
           },
           "autoMergePolicy": {
-            "type": "string"
+            "description": "disabled, opt_in or opt_out; null means disabled. opt_in and opt_out are refused with 422 auto_merge_not_available unless autoMergeAvailable is true. Setting disabled switches auto-merge off on every Change of the repository.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "bypassPolicy": {
             "type": "string"
@@ -76456,7 +76813,17 @@
             "readOnly": true,
             "type": "string"
           },
+          "autoMergeAvailable": {
+            "description": "Whether auto-merge can be used in this repository: it is rolled out here and the repository is native. Clients show the auto-merge setting only when this is true.",
+            "type": "boolean"
+          },
           "autoMergePolicy": {
+            "description": "Whether Changes can merge by themselves once their blocking gates pass: disabled (never), opt_in (Changes start with auto-merge off), opt_out (Changes a person creates start with it on).",
+            "enum": [
+              "disabled",
+              "opt_in",
+              "opt_out"
+            ],
             "type": "string"
           },
           "bypassPolicy": {
@@ -76473,6 +76840,7 @@
         "required": [
           "bypassPolicy",
           "autoMergePolicy",
+          "autoMergeAvailable",
           "forgeCheckRunEnabled",
           "deleteBranchOnMerge"
         ],
@@ -76735,6 +77103,9 @@
       "InitialTrailChangeBody": {
         "additionalProperties": false,
         "properties": {
+          "autoMerge": {
+            "description": "Whether the new Change merges by itself once its blocking gates pass. Omitted means the repository default: on in an opt_out repository when a person creates the Change, otherwise off."
+          },
           "base": {},
           "branchAction": {},
           "branchName": {},
@@ -77664,6 +78035,16 @@
       "MeProjectTrailChange": {
         "additionalProperties": false,
         "properties": {
+          "auto_merge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAutoMergeJSON"
+              }
+            ]
+          },
           "branch": {
             "type": "string"
           },
@@ -77741,7 +78122,8 @@
           "mergeability",
           "created_at",
           "updated_at",
-          "last_activity_at"
+          "last_activity_at",
+          "auto_merge"
         ],
         "type": "object"
       },
@@ -79383,6 +79765,16 @@
       "ProjectTrailChangeReadiness": {
         "additionalProperties": false,
         "properties": {
+          "autoMerge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/ChangeAutoMergeJSON"
+              }
+            ]
+          },
           "base": {
             "type": "string"
           },
@@ -79479,7 +79871,8 @@
           "hasCodeChanges",
           "createdAt",
           "updatedAt",
-          "lastActivityAt"
+          "lastActivityAt",
+          "autoMerge"
         ],
         "type": "object"
       },
@@ -87169,6 +87562,31 @@
         ],
         "type": "object"
       },
+      "TimelineActor": {
+        "additionalProperties": false,
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/ContributorIdentity"
+          },
+          "label": {
+            "type": "string"
+          },
+          "login": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "login",
+          "identity"
+        ],
+        "type": "object"
+      },
       "TimelineEvent": {
         "additionalProperties": false,
         "type": "object"
@@ -87344,6 +87762,16 @@
           "restore_branch": {
             "$ref": "#/components/schemas/TrailActionAvailability"
           },
+          "set_auto_merge": {
+            "allOf": [
+              {
+                "description": "Switching auto-merge: off when it is on, on when it is off."
+              },
+              {
+                "$ref": "#/components/schemas/TrailActionAvailability"
+              }
+            ]
+          },
           "update_branch": {
             "$ref": "#/components/schemas/TrailActionAvailability"
           }
@@ -87355,7 +87783,8 @@
           "merge_with_bypass",
           "update_branch",
           "restore_branch",
-          "delete_branch"
+          "delete_branch",
+          "set_auto_merge"
         ],
         "type": "object"
       },
@@ -87928,6 +88357,70 @@
         ],
         "type": "object"
       },
+      "TrailAutoMergeJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "Whether auto-merge can be switched on for this Change, apart from who asks.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "Whether this Change merges by itself once its blocking gates pass.",
+            "type": "boolean"
+          },
+          "enabled_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled_by": {
+            "allOf": [
+              {
+                "description": "The account that switched auto-merge on, in the shape of author; the merge is done for it. Null while off."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAuthor"
+              }
+            ]
+          },
+          "source": {
+            "description": "requested when someone asked for it, repo_default when it came from the repository's opt_out policy. Null while off.",
+            "enum": [
+              "requested",
+              "repo_default"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unavailable_reason": {
+            "enum": [
+              "not_rolled_out",
+              "not_supported_for_github_repos",
+              "policy_disabled",
+              "gates_disabled",
+              "no_blocking_gate",
+              "not_open"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "enabled_by",
+          "enabled_at",
+          "source",
+          "available",
+          "unavailable_reason"
+        ],
+        "type": "object"
+      },
       "TrailBodyDocumentJSON": {
         "additionalProperties": false,
         "properties": {
@@ -87999,6 +88492,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "autoMerge": {
+            "description": "Whether the new Change merges by itself once its blocking gates pass. Omitted means the repository default: on in an opt_out repository when a person creates the Change, otherwise off."
+          },
           "base": {},
           "branchAction": {},
           "branchName": {},
@@ -88026,6 +88522,16 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "autoMerge": {
+            "allOf": [
+              {
+                "description": "Whether the Change merges by itself once its blocking gates pass, so the caller can tell the user. Omitted only when it could not be read back."
+              },
+              {
+                "$ref": "#/components/schemas/ChangeAutoMergeJSON"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -88176,6 +88682,7 @@
       "TrailCreateRequestBody": {
         "additionalProperties": false,
         "properties": {
+          "auto_merge": {},
           "base": {},
           "branch_action": {},
           "branch_name": {},
@@ -88196,6 +88703,10 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "auto_merge": {
+            "description": "Whether the new Change merges by itself once its blocking gates pass. Omitted means the repository default: on in an opt_out repository when a person creates the Change, otherwise off.",
+            "type": "boolean"
           },
           "base": {
             "minLength": 1,
@@ -88423,6 +88934,16 @@
           "author": {
             "$ref": "#/components/schemas/TrailAuthor"
           },
+          "auto_merge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAutoMergeJSON"
+              }
+            ]
+          },
           "base": {
             "type": "string"
           },
@@ -88622,6 +89143,7 @@
           "updated_at",
           "merged_at",
           "last_activity_at",
+          "auto_merge",
           "branch_state",
           "code_changes",
           "lifecycle_sync",
@@ -89285,6 +89807,16 @@
           "author": {
             "$ref": "#/components/schemas/TrailAuthor"
           },
+          "auto_merge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAutoMergeJSON"
+              }
+            ]
+          },
           "base": {
             "type": "string"
           },
@@ -89382,7 +89914,8 @@
           "created_at",
           "updated_at",
           "merged_at",
-          "last_activity_at"
+          "last_activity_at",
+          "auto_merge"
         ],
         "type": "object"
       },
@@ -89484,6 +90017,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "auto_merge_policy": {
+            "description": "The repository's auto-merge policy: disabled, opt_in (Changes start with auto-merge off), or opt_out (Changes a person creates start with it on).",
+            "enum": [
+              "disabled",
+              "opt_in",
+              "opt_out"
+            ],
+            "type": "string"
+          },
           "behind_by": {
             "format": "int64",
             "type": "integer"
@@ -89554,6 +90096,7 @@
         "required": [
           "delete_branch_on_merge",
           "bypass_policy",
+          "auto_merge_policy",
           "mergeable",
           "behind_by",
           "comparison_status",
@@ -89900,6 +90443,14 @@
             "format": "int64",
             "type": "integer"
           },
+          "status": {
+            "description": "The Trail's own status, not the Change's",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "type": "string"
+          },
           "title": {
             "type": "string"
           }
@@ -89908,6 +90459,7 @@
           "id",
           "number",
           "title",
+          "status",
           "body"
         ],
         "type": "object"
@@ -90607,6 +91159,7 @@
       "TrailUpdateBody": {
         "additionalProperties": false,
         "properties": {
+          "auto_merge": {},
           "base": {},
           "body": {},
           "branch": {},
@@ -90679,6 +91232,29 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "auto_merge": {
+            "description": "Switch auto-merge on or off. Send true or false, null for off, or the auto_merge object as a GET returns it: only enabled counts, the other fields are ignored, and an object without enabled is refused with 422. Switching on needs a person's own account, an open Change, and a repository where it is available; the caller becomes the account the merge is done for. Anyone with push permission can switch it off.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "additionalProperties": true,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "type": "object"
+              }
+            ]
           },
           "base": {
             "minLength": 1,
@@ -90761,6 +91337,16 @@
         "properties": {
           "author": {
             "$ref": "#/components/schemas/TrailAuthor"
+          },
+          "auto_merge": {
+            "allOf": [
+              {
+                "description": "Whether this Change merges by itself once its blocking gates pass, who switched that on, and whether it can be switched on."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAutoMergeJSON"
+              }
+            ]
           },
           "base": {
             "type": "string"
@@ -90868,7 +91454,8 @@
           "created_at",
           "updated_at",
           "merged_at",
-          "last_activity_at"
+          "last_activity_at",
+          "auto_merge"
         ],
         "type": "object"
       },
