@@ -4398,6 +4398,40 @@
         ],
         "type": "object"
       },
+      "ListRepoServiceAccountsOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListRepoServiceAccountsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RepoServiceAccount"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Present only when more service accounts remain.",
+            "type": "string"
+          },
+          "total_count": {
+            "description": "Service accounts matching the filters, independent of the cursor.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total_count"
+        ],
+        "type": "object"
+      },
       "ListReposOutputBody": {
         "additionalProperties": true,
         "properties": {
@@ -4487,6 +4521,31 @@
         },
         "required": [
           "grants"
+        ],
+        "type": "object"
+      },
+      "ListServiceAccountPermissionsOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListServiceAccountPermissionsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "resources": {
+            "description": "Resources in display order",
+            "items": {
+              "$ref": "#/components/schemas/ServiceAccountPermissionResource"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "resources"
         ],
         "type": "object"
       },
@@ -4781,12 +4840,20 @@
       "MeIdentityHandle": {
         "additionalProperties": true,
         "properties": {
+          "domain": {
+            "description": "The email domain of a WorkOS handle. Clients pass it as login_hint to start SSO sign-in. Absent for other providers.",
+            "type": "string"
+          },
           "email": {
             "description": "The provider's publicly-visible profile email (from the provider at login; may be empty). NOT the account's contact email.",
             "type": "string"
           },
           "handle": {
             "type": "string"
+          },
+          "needs_relink": {
+            "description": "True for a GitHub handle whose authorization has expired. The client should offer to authorize GitHub again. Absent otherwise.",
+            "type": "boolean"
           },
           "provider": {
             "type": "string"
@@ -7734,6 +7801,105 @@
         ],
         "type": "object"
       },
+      "RepoServiceAccount": {
+        "additionalProperties": true,
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "direct_grant": {
+            "$ref": "#/components/schemas/RepoServiceAccountDirectGrant",
+            "description": "The grant on the repository itself. Absent when access is only inherited."
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "description": "The strongest role across sources.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RepoServiceAccountSource"
+            },
+            "type": "array"
+          },
+          "system_managed": {
+            "description": "True for an account that Entire manages. Its grants cannot be changed by callers.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account_id",
+          "name",
+          "system_managed",
+          "role",
+          "sources"
+        ],
+        "type": "object"
+      },
+      "RepoServiceAccountDirectGrant": {
+        "additionalProperties": true,
+        "properties": {
+          "permissions": {
+            "description": "Permissions the grant carries beside its role, sorted. Empty for none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "role": {
+            "description": "The role the grant gives.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "permissions"
+        ],
+        "type": "object"
+      },
+      "RepoServiceAccountSource": {
+        "additionalProperties": true,
+        "properties": {
+          "role": {
+            "description": "The role this path gives.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "direct is a grant on the repository. project is a grant on the owning project. Clients must tolerate sources added later.",
+            "enum": [
+              "direct",
+              "project"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          }
+        },
+        "required": [
+          "source",
+          "role"
+        ],
+        "type": "object"
+      },
       "ResolvePlacementsOutputBody": {
         "additionalProperties": true,
         "properties": {
@@ -8163,6 +8329,7 @@
             "type": "string"
           },
           "sources": {
+            "description": "Strongest role first, then by source. Sources with the same role and source are ordered by grantee name, then grantee ID.",
             "items": {
               "$ref": "#/components/schemas/ResourcePersonSource"
             },
@@ -8212,6 +8379,25 @@
       "ResourcePersonSource": {
         "additionalProperties": true,
         "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/ResourcePersonSourceCapabilities",
+            "description": "Present only when the grantee is a team."
+          },
+          "grantee_id": {
+            "description": "Account ID or team ID.",
+            "type": "string"
+          },
+          "grantee_name": {
+            "description": "The account's handle as provider:handle, or the team's name. Omitted when the grantee has no showable name.",
+            "type": "string"
+          },
+          "grantee_type": {
+            "enum": [
+              "account",
+              "team"
+            ],
+            "type": "string"
+          },
           "role": {
             "enum": [
               "owner",
@@ -8238,7 +8424,22 @@
         },
         "required": [
           "source",
-          "role"
+          "role",
+          "grantee_type",
+          "grantee_id"
+        ],
+        "type": "object"
+      },
+      "ResourcePersonSourceCapabilities": {
+        "additionalProperties": true,
+        "properties": {
+          "can_view": {
+            "description": "Whether the caller can view the team.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_view"
         ],
         "type": "object"
       },
@@ -8379,6 +8580,70 @@
           "resourceType",
           "resourceId",
           "role"
+        ],
+        "type": "object"
+      },
+      "ServiceAccountPermissionAccess": {
+        "additionalProperties": true,
+        "properties": {
+          "access": {
+            "description": "Access, such as write. The permission is resource:access",
+            "type": "string"
+          },
+          "description": {
+            "description": "The permission as a person reads it",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name, such as Write",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access",
+          "name",
+          "description"
+        ],
+        "type": "object"
+      },
+      "ServiceAccountPermissionResource": {
+        "additionalProperties": true,
+        "properties": {
+          "accesses": {
+            "description": "Access levels from narrowest to widest. A grant may carry any of them",
+            "items": {
+              "$ref": "#/components/schemas/ServiceAccountPermissionAccess"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "What the resource covers",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name, such as Deployments",
+            "type": "string"
+          },
+          "resource": {
+            "description": "Resource, such as deployments",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Where a service account holds the access: on a repository grant, or on a project grant. Clients must tolerate values added later",
+            "enum": [
+              "repositories",
+              "project"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          }
+        },
+        "required": [
+          "resource",
+          "name",
+          "description",
+          "scope",
+          "accesses"
         ],
         "type": "object"
       },
@@ -17223,7 +17488,7 @@
     },
     "/orgs/{orgId}/teams": {
       "get": {
-        "description": "Requires organization view permission. Returns teams in name order, directory-sync teams included.",
+        "description": "Returns teams in name order, directory-sync teams included. A caller with organization view permission sees every team. Any other caller sees the teams it belongs to and receives 403 when there are none.",
         "operationId": "listTeams",
         "parameters": [
           {
@@ -17596,7 +17861,7 @@
         ]
       },
       "get": {
-        "description": "Requires organization view permission. A team of another organization answers 404.",
+        "description": "Requires team view permission, or organization view permission. A team of another organization answers 404.",
         "operationId": "getTeam",
         "parameters": [
           {
@@ -17846,7 +18111,7 @@
     },
     "/orgs/{orgId}/teams/{team_id}/members": {
       "get": {
-        "description": "Requires organization view permission. Returns members with their global public profile. Each member carries the status of its organization membership: a pending or inactive member stays listed and can be removed.",
+        "description": "Requires team view permission, or organization view permission. Returns members with their global public profile. Each member carries the status of its organization membership: a pending or inactive member stays listed and can be removed.",
         "operationId": "listTeamMembers",
         "parameters": [
           {
@@ -30260,6 +30525,174 @@
         ]
       }
     },
+    "/repos/{repoId}/service-accounts": {
+      "get": {
+        "description": "Returns one row per service account with access to the repository: its strongest role, each source of that access, and the extra permissions of its direct grant. Search and role filters run before pagination. A cursor continues only the sort, order, and filters that issued it.",
+        "operationId": "listRepoServiceAccounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repoId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the account ID or name.",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Case-insensitive substring of the account ID or name.",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact effective role.",
+            "explode": false,
+            "in": "query",
+            "name": "role",
+            "schema": {
+              "description": "Exact effective role.",
+              "enum": [
+                "reader",
+                "writer",
+                "admin",
+                "mirror_source_admin"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated sort keys, each key or key:asc or key:desc, a bare key meaning asc. Keys: name, role, access. name orders by service account name. role orders strongest first. access orders by the listed sources. Name and account ID break ties. Name ascending when omitted. A continuation may omit it, and a value that differs from the cursor's is rejected.",
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "description": "Comma-separated sort keys, each key or key:asc or key:desc, a bare key meaning asc. Keys: name, role, access. name orders by service account name. role orders strongest first. access orders by the listed sources. Name and account ID break ties. Name ascending when omitted. A continuation may omit it, and a value that differs from the cursor's is rejected.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor from a previous response's next_cursor. It continues only the sort and filters that issued it.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Opaque cursor from a previous response's next_cursor. It continues only the sort and filters that issued it.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Service accounts per page.",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 30,
+              "description": "Service accounts per page.",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListRepoServiceAccountsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "List repository service accounts",
+        "tags": [
+          "repos"
+        ]
+      }
+    },
     "/repos/{repoId}/visibility": {
       "get": {
         "operationId": "getRepoVisibility",
@@ -30478,6 +30911,89 @@
         "tags": [
           "repos"
         ]
+      }
+    },
+    "/service-account-permissions": {
+      "get": {
+        "description": "**Accepted credentials:** User token.\n\nLists the permissions a service account may hold on a grant beside its role, grouped by resource in display order. Returns the whole set in one response and takes no pagination parameters. Any signed-in account can read it.",
+        "operationId": "listServiceAccountPermissions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListServiceAccountPermissionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "List the permissions a service account may hold",
+        "tags": [
+          "service-accounts"
+        ],
+        "x-entire-audience": [
+          "user"
+        ],
+        "x-entire-credentials": [
+          "user-token"
+        ],
+        "x-entire-published": true
       }
     },
     "/service-accounts": {
