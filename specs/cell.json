@@ -5538,7 +5538,7 @@
           "insights"
         ],
         "summary": "Metrics for one merged or open trail",
-        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff. Merged Trails not\nyet computed return provisional true with merged_at set to the Trail's\nmerge time, computed at that merged_at cutoff, the same cutoff the\nstored metrics will use. Provisional Trails with no matching checkpoints\nreturn 200 with empty models and phases arrays.\nProvisional totals are not persisted and may change as work is ingested.\nProvisional responses also carry size when it can be computed: the Trail's\ncurrent head against its base, which changes as the branch moves and is\nreplaced by the exact size once the Trail is processed. size is absent\nwhen it cannot be computed (no commit range, a commit EntireDB lacks, or\nEntireDB unreachable); that never fails the request. trail-metrics peer\ncomparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
+        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff. Merged Trails not\nyet computed return provisional true with merged_at set to the Trail's\nmerge time, computed at that merged_at cutoff, the same cutoff the\nstored metrics will use. Provisional Trails with no matching checkpoints\nreturn 200 with empty models and phases arrays.\nProvisional totals are not persisted and may change as work is ingested.\nProvisional responses also carry size when it can be computed: for an\nopen Trail, the tip of its branch against its base branch from their\nmerge base, which changes as either branch moves; for a merged Trail, its\nmerged head against its merge base. The exact size replaces it once the\nTrail is processed. size is absent when it cannot be computed (a branch\nor commit EntireDB lacks, no commit range, EntireDB unreachable, or too\nlittle request time left); that never fails the request. trail-metrics peer\ncomparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -6912,7 +6912,7 @@
     },
     "/ci/repos/{id}/branch-checks": {
       "get": {
-        "description": "Every check the branch requires, with the newest build on the branch at any commit that ran to an answer (passed, failed, or blocked at a block step, which reads as success; canceled, skipped and not_run builds are passed over), normalized to GitHub check-run semantics. Takes the caller's own account access token, authorized against repo#pull or repo#manage_ci, or a repo-bound ops token.",
+        "description": "Every check the branch requires, with the newest build on the branch at any commit that ran to an answer (passed, failed, or blocked at a block step, which reads as success; canceled, skipped and not_run builds are passed over), normalized to GitHub check-run semantics. Takes the caller's own account access token, authorized against repo#pull or repo#manage_ci.",
         "operationId": "getBranchChecks",
         "parameters": [
           {
@@ -7059,7 +7059,7 @@
     },
     "/ci/repos/{id}/checks": {
       "get": {
-        "description": "Every check the branch requires, with the newest attempt at the commit, normalized to GitHub check-run semantics. Takes the caller's own account access token, authorized against repo#pull or repo#manage_ci, or a repo-bound ops token.",
+        "description": "Every check the branch requires, with the newest attempt at the commit, normalized to GitHub check-run semantics. Takes the caller's own account access token, authorized against repo#pull or repo#manage_ci.",
         "operationId": "getChecks",
         "parameters": [
           {
@@ -64310,7 +64310,7 @@
       },
       "ChangeSize": {
         "type": "object",
-        "description": "Absent when the trail has no size yet, or cannot be sized (no commit range, or EntireDB lacks one of its commits). On a provisional response it is the current head against the base, and may change until the trail is processed.",
+        "description": "Absent when the trail has no size yet, or cannot be sized (no commit range, or EntireDB lacks one of its commits). On a provisional response it is an open trail's branch tip against its base branch, or a merged trail's head against its merge base, and may change until the trail is processed.",
         "required": [
           "bucket",
           "additions",
@@ -73812,6 +73812,7 @@
             ]
           },
           "kind": {
+            "description": "What sort of principal this is: account, forgeUser, gitAuthor, agent, automation, service_account, or unknown. Clients must tolerate values not listed here.",
             "type": "string"
           },
           "run_id": {
@@ -82869,6 +82870,7 @@
             ]
           },
           "actor_id": {
+            "description": "The actor's account id. A service account's id carries its svc_ prefix on newer records and can be a bare ULID on older ones.",
             "type": [
               "string",
               "null"
@@ -82990,6 +82992,7 @@
             ]
           },
           "status_actor_id": {
+            "description": "The actor's account id. A service account's id carries its svc_ prefix on newer records and can be a bare ULID on older ones.",
             "type": [
               "string",
               "null"
@@ -83006,6 +83009,7 @@
             ]
           },
           "status_actor_kind": {
+            "description": "What sort of actor last changed the status: human, agent, service_account, system, or unknown. Clients must tolerate values not listed here.",
             "type": [
               "string",
               "null"
@@ -83228,6 +83232,7 @@
         "additionalProperties": false,
         "properties": {
           "actor_id": {
+            "description": "The actor's account id. A service account's id carries its svc_ prefix on newer records and can be a bare ULID on older ones.",
             "type": [
               "string",
               "null"
@@ -83600,6 +83605,7 @@
         "additionalProperties": false,
         "properties": {
           "actor_id": {
+            "description": "The actor's account id. A service account's id carries its svc_ prefix on newer records and can be a bare ULID on older ones.",
             "type": [
               "string",
               "null"

@@ -1567,7 +1567,7 @@
           },
           "connect_token": {
             "description": "The connect token the consent page showed",
-            "maxLength": 8192,
+            "maxLength": 16384,
             "minLength": 1,
             "type": "string"
           },
@@ -6455,7 +6455,7 @@
             "type": "array"
           },
           "public_keys": {
-            "description": "PEM-encoded Ed25519 public keys that sign the plugin's tokens.",
+            "description": "PEM-encoded public keys that sign the plugin's tokens. Ed25519 keys sign EdDSA. RSA keys of 3072 to 8192 bits, exponent 65537, sign RS256, RS384, RS512, PS256, PS384 or PS512. ML-DSA-87 keys sign ML-DSA-87.",
             "items": {
               "type": "string"
             },
@@ -6591,7 +6591,7 @@
             "type": "array"
           },
           "public_keys": {
-            "description": "PEM-encoded Ed25519 public keys that sign the plugin's tokens.",
+            "description": "PEM-encoded public keys that sign the plugin's tokens. Ed25519 keys sign EdDSA. RSA keys of 3072 to 8192 bits, exponent 65537, sign RS256, RS384, RS512, PS256, PS384 or PS512. ML-DSA-87 keys sign ML-DSA-87.",
             "items": {
               "type": "string"
             },
@@ -9349,7 +9349,7 @@
           },
           "connect_token": {
             "description": "The connect token: a JWT that the server signed with its new key",
-            "maxLength": 8192,
+            "maxLength": 16384,
             "minLength": 1,
             "type": "string"
           }
@@ -23419,7 +23419,7 @@
     },
     "/plugins/{plugin}/user/installations": {
       "get": {
-        "description": "**Accepted credentials:** Plugin OAuth user token.\n\nCalled by the plugin with a user's plugin access token. Lists active project installations in projects the user can read.",
+        "description": "**Accepted credentials:** Plugin OAuth user token.\n\nCalled by the plugin with a user's plugin access token. Lists active project installations in projects the user belongs to. A project role, membership of the owning organization, or forge-synced membership counts.",
         "operationId": "listPluginUserInstallations",
         "parameters": [
           {
@@ -23530,7 +23530,7 @@
             "pluginUserToken": []
           }
         ],
-        "summary": "List the plugin's installations the user can read",
+        "summary": "List the plugin's installations in the user's projects",
         "tags": [
           "plugins"
         ],
@@ -23545,7 +23545,7 @@
     },
     "/plugins/{plugin}/user/installations/{id}/repositories": {
       "get": {
-        "description": "**Accepted credentials:** Plugin OAuth user token.\n\nCalled by the plugin with a user's plugin access token. A page can be short or empty while next_cursor continues the walk.",
+        "description": "**Accepted credentials:** Plugin OAuth user token.\n\nCalled by the plugin with a user's plugin access token.",
         "operationId": "listPluginUserInstallationRepositories",
         "parameters": [
           {
