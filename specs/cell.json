@@ -6325,7 +6325,7 @@
               "type": "string",
               "maxLength": 500
             },
-            "description": "Search query (max 500 characters). A commit SHA or checkpoint id in the query is looked up exactly and pinned to the top; with trails requested, so is a Trail or Change ID (a ULID), under the trail filters. A project Trail number such as `#166` is matched as text."
+            "description": "Search query (max 500 characters). A commit SHA or checkpoint id in the query is looked up exactly and pinned to the top; with trails requested, so is a Trail or Change ID (a ULID), under the trail filters. A project Trail number such as `#166` is matched as text. `*` alone lists everything passing the filters, newest first, with no relevance ranking and exact counts."
           },
           {
             "name": "types",
@@ -21647,12 +21647,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -21663,12 +21663,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -31871,6 +31871,16 @@
             }
           },
           {
+            "description": "Only runs of this workflow's agents (ULID).",
+            "explode": false,
+            "in": "query",
+            "name": "workflow_id",
+            "schema": {
+              "description": "Only runs of this workflow's agents (ULID).",
+              "type": "string"
+            }
+          },
+          {
             "description": "Only runs on Changes of this product Trail.",
             "explode": false,
             "in": "query",
@@ -39904,12 +39914,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -39920,12 +39930,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -49671,12 +49681,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -49687,12 +49697,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, agent, finding, or change categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -61036,210 +61046,6 @@
       },
       "x-upstream": "activity"
     },
-    "/{host}/{project}/workflows/{id}/agents/{name}/runs": {
-      "post": {
-        "description": "Starts one run of the agent on one of a Trail's Changes in the workflow's repository, as a push would, with no regard to the agent's if, after or paths. The body and answer are those of POST .../agents/{id}/runs. Requires push on the repository. Served only by the project's primary processing cell.",
-        "operationId": "projectWorkflowAgentRunsCreate",
-        "parameters": [
-          {
-            "description": "Project host slug (gh or et).",
-            "in": "path",
-            "name": "host",
-            "required": true,
-            "schema": {
-              "description": "Project host slug (gh or et).",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Canonical public project name.",
-            "in": "path",
-            "name": "project",
-            "required": true,
-            "schema": {
-              "description": "Canonical public project name.",
-              "maxLength": 39,
-              "minLength": 1,
-              "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Workflow id (ULID).",
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "description": "Workflow id (ULID).",
-              "type": "string"
-            }
-          },
-          {
-            "description": "The agent's name.",
-            "in": "path",
-            "name": "name",
-            "required": true,
-            "schema": {
-              "description": "The agent's name.",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Required. Repeating the identical request returns the run it first started; a different request under the key is 409.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "description": "Required. Repeating the identical request returns the run it first started; a different request under the key is 409.",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Run"
-                }
-              }
-            },
-            "description": "Accepted",
-            "headers": {
-              "Idempotency-Replayed": {
-                "schema": {
-                  "description": "true when the Idempotency-Key named an earlier identical request, whose run is returned; omitted otherwise.",
-                  "type": "string"
-                }
-              },
-              "Location": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "oauth2": []
-          },
-          {
-            "oidc": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Run a workflow agent",
-        "tags": [
-          "workflows"
-        ]
-      },
-      "x-upstream": "activity"
-    },
     "/{host}/{project}/workflows/{id}/disable": {
       "post": {
         "description": "Sets the workflow's disabled_at and disabled_by, and returns the workflow. None of its agents runs, on its own or by hand, and their queued and running runs are canceled. The file is unchanged, and the state stays through edits to it. Already in that state returns 200 and keeps who set it and when; a repeated disable still cancels its agents' runs. A removed workflow returns 409. Requires canManageAgents and pull on the workflow's repository. Route requests to the project's API URL returned by Core.",
@@ -65562,7 +65368,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Median of each peer's tokens divided by its additions plus deletions; peers with no changed lines or a truncated comparison are left out. Null when none qualify."
+            "description": "Median of each peer's tokens divided by its additions plus deletions; peers with no changed lines or a truncated comparison do not count. Null unless at least 5 peers qualify."
           },
           "trail_percentile": {
             "type": [
@@ -66075,9 +65881,10 @@
               "keyword",
               "semantic",
               "both",
-              "exact"
+              "exact",
+              "filter"
             ],
-            "description": "How the result was matched. \"exact\" marks a known-item hit resolved by an exact/prefix identifier lookup (a pasted commit SHA, checkpoint id or Trail ID) and pinned to the top, rather than ranked by relevance."
+            "description": "How the result was matched. \"exact\" marks a known-item hit resolved by an exact/prefix identifier lookup (a pasted commit SHA, checkpoint id or Trail ID) and pinned to the top, rather than ranked by relevance. \"filter\" marks a row of a `*` search: it passed the filters and is listed newest first."
           },
           "score": {
             "type": "number",
@@ -70772,6 +70579,28 @@
         ],
         "type": "object"
       },
+      "AgentSkippedJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "One sentence naming what did not hold, as in: risky was no.",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "condition",
+              "paths",
+              "author_unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "message"
+        ],
+        "type": "object"
+      },
       "AgentTokenPrices": {
         "additionalProperties": false,
         "properties": {
@@ -71921,7 +71750,7 @@
             ]
           },
           "agents": {
-            "description": "Saved agents with a run on this Change, apart from the repository runners' monitors: each one's latest run, its signal's readings and who it is.",
+            "description": "Dashboard agents with a run on this Change, apart from the repository runners' monitors: each one's latest run, its signal's readings and who it is.",
             "items": {
               "$ref": "#/components/schemas/TrailAgentJSON"
             },
@@ -72124,6 +71953,16 @@
           "url": {
             "description": "Web app page for this code work; absent when this deployment has no frontend origin",
             "type": "string"
+          },
+          "workflows": {
+            "description": "The repository's workflows: whether each one was considered for this Change or why not, classifier answers at its head and its agents in file order, each with its state and runs.",
+            "items": {
+              "$ref": "#/components/schemas/ChangeWorkflowJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -72133,6 +71972,7 @@
           "body_document",
           "monitors",
           "agents",
+          "workflows",
           "runners",
           "actions",
           "mergeability",
@@ -72261,6 +72101,204 @@
           "updatedAt",
           "lastActivityAt",
           "autoMerge"
+        ],
+        "type": "object"
+      },
+      "ChangeWorkflowAgentJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowAfter"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agents it runs after and how they must end, as GET .../workflows/{id} serves it; null when it has none."
+          },
+          "history": {
+            "description": "At most six entries, newest first. By default, finished readings of the current value type. With agent_history=runs, includes preserved canceled runs and a kind discriminator on every entry.",
+            "items": {
+              "$ref": "#/components/schemas/TrailAgentHistoryEntryJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The agent (ULID), as runs and findings name it.",
+            "type": "string"
+          },
+          "latest_run": {
+            "allOf": [
+              {
+                "description": "The agent's latest run on the Change, finished or not; null while it waits for its first."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAgentRunJSON"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "output": {
+            "description": "The reading each run reports, as GET .../workflows/{id} serves it.",
+            "enum": [
+              "boolean",
+              "percent",
+              "size"
+            ],
+            "type": "string"
+          },
+          "reading": {
+            "allOf": [
+              {
+                "description": "The latest finished reading of the signal's current value type; null until one exists."
+              },
+              {
+                "$ref": "#/components/schemas/TrailAgentReadingJSON"
+              }
+            ]
+          },
+          "skipped": {
+            "allOf": [
+              {
+                "description": "Why it did not run at the Change's head; null when it ran, waits, or its workflow was not considered."
+              },
+              {
+                "$ref": "#/components/schemas/AgentSkippedJSON"
+              }
+            ]
+          },
+          "trend_delta": {
+            "description": "The reading minus the one before it (percent points, or steps of small/medium/large, false/true); null without two. Canceled entries do not contribute.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "waiting_for": {
+            "description": "Set while it waits: ready, it runs once the Change is ready for review; not_ready, it runs only before; push, it runs on the next push (or run it now); agents, its after names agents that have not finished at the Change's head.",
+            "enum": [
+              "ready",
+              "not_ready",
+              "push",
+              "agents"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "after",
+          "skipped",
+          "output",
+          "waiting_for",
+          "reading",
+          "trend_delta",
+          "latest_run",
+          "history"
+        ],
+        "type": "object"
+      },
+      "ChangeWorkflowClassifierJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "description": "As an if writes it: true or false for yes_no, the option for one_of, the level's name for level. Null until asked, or when unanswered."
+          },
+          "kind": {
+            "enum": [
+              "yes_no",
+              "one_of",
+              "level"
+            ],
+            "type": "string"
+          },
+          "likelihood": {
+            "description": "How likely the answer is, from 0 to 1: of yes for yes_no, of the answer otherwise. Null with answer.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "answer",
+          "likelihood"
+        ],
+        "type": "object"
+      },
+      "ChangeWorkflowJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "description": "The workflow's agents in file order, each with its state and runs on the Change.",
+            "items": {
+              "$ref": "#/components/schemas/ChangeWorkflowAgentJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "classifier_error": {
+            "description": "Why the classifiers could not be answered at the head, for a person; every entry of an if then counted as true. Null when they were answered or not asked.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "classifiers": {
+            "description": "Each classifier with its answer at the Change's head, in file order.",
+            "items": {
+              "$ref": "#/components/schemas/ChangeWorkflowClassifierJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The workflow (GET .../workflows/{id}).",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skipped": {
+            "allOf": [
+              {
+                "description": "Why the workflow was not considered for this Change; null when it was. A skipped workflow asks no classifiers, has no agent skips and blocks nothing."
+              },
+              {
+                "$ref": "#/components/schemas/WorkflowSkippedJSON"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "skipped",
+          "classifiers",
+          "classifier_error",
+          "agents"
         ],
         "type": "object"
       },
@@ -73863,6 +73901,12 @@
           },
           "checkpointId": {
             "type": "string"
+          },
+          "linkClaimedByUsername": {
+            "type": "string"
+          },
+          "linkUnverified": {
+            "type": "boolean"
           },
           "sessionCount": {
             "format": "int64",
@@ -79734,6 +79778,12 @@
           "lastActivityAt": {
             "type": "string"
           },
+          "linkClaimedByUsername": {
+            "type": "string"
+          },
+          "linkUnverified": {
+            "type": "boolean"
+          },
           "model": {
             "type": [
               "string",
@@ -82228,7 +82278,7 @@
             "type": "string"
           },
           "activity": {
-            "description": "Default-branch commits per week for the last 52 weeks, oldest first, weeks starting Monday UTC. Present only when include has activity.",
+            "description": "Default-branch commits, oldest first. By default, 52 weeks starting Monday UTC. With activity_interval=day, 30 UTC days ending today. Present only when include has activity.",
             "items": {
               "format": "int64",
               "type": "integer"
@@ -83060,6 +83110,14 @@
             "readOnly": true,
             "type": "string"
           },
+          "activity_interval": {
+            "description": "Bucket size for activity: week (default, 52 weeks) or day (30 days).",
+            "enum": [
+              "week",
+              "day"
+            ],
+            "type": "string"
+          },
           "ids": {
             "description": "Repo IDs to look up.",
             "items": {
@@ -83355,6 +83413,10 @@
               }
             ]
           },
+          "head_sha": {
+            "description": "The commit the run reviewed, captured from the Change's head at admission.",
+            "type": "string"
+          },
           "id": {
             "description": "The run (GET /repos/{repo_id}/runs/{id}).",
             "type": "string"
@@ -83439,6 +83501,7 @@
           "attempt",
           "retry_of",
           "branch",
+          "head_sha",
           "usage_by_model",
           "created_at",
           "updated_at"
@@ -84373,7 +84436,7 @@
             "type": "string"
           },
           "event_type": {
-            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system).",
+            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. workflow.updated is recorded when a workflow's classifiers are answered at the Change's head, or the workflow is disabled or loses an agent; payload.workflow_id and payload.head_sha name them, and clients read the Change again. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system).",
             "type": "string",
             "x-open-enum": [
               "code_version.created",
@@ -84388,6 +84451,7 @@
               "change.status_changed",
               "monitor.updated",
               "agent.updated",
+              "workflow.updated",
               "runner.run",
               "runner.status",
               "runner.done",
@@ -85977,6 +86041,10 @@
               }
             ]
           },
+          "head_sha": {
+            "description": "The Change's head commit the run pinned; target.head_sha on the run's read.",
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -86068,6 +86136,7 @@
           "trail_id",
           "change_id",
           "branch",
+          "head_sha",
           "actor",
           "attempt",
           "retry_of",
@@ -87138,6 +87207,12 @@
           },
           "lastActivityAt": {
             "type": "string"
+          },
+          "linkClaimedByUsername": {
+            "type": "string"
+          },
+          "linkUnverified": {
+            "type": "boolean"
           },
           "model": {
             "type": [
@@ -88985,7 +89060,7 @@
             ]
           },
           "waiting_for": {
-            "description": "Set while the agent has no run on the Change: ready, it runs once the Change is ready for review; not_ready, it runs only before the Change is ready for review, so not on this one while it stays ready; push, it runs on the next push (or run it now).",
+            "description": "Set while the agent waits: ready, it runs once the Change is ready for review; not_ready, it runs only before the Change is ready for review, so not on this one while it stays ready; push, it runs on the next push (or run it now).",
             "enum": [
               "ready",
               "not_ready",
@@ -88995,27 +89070,15 @@
               "string",
               "null"
             ]
-          },
-          "workflow": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RunWorkflow"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The workflow the agent is in; null for an agent made in the dashboard."
           }
         },
         "required": [
           "agent",
-          "workflow",
           "signal",
+          "waiting_for",
           "reading",
           "trend_delta",
           "latest_run",
-          "waiting_for",
           "history"
         ],
         "type": "object"
@@ -89938,7 +90001,7 @@
             ]
           },
           "agents": {
-            "description": "Saved agents with a run on this Change, apart from the repository runners' monitors: each one's latest run, its signal's readings and who it is.",
+            "description": "Dashboard agents with a run on this Change, apart from the repository runners' monitors: each one's latest run, its signal's readings and who it is.",
             "items": {
               "$ref": "#/components/schemas/TrailAgentJSON"
             },
@@ -90131,12 +90194,23 @@
           "url": {
             "description": "Web app page for this code work; absent when this deployment has no frontend origin",
             "type": "string"
+          },
+          "workflows": {
+            "description": "The repository's workflows: whether each one was considered for this Change or why not, classifier answers at its head and its agents in file order, each with its state and runs.",
+            "items": {
+              "$ref": "#/components/schemas/ChangeWorkflowJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
           "body_document",
           "monitors",
           "agents",
+          "workflows",
           "runners",
           "actions",
           "mergeability",
@@ -93364,6 +93438,30 @@
         },
         "required": [
           "change"
+        ],
+        "type": "object"
+      },
+      "WorkflowSkippedJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "One sentence, as in: This Change touches none of src/**.",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "invalid",
+              "disabled",
+              "base",
+              "head",
+              "paths"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "message"
         ],
         "type": "object"
       }
