@@ -1102,6 +1102,16 @@
               "pattern": "^[0-9a-f]{40}$|^[0-9a-f]{64}$",
               "type": "string"
             }
+          },
+          {
+            "description": "entire-api only: the auto-merge delegation the delete is made under.",
+            "in": "header",
+            "name": "Entire-Auto-Merge-Delegation",
+            "schema": {
+              "description": "entire-api only: the auto-merge delegation the delete is made under.",
+              "maxLength": 64,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2740,6 +2750,16 @@
             "required": true,
             "schema": {
               "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "entire-api only: the auto-merge delegation the merge is made under.",
+            "in": "header",
+            "name": "Entire-Auto-Merge-Delegation",
+            "schema": {
+              "description": "entire-api only: the auto-merge delegation the merge is made under.",
+              "maxLength": 64,
               "type": "string"
             }
           }
@@ -5635,7 +5655,7 @@
           "insights"
         ],
         "summary": "Metrics for one merged or open trail",
-        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff. Merged Trails not\nyet computed return provisional true with merged_at set to the Trail's\nmerge time, computed at that merged_at cutoff, the same cutoff the\nstored metrics will use. Provisional Trails with no matching checkpoints\nreturn 200 with empty models and phases arrays.\nProvisional totals are not persisted and may change as work is ingested.\nProvisional responses also carry size when it can be computed: for an\nopen Trail, the tip of its branch against its base branch from their\nmerge base, which changes as either branch moves; for a merged Trail, its\nmerged head against its merge base. The exact size replaces it once the\nTrail is processed. size is absent when it cannot be computed (a branch\nor commit EntireDB lacks, no commit range, EntireDB unreachable, or too\nlittle request time left); that never fails the request. trail-metrics peer\ncomparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
+        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff or, when background\nsnapshots are enabled, served from the Trail's latest snapshot, which\ncan lag recent work. Merged Trails not yet computed return\nprovisional true with merged_at set to the Trail's merge time,\ncomputed at that merged_at cutoff, the same cutoff the stored metrics\nwill use. Provisional Trails with no matching checkpoints return 200\nwith empty models and phases arrays.\nProvisional responses are not persisted and may change as work is ingested.\nProvisional responses also carry size when it can be computed: for an\nopen Trail, the tip of its branch against its base branch from their\nmerge base, which changes as either branch moves; for a merged Trail, its\nmerged head against its merge base. The exact size replaces it once the\nTrail is processed. size is absent when it cannot be computed (a branch\nor commit EntireDB lacks, no commit range, EntireDB unreachable, or too\nlittle request time left); that never fails the request. trail-metrics peer\ncomparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -5767,7 +5787,7 @@
           "insights"
         ],
         "summary": "Token use of one merged or open trail, as a tree of nodes",
-        "description": "Returns one TrailBreakdown object. In v1 every top-level node has kind\nsession and basis exact. New kinds may appear: clients render a node of\nan unknown kind by its totals under a generic label and never drop it.\nbasis is exact or estimated. children is empty in v1; where a later\nversion fills it, children sum to their parent for every token field,\nbut not for calls.\n\nWhen computed from the same ingested data, the top-level nodes sum\nexactly to the same Trail's metrics totals, for calls and for every\ntoken field. A Claude Code call repeated by resumed or forked sessions\ncounts once, under one session, the lowest session ID, so a resumed\nsession can look cheaper than it was. A session whose calls are all\ncounted under another session has no node, so there can be fewer nodes\nthan the metrics sessions count.\n\nA merged Trail's breakdown is computed from its stored checkpoint set,\nread at the record's own extractor version. A checkpoint of one of its\nsessions landing later, on any branch, can change the split before the\nrequeued computation stores new totals: until then the response is\nprovisional true with merged_at set, and its sums can differ from the\nstored metrics. An open Trail is provisional true with merged_at null,\ncomputed from ingested checkpoints at one request-time UTC cutoff, and\nmay change as work is ingested.\n\nAuthorization and method handling are the same as for the single-trail\nmetrics operation. Unlike it, a merged Trail with no stored record\nanswers 404 insights/not-found, as do closed-unmerged, unknown or\nunreadable Trails; a repo with no active installation answers 404\ninsights/plugin-not-installed.\n",
+        "description": "Returns one TrailBreakdown object. In v1 every top-level node has kind\nsession and basis exact. New kinds may appear: clients render a node of\nan unknown kind by its totals under a generic label and never drop it.\nbasis is exact or estimated. children is empty in v1; where a later\nversion fills it, children sum to their parent for every token field,\nbut not for calls.\n\nWhen computed from the same ingested data, the top-level nodes sum\nexactly to the same Trail's metrics totals, for calls and for every\ntoken field. A Claude Code call repeated by resumed or forked sessions\ncounts once, under one session, the lowest session ID, so a resumed\nsession can look cheaper than it was. A session whose calls are all\ncounted under another session has no node, so there can be fewer nodes\nthan the metrics sessions count.\n\nA merged Trail's breakdown is computed from its stored checkpoint set,\nread at the record's own extractor version. A checkpoint of one of its\nsessions landing later, on any branch, can change the split before the\nrequeued computation stores new totals: until then the response is\nprovisional true with merged_at set, and its sums can differ from the\nstored metrics. An open Trail is provisional true with merged_at null,\ncomputed from ingested checkpoints at one request-time UTC cutoff, and\nmay change as work is ingested. It is always computed live, so when the\nTrail's metrics come from a background snapshot, the breakdown can\ninclude work the snapshot does not yet reflect.\n\nAuthorization and method handling are the same as for the single-trail\nmetrics operation. Unlike it, a merged Trail with no stored record\nanswers 404 insights/not-found, as do closed-unmerged, unknown or\nunreadable Trails; a repo with no active installation answers 404\ninsights/plugin-not-installed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -5899,7 +5919,7 @@
           "insights"
         ],
         "summary": "The most expensive turns of one trail for a set of phases",
-        "description": "Returns one TrailTurns object: the limit most expensive turns among\nthe trail's calls that have a share in any of the given phases,\nordered by tokens descending, then by call time, session ID and call\nID; and totals for the whole phase set, so a client can show how many\nturns and tokens are not listed. A turn is one model call, identified\nby session_id and call_id; turn_index is the ordinal of the human\nprompt it followed (0 before the first).\n\nThe calls are the same ones the trail's metrics count: a merged\nTrail's stored checkpoint set, read at the record's own extractor\nversion, or an open Trail's live branch at one request-time UTC\ncutoff, provisional true with merged_at null, which may change as work\nis ingested. A checkpoint of one of a merged Trail's sessions landing\nlater, on any branch, can change which calls count before the\nrequeued computation stores new totals: until then the response is\nprovisional true with merged_at set, and its totals can differ from\nthe stored metrics. A call split across phases counts only\nits share: each token count is the call's multiplied by the summed\nweight of its phases in the set. totals.tokens is the sum of the\nset's per-phase totals as the metrics operation rounds them, so for\nthe same ingested data it equals the sum of the same Trail's phases\nentries for those phases. Each listed turn is rounded on its own, so\nthe listed turns can differ from the totals by a few tokens when\ncalls are split across phases. The phase set is raw phase names;\ngrouping phases into activities is the client's. A phase no call has\nmatches nothing; a set that matches no call answers 200 with empty\nturns and zero totals.\n\nphase is required and may be repeated; limit may be given once. A\nbracketed name is invalid_request; other unlisted parameters are\nignored. Authorization, method handling and the 404 cases are the\nsame as for the trail breakdown operation.\n",
+        "description": "Returns one TrailTurns object: the limit most expensive turns among\nthe trail's calls that have a share in any of the given phases,\nordered by tokens descending, then by call time, session ID and call\nID; and totals for the whole phase set, so a client can show how many\nturns and tokens are not listed. A turn is one model call, identified\nby session_id and call_id; turn_index is the ordinal of the human\nprompt it followed (0 before the first).\n\nThe calls are the same ones the trail's metrics count: a merged\nTrail's stored checkpoint set, read at the record's own extractor\nversion, or an open Trail's live branch at one request-time UTC\ncutoff, provisional true with merged_at null, which may change as work\nis ingested. An open Trail's turns are always computed live, so when\nits metrics come from a background snapshot, the turns can include\nwork the snapshot does not yet reflect. A checkpoint of one of a\nmerged Trail's sessions landing later, on any branch, can change\nwhich calls count before the requeued computation stores new totals:\nuntil then the response is provisional true with merged_at set, and\nits totals can differ from the stored metrics. A call split across\nphases counts only\nits share: each token count is the call's multiplied by the summed\nweight of its phases in the set. totals.tokens is the sum of the\nset's per-phase totals as the metrics operation rounds them, so for\nthe same ingested data it equals the sum of the same Trail's phases\nentries for those phases. Each listed turn is rounded on its own, so\nthe listed turns can differ from the totals by a few tokens when\ncalls are split across phases. The phase set is raw phase names;\ngrouping phases into activities is the client's. A phase no call has\nmatches nothing; a set that matches no call answers 200 with empty\nturns and zero totals.\n\nphase is required and may be repeated; limit may be given once. A\nbracketed name is invalid_request; other unlisted parameters are\nignored. Authorization, method handling and the 404 cases are the\nsame as for the trail breakdown operation.\n",
         "security": [
           {
             "bearerAuth": []
@@ -6333,7 +6353,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Comma-separated entity types to search. Any of: repos, checkpoints, commits, prs, sessions. Defaults to all of those when omitted. Experimental: where trail search is enabled, `trails` is also accepted. It is never part of the default set; naming it is the opt-in. Where it is not enabled, `trails` is ignored like any unknown type."
+            "description": "Comma-separated entity types to search. Any of: repos, checkpoints, commits, prs, sessions. Defaults to all of those when omitted. Experimental: `trails` is also accepted when trail search is enabled both in the cell serving the request and for the calling account (a staged rollout keyed on the caller, not on the repos searched). It is never part of the default set; naming it is the opt-in. Otherwise `trails` is ignored like any unknown type: a request naming only `trails` gets the 400 for a list with no known type, a mixed request gets its other types with no `grouping` field, and the trail-only params are ignored."
           },
           {
             "name": "repo",
@@ -12241,6 +12261,429 @@
           }
         ],
         "summary": "Your aggregated activity dashboard, with per-repository rollups and streaks",
+        "tags": [
+          "me"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/me/chat/turns": {
+      "get": {
+        "description": "The signed-in account's private chat, newest turn first. Each turn is a prompt and, once generated, the model's reply. A turn still pending well past its generation timeout reads as failed with error_code interrupted. Only accounts the chat is enabled for can see these routes; for anyone else they are not found.",
+        "operationId": "listUserChatTurns",
+        "parameters": [
+          {
+            "description": "next_cursor from the previous page; omitted for the newest turns.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from the previous page; omitted for the newest turns.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Turns per page (default 30, max 100).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Turns per page (default 30, max 100).",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatListOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The account's chat turns",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "description": "Sends a message to the signed-in account's private chat and returns 202 with the pending turn; the reply is generated and stored even if the client disconnects. Idempotency-Key is required: a retry with the same key and prompt returns the turn the first send started, with Idempotency-Replayed: true. One turn is pending at a time (409 while a reply is generated) and an account starts at most 50 turns per 24 hours (429). The reply comes from one model with no tools: no repository, file, network or account access.",
+        "operationId": "sendUserChatTurn",
+        "parameters": [
+          {
+            "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserChatSendInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "Accepted",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier send with the same Idempotency-Key started this turn and nothing was started now; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a chat message",
+        "tags": [
+          "me"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/me/chat/turns/{turn_id}": {
+      "get": {
+        "description": "One turn of the signed-in account's private chat. Read it until status is succeeded or failed after sending. A turn of another account is not found.",
+        "operationId": "getUserChatTurn",
+        "parameters": [
+          {
+            "description": "The turn's ULID.",
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "description": "The turn's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One chat turn",
         "tags": [
           "me"
         ]
@@ -19924,6 +20367,195 @@
       },
       "x-upstream": "activity"
     },
+    "/repos/{repo_id}/changes/{number}/body": {
+      "put": {
+        "description": "**Accepted credentials:** User token.\n\nReplaces the Change's own editor document with Markdown or ProseMirror JSON (up to 100000 bytes after conversion). To replace non-empty content, supply its ETag in If-Match or explicitly request overwrite.\n\nUse an own-account bearer token (including supported service accounts). Plugin installation tokens are not accepted for this action. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository push permission and an account subject; automation principals are rejected. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "operationId": "changesBodyPutByRepoID",
+        "parameters": [
+          {
+            "description": "Public repository ID: repo_ followed by the repository group ULID.",
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "description": "Public repository ID: repo_ followed by the repository group ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository-local Change number",
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "description": "Repository-local Change number",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only replace the document if its ETag matches.",
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "description": "Only replace the document if its ETag matches.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBodyPutSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailBodyDocumentJSON"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace a Change's description",
+        "tags": [
+          "trails"
+        ],
+        "x-entire-audience": [
+          "user"
+        ],
+        "x-entire-credentials": [
+          "user-token"
+        ],
+        "x-entire-published": true
+      },
+      "x-upstream": "activity"
+    },
     "/repos/{repo_id}/changes/{number}/branch": {
       "delete": {
         "description": "Answers 204 once the branch is gone, including a branch that was already gone. Open and draft Trails based on the branch are first moved to the base the Trail was merged into, as the caller. A kept branch answers 409 with `code` set to why: branch_moved, branch_protected, default_branch, stacked (a Trail based on it could not be moved) or base; a branch name another Trail has taken answers 409 with `code` branch_claimed, and a merge still finishing 409 with merge_in_progress. A storage refusal or outage carries the same `code` as the other branch routes (unauthenticated, permission_denied, rate_limited, service_unavailable or provider_error). A branch state that could not be read and a move of a Trail based on it that failed carry `code` failed.",
@@ -22756,7 +23388,7 @@
     },
     "/repos/{repo_id}/changes/{number}/review-rerun": {
       "post": {
-        "description": "Re-runs every configured native review runner against the trail's current head and also fires the trail's saved agent reviewers the way a push would, so a stuck agent reviewer recovers alongside any runner reruns. Already active same-head runs and completed reviews are preserved rather than duplicated; only newly accepted runner runs count in the response's Launched. If any runner's run is recorded failed at launch because its prompt is over the 64 KiB launch limit, the response is 422 with the message that run records, even when other runners launched. A launch refused for billing answers 422 with a message saying what to do next, and records no run. A repo whose only reviewers are saved agents answers 202 with Launched: 0; a repo with no reviewer of either kind answers 422.",
+        "description": "Re-runs every configured native review runner against the trail's current head and also fires the trail's saved agent reviewers the way a push would, so a stuck agent reviewer recovers alongside any runner reruns. Already active same-head runs and completed reviews are preserved rather than duplicated; the response's launched counts every run this re-run started, agent runs (dashboard and workflow agents) and runner runs alike. A workflow agent that waits for others with after starts once they finish and is not counted. If any runner's run is recorded failed at launch because its prompt is over the 64 KiB launch limit, the response is 422 with the message that run records, even when other runners launched. A launch refused for billing answers 422 with a message saying what to do next, and records no run. A repo whose only reviewers are agents answers 202, with launched 0 when every agent's review of the head is already active or complete; a repo with no reviewer of either kind answers 422.",
         "operationId": "changeReviewRerun",
         "parameters": [
           {
@@ -27652,6 +28284,317 @@
       },
       "x-upstream": "activity"
     },
+    "/repos/{repo_id}/commits/{sha}/deployments": {
+      "get": {
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nRequires an installed plugin with deployments:write, or a service account holding the deployments:write permission on the repository, and returns only that caller's deployments. Deployment state is independent of checks and never gates merging.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository write_deployments permission, including for GET: accepted deployments:write for a plugin installation's project, or the deployments:write permission on the repository for a service account. Human accounts are rejected. Reads return only the caller's deployments: a plugin's, or the service account's own. Use a public repo_ identifier and the repository’s primary API region.",
+        "operationId": "listDeployments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor from the previous page. It is bound to the commit it was issued for.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from the previous page. It is bound to the commit it was issued for.",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 30,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the caller's current deployments",
+        "tags": [
+          "deployments"
+        ],
+        "x-entire-audience": [
+          "user",
+          "plugin"
+        ],
+        "x-entire-credentials": [
+          "user-token",
+          "installation-token"
+        ],
+        "x-entire-published": true
+      },
+      "post": {
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nRequires an installed plugin with deployments:write, or a service account holding the deployments:write permission on the repository. Deployment state is independent of checks and never gates merging.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository write_deployments permission, including for GET: accepted deployments:write for a plugin installation's project, or the deployments:write permission on the repository for a service account. Human accounts are rejected. Reads return only the caller's deployments: a plugin's, or the service account's own. Use a public repo_ identifier and the repository’s primary API region.",
+        "operationId": "writeDeployments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeploymentsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentsWriteResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Upsert deployments",
+        "tags": [
+          "deployments"
+        ],
+        "x-entire-audience": [
+          "user",
+          "plugin"
+        ],
+        "x-entire-credentials": [
+          "user-token",
+          "installation-token"
+        ],
+        "x-entire-published": true
+      },
+      "x-upstream": "activity"
+    },
     "/repos/{repo_id}/commits:resolve-rows": {
       "post": {
         "description": "Resolves a batch of commit shas to rows with the same shape the commits list serves, including embedded checkpoint previews with resolved session names. The map is keyed by each sha exactly as requested; the row's own commitSha is the canonical lowercase form and may differ in case from its key — join on the key, not the row field. Unknown, garbage-collected, and malformed shas are absent from the map, so callers keep whatever fallback they already hold. Diff stats come from the same git computation the commits list serves (first-parent diff); a commit whose diff missed entiredb's per-commit budget carries null stats, exactly like the list. Checkpoint preview placement follows the requested sha set — a checkpoint anchors to its latest linking commit within the set — so a commit's previews can differ from the list page's placement. Built for search-result hydration: the search index stores only index-time text, and this read overlays live row data at query time.",
@@ -31847,7 +32790,7 @@
     },
     "/repos/{repo_id}/runs": {
       "get": {
-        "description": "Pages the runs in this repository of the agents of the project that owns it, newest first, archived agents' included. Each run is summarized without the Environment it pinned or the subject paying for it; GET /repos/{repo_id}/runs/{id} returns the whole run as the caller may read it. Requires pull on the repository. A plugin installation with agents:run and without project write or manage lists only the runs it started.",
+        "description": "Pages the runs in this repository of the agents of the project that owns it, newest first, archived agents' included. Each run is summarized without the Environment it pinned or the subject paying for it; GET /repos/{repo_id}/runs/{id} returns the whole run as the caller may read it. A query parameter it does not take is 422. Requires pull on the repository. A plugin installation with agents:run and without project write or manage lists only the runs it started.",
         "operationId": "repoRunsList",
         "parameters": [
           {
@@ -41030,7 +41973,7 @@
     "/repos/{repo_id}/trails/{number}/review-rerun": {
       "post": {
         "deprecated": true,
-        "description": "Re-runs every configured native review runner against the trail's current head and also fires the trail's saved agent reviewers the way a push would, so a stuck agent reviewer recovers alongside any runner reruns. Already active same-head runs and completed reviews are preserved rather than duplicated; only newly accepted runner runs count in the response's Launched. If any runner's run is recorded failed at launch because its prompt is over the 64 KiB launch limit, the response is 422 with the message that run records, even when other runners launched. A launch refused for billing answers 422 with a message saying what to do next, and records no run. A repo whose only reviewers are saved agents answers 202 with Launched: 0; a repo with no reviewer of either kind answers 422.",
+        "description": "Re-runs every configured native review runner against the trail's current head and also fires the trail's saved agent reviewers the way a push would, so a stuck agent reviewer recovers alongside any runner reruns. Already active same-head runs and completed reviews are preserved rather than duplicated; the response's launched counts every run this re-run started, agent runs (dashboard and workflow agents) and runner runs alike. A workflow agent that waits for others with after starts once they finish and is not counted. If any runner's run is recorded failed at launch because its prompt is over the 64 KiB launch limit, the response is 422 with the message that run records, even when other runners launched. A launch refused for billing answers 422 with a message saying what to do next, and records no run. A repo whose only reviewers are agents answers 202, with launched 0 when every agent's review of the head is already active or complete; a repo with no reviewer of either kind answers 422.",
         "operationId": "reviewRerun",
         "parameters": [
           {
@@ -47022,7 +47965,7 @@
         ]
       },
       "post": {
-        "description": "Creates a trail, allocating its per-repository number. Repo-level descriptions are not supported; legacy body fields are ignored. Use the project Trail body instead. status defaults to open and may be open or closed; draft is not supported, and merged is not a creatable status (400) — a trail only becomes merged through the merge endpoint. Asking for a branch that another trail already claims returns that conflict rather than a duplicate. A branch_name is required. The branch must be created successfully or, with branch_action=link, already exist; failed branch preparation never creates an unlinked trail.",
+        "description": "Creates a trail, allocating its per-repository number. Creation ignores legacy body fields. Set the Change's description after creation with PUT /repos/{repo_id}/changes/{number}/body. status defaults to open and may be open or closed; draft is not supported, and merged is not a creatable status (400) — a trail only becomes merged through the merge endpoint. Asking for a branch that another trail already claims returns that conflict rather than a duplicate. A branch_name is required. The branch must be created successfully or, with branch_action=link, already exist; failed branch preparation never creates an unlinked trail.",
         "operationId": "trailsCreate",
         "parameters": [
           {
@@ -47680,7 +48623,7 @@
         ]
       },
       "patch": {
-        "description": "Updates trail metadata. status moves between open and closed (including reopening), but never to draft or merged: merging is executed by the merge endpoint, and asking for status=merged here is refused with 422 and writes nothing — as is any status change on an already-merged trail, whose other metadata stays editable. Repo trail body updates are not supported. Optionally conditional: send If-Match with the trail's ETag and a concurrent change is rejected with 412 instead of silently overwritten.",
+        "description": "Updates trail metadata. status moves between open and closed (including reopening), but never to draft or merged: merging is executed by the merge endpoint, and asking for status=merged here is refused with 422 and writes nothing — as is any status change on an already-merged trail, whose other metadata stays editable. Change descriptions use PUT /body instead. Optionally conditional: send If-Match with the trail's ETag and a concurrent change is rejected with 412 instead of silently overwritten.",
         "operationId": "trailsUpdate",
         "parameters": [
           {
@@ -51598,6 +52541,156 @@
       },
       "x-upstream": "activity"
     },
+    "/{host}/{project}/agents/presets": {
+      "get": {
+        "description": "Lists Entire's agent presets as agents of them run in this project. On the free plan a preset reads with no model, since Entire runs it on a model it does not name, and included is false for a preset the plan does not include. Elsewhere it matches GET /agents/presets. The whole catalog comes in one page, without cursor or per_page: it holds a handful of presets. Needs canManageAgents on the project, checked live.",
+        "operationId": "projectAgentPresetsList",
+        "parameters": [
+          {
+            "description": "Project host slug (gh or et).",
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "description": "Project host slug (gh or et).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Canonical public project name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "Canonical public project name.",
+              "maxLength": 39,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectAgentPresets"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List a project's agent presets",
+        "tags": [
+          "agents"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/{host}/{project}/agents/{id}": {
       "get": {
         "description": "Returns the agent at its current version, archived or not. Copy its JSON etag value into If-Match for the next replace or archive; compression or intermediaries may transform the HTTP ETag header. Requires canManageAgents (automation principals require project write or manage). Route requests to the project's API URL returned by Core.",
@@ -55449,7 +56542,7 @@
     },
     "/{host}/{project}/runs": {
       "get": {
-        "description": "Pages the project's agent runs newest first, in repositories the caller can pull. Project read access, or pull on any repository the project owns, admits the caller; anyone else reads the project as not found. Requires pull on the run's repository; events and diagnostic are returned only with push on it or canManageAgents, and billing_subject only to project readers. Served only by the project's primary processing cell.",
+        "description": "Pages the project's agent runs newest first, in repositories the caller can pull. A query parameter it does not take is 422. Project read access, or pull on any repository the project owns, admits the caller; anyone else reads the project as not found. Requires pull on the run's repository; events and diagnostic are returned only with push on it or canManageAgents, and billing_subject only to project readers. Served only by the project's primary processing cell.",
         "operationId": "projectRunsList",
         "parameters": [
           {
@@ -56921,7 +58014,7 @@
     },
     "/{host}/{project}/trails/{trailId}/changes": {
       "post": {
-        "description": "Create a new branch-backed Change, or use branchAction=link to reuse existing repository work. Linking preserves existing fields, returns same-parent work unchanged, and rejects another parent. Creation fields are validated but only applied to new work. A legacy body field is ignored; descriptions belong to the project Trail. Trail editors with write access to a repository in the same project may create Changes and add that repository to the scope. Scope removal/replacement remains project-managed.",
+        "description": "Create a new branch-backed Change, or use branchAction=link to reuse existing repository work. Linking preserves existing fields, returns same-parent work unchanged, and rejects another parent. Creation fields are validated but only applied to new work. A legacy body field is ignored; set the Change description after creation with PUT /repos/{repo_id}/changes/{number}/body. Trail editors with write access to a repository in the same project may create Changes and add that repository to the scope. Scope removal/replacement remains project-managed.",
         "operationId": "trailChangeCreate",
         "parameters": [
           {
@@ -60736,7 +61829,7 @@
     },
     "/{host}/{project}/workflows": {
       "get": {
-        "description": "Pages the project's workflows, the .entire/workflows files on its repositories' default branches, by id. Requires pull on the workflow's repository; a workflow in a repository you cannot pull is not there. Route requests to the project's API URL returned by Core.",
+        "description": "Pages the project's workflows, the .entire/workflows files on its repositories' default branches, by id. A query parameter it does not take is 422. Requires pull on the workflow's repository; a workflow in a repository you cannot pull is not there. Route requests to the project's API URL returned by Core.",
         "operationId": "projectWorkflowsList",
         "parameters": [
           {
@@ -68919,7 +70012,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
+            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent of a project on the free plan, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -69466,7 +70559,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
+            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent of a project on the free plan, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -69771,7 +70864,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
+            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent of a project on the free plan, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -70524,6 +71617,16 @@
       "AgentSignal": {
         "additionalProperties": false,
         "properties": {
+          "levels": {
+            "description": "level only: the levels, lowest first.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "polarity": {
             "description": "Which readings are good.",
             "enum": [
@@ -70534,11 +71637,12 @@
             "type": "string"
           },
           "value_type": {
-            "description": "boolean (true/false), percent (0-100) or size (small, medium, large).",
+            "description": "boolean (true/false), percent (0-100), size (small, medium, large) or level (one of levels; a workflow agent's eval only).",
             "enum": [
               "boolean",
               "percent",
-              "size"
+              "size",
+              "level"
             ],
             "type": "string"
           }
@@ -70812,7 +71916,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
+            "description": "Configured model id. Null preserves the model family's default selection; GET /agents/models lists each family's default model id. Null for a preset agent of a project on the free plan, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -71727,6 +72831,45 @@
         ],
         "type": "object"
       },
+      "ChangeBodyPutRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "content_json": {},
+          "markdown": {},
+          "overwrite": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ChangeBodyPutSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ChangeBodyPutSchema.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "content_json": {
+            "additionalProperties": {},
+            "description": "Replacement ProseMirror document.",
+            "type": "object"
+          },
+          "markdown": {
+            "description": "Replacement description in Markdown. Supply exactly one of markdown and content_json.",
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "Replace non-empty content without If-Match.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ChangeResponse": {
         "additionalProperties": false,
         "properties": {
@@ -72146,13 +73289,14 @@
             "type": "string"
           },
           "output": {
-            "description": "The reading each run reports, as GET .../workflows/{id} serves it.",
-            "enum": [
-              "boolean",
-              "percent",
-              "size"
-            ],
-            "type": "string"
+            "description": "The fields each run reports, as GET .../workflows/{id} serves them; the one named eval is the reading the agent's runs show.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "reading": {
             "allOf": [
@@ -72224,23 +73368,37 @@
             ],
             "type": "string"
           },
-          "likelihood": {
-            "description": "How likely the answer is, from 0 to 1: of yes for yes_no, of the answer otherwise. Null with answer.",
+          "model": {
+            "description": "The decision model that answers, as the workflow's file names it.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "probability": {
+            "description": "The model's probability, from 0 to 1: of yes for yes_no (true when at or above threshold), of the answer otherwise. Null with answer.",
             "format": "double",
             "type": [
               "number",
               "null"
             ]
           },
-          "name": {
-            "type": "string"
+          "threshold": {
+            "description": "yes_no only: the probability of yes at or above which the answer is yes, as the file sets it. Null for one_of and level.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
           "name",
           "kind",
+          "model",
+          "threshold",
           "answer",
-          "likelihood"
+          "probability"
         ],
         "type": "object"
       },
@@ -72248,7 +73406,7 @@
         "additionalProperties": false,
         "properties": {
           "agents": {
-            "description": "The workflow's agents in file order, each with its state and runs on the Change.",
+            "description": "The workflow's agents in file order, each with its state and runs on the Change. An agent's latest_run is its latest at the Change's head: null when it has none there.",
             "items": {
               "$ref": "#/components/schemas/ChangeWorkflowAgentJSON"
             },
@@ -75020,6 +76178,108 @@
         ],
         "type": "object"
       },
+      "CurrentDeployment": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "description": "When the deployment finished at the provider, in UTC. Not before started_at.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "conclusion": {
+            "description": "Set only when status is completed, and required then. Open set: success means the resource is deployed; failure means the deployment failed; cancelled means it was stopped before it finished; skipped means the writer chose not to deploy the resource for this commit. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped"
+            ]
+          },
+          "deadline_at": {
+            "description": "When a queued or in_progress deployment should have finished, in UTC, at most 24 hours ahead. Past it, the Change marks the resource stale. Omitting it keeps the stored deadline; it is cleared once status is completed or inactive.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "environment": {
+            "description": "Defaults to preview; the only documented environment in v0.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "environment_url": {
+            "description": "Where the deployed resource can be visited. An https URL without credentials.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "external_updated_at": {
+            "description": "When the provider last changed the resource, in UTC, at most 60 seconds ahead. A write older than the stored resource is ignored, as is one at the same time whose status is earlier in the order queued, in_progress, completed, inactive.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "group": {
+            "allOf": [
+              {
+                "description": "Provider project that contains the resource."
+              },
+              {
+                "$ref": "#/components/schemas/DeploymentGroup"
+              }
+            ]
+          },
+          "id": {
+            "description": "Entire's id for the stored resource.",
+            "type": "string"
+          },
+          "key": {
+            "description": "Stable resource id chosen by the writer, unique per writer and commit. Writing the same key again updates that resource.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "logs_url": {
+            "description": "The provider's build or deployment logs. An https URL without credentials.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name of the resource.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "plugin": {
+            "description": "The plugin that reported this resource. Empty on a resource a service account reported.",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "When the deployment started at the provider, in UTC.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "Open set: queued means the deployment has not started; in_progress means it is deploying; completed means it finished, and conclusion says how; inactive means the resource no longer exists, such as a torn-down preview, so its links must not be offered. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
+              "queued",
+              "in_progress",
+              "completed",
+              "inactive"
+            ]
+          },
+          "type": {
+            "description": "Free-text kind of resource, such as worker.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "plugin",
+          "key",
+          "name",
+          "status",
+          "external_updated_at"
+        ],
+        "type": "object"
+      },
       "DecisionSection": {
         "additionalProperties": false,
         "properties": {
@@ -75055,10 +76315,12 @@
         "additionalProperties": false,
         "properties": {
           "key": {
+            "description": "Stable id of the project at the provider.",
             "maxLength": 255,
             "type": "string"
           },
           "name": {
+            "description": "Display name of the project.",
             "maxLength": 255,
             "type": "string"
           }
@@ -75066,6 +76328,79 @@
         "required": [
           "key",
           "name"
+        ],
+        "type": "object"
+      },
+      "DeploymentResult": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment": {
+            "allOf": [
+              {
+                "description": "The stored resource after the write. When outcome is ignored_stale, its status and conclusion are the stored ones, not the request's."
+              },
+              {
+                "$ref": "#/components/schemas/DeploymentResultValue"
+              }
+            ]
+          },
+          "outcome": {
+            "description": "Open set: created means the write stored a new resource; updated means it changed the stored resource; unchanged means the stored resource already matched; ignored_stale means the stored resource was kept because its external_updated_at is newer, or the same with a later status. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
+              "created",
+              "updated",
+              "unchanged",
+              "ignored_stale"
+            ]
+          }
+        },
+        "required": [
+          "deployment",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "DeploymentResultValue": {
+        "additionalProperties": false,
+        "properties": {
+          "conclusion": {
+            "description": "Set only when status is completed, and required then. Open set: success means the resource is deployed; failure means the deployment failed; cancelled means it was stopped before it finished; skipped means the writer chose not to deploy the resource for this commit. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-open-enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped"
+            ]
+          },
+          "id": {
+            "description": "Entire's id for the stored resource.",
+            "type": "string"
+          },
+          "key": {
+            "description": "The key the request sent.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Open set: queued means the deployment has not started; in_progress means it is deploying; completed means it finished, and conclusion says how; inactive means the resource no longer exists, such as a torn-down preview, so its links must not be offered. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
+              "queued",
+              "in_progress",
+              "completed",
+              "inactive"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "status",
+          "conclusion"
         ],
         "type": "object"
       },
@@ -75096,6 +76431,191 @@
           "availability",
           "ready",
           "total"
+        ],
+        "type": "object"
+      },
+      "DeploymentWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "description": "When the deployment finished at the provider, in UTC. Not before started_at.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "conclusion": {
+            "description": "Set only when status is completed, and required then. Open set: success means the resource is deployed; failure means the deployment failed; cancelled means it was stopped before it finished; skipped means the writer chose not to deploy the resource for this commit. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped"
+            ]
+          },
+          "deadline_at": {
+            "description": "When a queued or in_progress deployment should have finished, in UTC, at most 24 hours ahead. Past it, the Change marks the resource stale. Omitting it keeps the stored deadline; it is cleared once status is completed or inactive.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "environment": {
+            "description": "Defaults to preview; the only documented environment in v0.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "environment_url": {
+            "description": "Where the deployed resource can be visited. An https URL without credentials.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "external_updated_at": {
+            "description": "When the provider last changed the resource, in UTC, at most 60 seconds ahead. A write older than the stored resource is ignored, as is one at the same time whose status is earlier in the order queued, in_progress, completed, inactive.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "group": {
+            "allOf": [
+              {
+                "description": "Provider project that contains the resource."
+              },
+              {
+                "$ref": "#/components/schemas/DeploymentGroup"
+              }
+            ]
+          },
+          "key": {
+            "description": "Stable resource id chosen by the writer, unique per writer and commit. Writing the same key again updates that resource.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "logs_url": {
+            "description": "The provider's build or deployment logs. An https URL without credentials.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name of the resource.",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "started_at": {
+            "description": "When the deployment started at the provider, in UTC.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "Open set: queued means the deployment has not started; in_progress means it is deploying; completed means it finished, and conclusion says how; inactive means the resource no longer exists, such as a torn-down preview, so its links must not be offered. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
+              "queued",
+              "in_progress",
+              "completed",
+              "inactive"
+            ]
+          },
+          "type": {
+            "description": "Free-text kind of resource, such as worker.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "status",
+          "external_updated_at"
+        ],
+        "type": "object"
+      },
+      "DeploymentsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DeploymentsResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "deployments": {
+            "description": "The caller's current resources on the commit, one per key.",
+            "items": {
+              "$ref": "#/components/schemas/CurrentDeployment"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Pass as cursor to read the next page. Present only when more deployments remain.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployments"
+        ],
+        "type": "object"
+      },
+      "DeploymentsWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DeploymentsWrite.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "branch": {
+            "description": "Branch name without the refs/heads/ prefix.",
+            "type": "string"
+          },
+          "deployments": {
+            "description": "One to 1000 deployments, with unique keys within the batch. The request body is limited to 1 MiB.",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentWrite"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "branch",
+          "deployments"
+        ],
+        "type": "object"
+      },
+      "DeploymentsWriteResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DeploymentsWriteResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "results": {
+            "description": "One result per deployment in the request, in request order.",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentResult"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "results"
         ],
         "type": "object"
       },
@@ -80407,6 +81927,85 @@
         ],
         "type": "object"
       },
+      "ProjectAgentPreset": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "allOf": [
+              {
+                "description": "What an agent of the preset runs and is called, as it is now: every agent of the preset follows it."
+              },
+              {
+                "$ref": "#/components/schemas/AgentDefinition"
+              }
+            ]
+          },
+          "description": {
+            "description": "What an agent of the preset does.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Stable preset id.",
+            "type": "string"
+          },
+          "included": {
+            "description": "Whether the project's plan runs agents of this preset. False only on the free plan, for a preset it does not include: an agent of it can still be added, but its runs are refused. A refused run excuses the agent from the findings gate on that head; on a head pushed before the agent was added no run is refused, so the gate waits for one and then fails until the next push.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Display name of the preset, and of every agent that runs it.",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "SHA-256 of the preset's current content (name, description and what it runs), as a run records it.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The preset's current version; it changes whenever its content does. A run of a preset agent records the version it ran.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "included",
+          "id",
+          "version",
+          "sha256",
+          "name",
+          "description",
+          "agent"
+        ],
+        "type": "object"
+      },
+      "ProjectAgentPresets": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ProjectAgentPresets.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "description": "Every preset Entire offers, in catalog order.",
+            "items": {
+              "$ref": "#/components/schemas/ProjectAgentPreset"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "ProjectAttachmentCompleteOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -80850,7 +82449,7 @@
             ]
           },
           "intent": {
-            "description": "Markdown, stored as written. Standalone attachment image references are resolved when the intent is converted to rich content. See docs/project-trail-attachments.md.",
+            "description": "Markdown, stored as written. Standalone attachment image references are resolved when the intent is converted to rich content.",
             "maxLength": 1048576,
             "type": "string"
           },
@@ -83228,7 +84827,7 @@
             ]
           },
           "model": {
-            "description": "Model passed to the harness; null uses the harness default. Also null for a preset agent in a free trial project, where Entire runs the preset on another model than the catalog lists.",
+            "description": "Model passed to the harness; null uses the harness default. Also null for a preset agent of a project on the free plan, where Entire runs the preset on another model than the catalog lists.",
             "type": [
               "string",
               "null"
@@ -83406,7 +85005,7 @@
           "error": {
             "allOf": [
               {
-                "description": "Why the run failed or timed out, or why Entire canceled it (its agent was paused or archived, or its branch advanced); null otherwise, including for a run canceled through the cancel route."
+                "description": "Why the run failed or timed out, or why it was canceled: its agent was paused or archived, its workflow disabled, its branch advanced, or a caller canceled it through the cancel route. null otherwise."
               },
               {
                 "$ref": "#/components/schemas/RunError"
@@ -84436,7 +86035,7 @@
             "type": "string"
           },
           "event_type": {
-            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. workflow.updated is recorded when a workflow's classifiers are answered at the Change's head, or the workflow is disabled or loses an agent; payload.workflow_id and payload.head_sha name them, and clients read the Change again. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system).",
+            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. workflow.updated is recorded when a workflow's classifiers are answered at the Change's head, or the workflow is disabled or loses an agent; payload.workflow_id and payload.head_sha name them, and clients read the Change again. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system). change.conflict_status_changed is recorded when a push to an open Change's branch or base finds it conflicting at a head, and when a later push finds it clean again. payload.head_sha is the head judged and payload.to is conflicting or clean. Only native repositories record it for now.",
             "type": "string",
             "x-open-enum": [
               "code_version.created",
@@ -84449,6 +86048,7 @@
               "gate.updated",
               "agents.settled",
               "change.status_changed",
+              "change.conflict_status_changed",
               "monitor.updated",
               "agent.updated",
               "workflow.updated",
@@ -84633,6 +86233,7 @@
             "type": "string"
           },
           "launched": {
+            "description": "The runs this re-run started: agents' (dashboard and workflow) and native review runners'. A run already active or complete at the head is kept, not counted; a workflow agent that waits for others with after starts later and is not counted.",
             "format": "int64",
             "type": "integer"
           }
@@ -84856,7 +86457,7 @@
           "error": {
             "allOf": [
               {
-                "description": "Why the run failed or timed out, or why Entire canceled it (its agent was paused or archived, or its branch advanced); null otherwise, including for a run canceled through the cancel route."
+                "description": "Why the run failed or timed out, or why it was canceled: its agent was paused or archived, its workflow disabled, its branch advanced, or a caller canceled it through the cancel route. null otherwise."
               },
               {
                 "$ref": "#/components/schemas/RunError"
@@ -84945,6 +86546,14 @@
               {
                 "$ref": "#/components/schemas/RunSelfHosted"
               }
+            ]
+          },
+          "started_at": {
+            "description": "When the agent started, once its sandbox was ready: the instant the run's timeout counts from. null until then, and for a run that ended before it.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
             ]
           },
           "status": {
@@ -85036,6 +86645,7 @@
           "usage_by_model",
           "events",
           "created_at",
+          "started_at",
           "updated_at"
         ],
         "type": "object"
@@ -85534,6 +87144,16 @@
           "contract_version": {
             "type": "string"
           },
+          "fields": {
+            "description": "The fields a workflow agent's run reports besides the signal, its eval, as the run pinned them; absent when there are none.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "kind": {
             "enum": [
               "review",
@@ -85823,6 +87443,11 @@
       "RunReviewChangesResult": {
         "additionalProperties": false,
         "properties": {
+          "fields": {
+            "additionalProperties": {},
+            "description": "The values of mode.fields, by name; absent when there are none.",
+            "type": "object"
+          },
           "findings": {
             "items": {
               "$ref": "#/components/schemas/RunFinding"
@@ -85955,6 +87580,16 @@
       "RunSignalReading": {
         "additionalProperties": false,
         "properties": {
+          "levels": {
+            "description": "level only: the levels, lowest first.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "polarity": {
             "description": "Which readings are good.",
             "enum": [
@@ -85968,14 +87603,15 @@
             "type": "string"
           },
           "value": {
-            "description": "boolean, integer 0-100, or small/medium/large, per value_type."
+            "description": "boolean, integer 0-100, small/medium/large, or one of levels, per value_type."
           },
           "value_type": {
-            "description": "boolean (true/false), percent (0-100) or size (small, medium, large).",
+            "description": "boolean (true/false), percent (0-100), size (small, medium, large) or level (one of levels; a workflow agent's eval only).",
             "enum": [
               "boolean",
               "percent",
-              "size"
+              "size",
+              "level"
             ],
             "type": "string"
           }
@@ -86034,7 +87670,7 @@
           "error": {
             "allOf": [
               {
-                "description": "Why the run failed or timed out, or why Entire canceled it (its agent was paused or archived, or its branch advanced); null otherwise, including for a run canceled through the cancel route."
+                "description": "Why the run failed or timed out, or why it was canceled: its agent was paused or archived, its workflow disabled, its branch advanced, or a caller canceled it through the cancel route. null otherwise."
               },
               {
                 "$ref": "#/components/schemas/RunError"
@@ -88927,6 +90563,11 @@
               "null"
             ]
           },
+          "fields": {
+            "additionalProperties": {},
+            "description": "A workflow agent's other output fields, by name, as the run reported them; absent when it declares none.",
+            "type": "object"
+          },
           "head_sha": {
             "description": "The head it reviewed.",
             "type": [
@@ -88941,6 +90582,13 @@
               "canceled"
             ],
             "type": "string"
+          },
+          "level_value": {
+            "description": "Set for value_type level: one of the signal's levels.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "percent_value": {
             "format": "int64",
@@ -88996,6 +90644,7 @@
           "percent_value",
           "size_value",
           "boolean_value",
+          "level_value",
           "rationale",
           "summary",
           "verdicts",
@@ -89092,8 +90741,20 @@
               "null"
             ]
           },
+          "fields": {
+            "additionalProperties": {},
+            "description": "A workflow agent's other output fields, by name, as the run reported them; absent when it declares none.",
+            "type": "object"
+          },
           "head_sha": {
             "description": "The head it reviewed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level_value": {
+            "description": "Set for value_type level: one of the signal's levels.",
             "type": [
               "string",
               "null"
@@ -89153,6 +90814,7 @@
           "percent_value",
           "size_value",
           "boolean_value",
+          "level_value",
           "rationale",
           "summary",
           "verdicts",
@@ -89276,6 +90938,9 @@
           },
           "event": {
             "type": "string"
+          },
+          "expected_head_sha": {
+            "type": "string"
           }
         },
         "required": [
@@ -89304,6 +90969,10 @@
               "approve",
               "request_changes"
             ],
+            "type": "string"
+          },
+          "expected_head_sha": {
+            "description": "The full SHA of the head commit the caller reviewed. When set, the decision is recorded only if the Trail branch's head is still this commit, and it is recorded on this commit; otherwise the request fails with 409 approval_head_mismatch, 422 head_unresolved when the branch has no head, or 503 service_unavailable when the head cannot be read right now. Omitted records the decision on whatever the head is.",
             "type": "string"
           }
         },
@@ -89494,6 +91163,15 @@
       "TrailBodyDocumentJSON": {
         "additionalProperties": false,
         "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/TrailBodyDocumentJSON.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
           "content_json": {},
           "document_key": {
             "type": "string"
@@ -89843,19 +91521,22 @@
         "additionalProperties": false,
         "properties": {
           "completed_at": {
+            "description": "When the deployment finished at the provider, in UTC. Not before started_at.",
             "format": "date-time",
             "type": "string"
           },
           "conclusion": {
-            "enum": [
+            "description": "Set only when status is completed, and required then. Open set: success means the resource is deployed; failure means the deployment failed; cancelled means it was stopped before it finished; skipped means the writer chose not to deploy the resource for this commit. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
               "success",
               "failure",
               "cancelled",
               "skipped"
-            ],
-            "type": "string"
+            ]
           },
           "deadline_at": {
+            "description": "When a queued or in_progress deployment should have finished, in UTC, at most 24 hours ahead. Past it, the Change marks the resource stale. Omitting it keeps the stored deadline; it is cleared once status is completed or inactive.",
             "format": "date-time",
             "type": "string"
           },
@@ -89865,29 +91546,41 @@
             "type": "string"
           },
           "environment_url": {
+            "description": "Where the deployed resource can be visited. An https URL without credentials.",
             "maxLength": 2048,
             "type": "string"
           },
           "external_updated_at": {
+            "description": "When the provider last changed the resource, in UTC, at most 60 seconds ahead. A write older than the stored resource is ignored, as is one at the same time whose status is earlier in the order queued, in_progress, completed, inactive.",
             "format": "date-time",
             "type": "string"
           },
           "group": {
-            "$ref": "#/components/schemas/DeploymentGroup"
+            "allOf": [
+              {
+                "description": "Provider project that contains the resource."
+              },
+              {
+                "$ref": "#/components/schemas/DeploymentGroup"
+              }
+            ]
           },
           "id": {
+            "description": "Entire's id for the stored resource.",
             "type": "string"
           },
           "key": {
-            "description": "Stable resource id, unique per plugin and commit. At most 255 characters.",
+            "description": "Stable resource id chosen by the writer, unique per writer and commit. Writing the same key again updates that resource.",
             "maxLength": 255,
             "type": "string"
           },
           "logs_url": {
+            "description": "The provider's build or deployment logs. An https URL without credentials.",
             "maxLength": 2048,
             "type": "string"
           },
           "name": {
+            "description": "Display name of the resource.",
             "maxLength": 255,
             "type": "string"
           },
@@ -89907,20 +91600,22 @@
             "type": "boolean"
           },
           "started_at": {
+            "description": "When the deployment started at the provider, in UTC.",
             "format": "date-time",
             "type": "string"
           },
           "status": {
-            "description": "inactive: the resource no longer exists, such as a torn-down preview; do not offer its links.",
-            "enum": [
+            "description": "Open set: queued means the deployment has not started; in_progress means it is deploying; completed means it finished, and conclusion says how; inactive means the resource no longer exists, such as a torn-down preview, so its links must not be offered. Writes accept only these values. Unknown future values must be tolerated.",
+            "type": "string",
+            "x-open-enum": [
               "queued",
               "in_progress",
               "completed",
               "inactive"
-            ],
-            "type": "string"
+            ]
           },
           "type": {
+            "description": "Free-text kind of resource, such as worker.",
             "maxLength": 64,
             "type": "string"
           }
@@ -92324,7 +94019,7 @@
             "type": "string"
           },
           "auto_merge": {
-            "description": "Switch auto-merge on or off. Send true or false, null for off, or the auto_merge object as a GET returns it: only enabled counts, the other fields are ignored, and an object without enabled is refused with 422. Switching on needs a person's own account, an open Change, and a repository where it is available; the caller becomes the account the merge is done for. Anyone with push permission can switch it off.",
+            "description": "Switch auto-merge on or off. Send true or false, null for off, or the auto_merge object as a GET returns it: only enabled and expected_head_sha count, the other fields are ignored, and an object without enabled is refused with 422. expected_head_sha is the head commit the person saw: if the Change's head is another commit, switching on is refused with 409 auto_merge_head_moved. While auto-merge is on, a switch-on without expected_head_sha changes nothing; one naming a head the person saw starts over from that head, and takes auto-merge over when someone else sends it. Switching on needs a person's own account, an open Change, and a repository where it is available; the caller becomes the account the merge is done for. Anyone with push permission can switch it off.",
             "oneOf": [
               {
                 "type": "boolean"
@@ -92337,6 +94032,14 @@
                 "properties": {
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "expected_head_sha": {
+                    "description": "When switching on, the head commit the person saw. If the Change's head is another commit, the switch-on is refused with 409 auto_merge_head_moved. While auto-merge is on, only a switch-on with this field changes anything.",
+                    "pattern": "(?i)^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -92891,6 +94594,116 @@
           "null"
         ]
       },
+      "UserChatListOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/UserChatListOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "next_cursor": {
+            "description": "Present when older turns remain.",
+            "type": "string"
+          },
+          "turns": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/components/schemas/UserChatTurnWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "turns"
+        ],
+        "type": "object"
+      },
+      "UserChatSendInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/UserChatSendInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The message, at most 8000 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "UserChatTurnWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/UserChatTurnWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "completed_at": {
+            "description": "When the reply or failure was recorded, if known.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the account sent the prompt.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "error_code": {
+            "description": "Why no reply was produced: model_error, usage_cap, empty_reply or interrupted. Present when status is failed.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The turn's ULID.",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What the account sent.",
+            "type": "string"
+          },
+          "reply": {
+            "description": "The model's reply as plain text. Present when status is succeeded.",
+            "type": "string"
+          },
+          "status": {
+            "description": "pending while the reply is generated; succeeded with a reply; failed with an error_code.",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "status",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "Workflow": {
         "additionalProperties": false,
         "properties": {
@@ -93054,22 +94867,62 @@
             "description": "The other agent's name in the workflow.",
             "type": "string"
           },
+          "fields": {
+            "description": "Tests on its output fields, every one of which must hold; a test on an agent that errored or was skipped does not. Absent when outcome is set.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAfterField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "outcome": {
-            "description": "clean: it finished without findings. findings: it finished with findings. errored: it failed or timed out. Null: it finished, whatever the outcome.",
+            "description": "finished: it finished, whatever the outcome. clean: it finished without findings. findings: it finished with findings. errored: it failed or timed out. Absent when fields is set.",
             "enum": [
+              "finished",
               "clean",
               "findings",
               "errored"
             ],
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           }
         },
         "required": [
-          "agent",
-          "outcome"
+          "agent"
+        ],
+        "type": "object"
+      },
+      "WorkflowAfterField": {
+        "additionalProperties": false,
+        "properties": {
+          "at_least": {
+            "description": "The least value that holds: a level's name for a levels field, a number for percent and number.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "at_most": {
+            "description": "The most value that holds, for percent and number.",
+            "format": "double",
+            "type": "number"
+          },
+          "field": {
+            "description": "The output field's name.",
+            "type": "string"
+          },
+          "is": {
+            "description": "A boolean field's expected value.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field"
         ],
         "type": "object"
       },
@@ -93120,13 +94973,14 @@
             "type": "string"
           },
           "output": {
-            "description": "The reading each run reports; boolean when the file sets none.",
-            "enum": [
-              "boolean",
-              "percent",
-              "size"
-            ],
-            "type": "string"
+            "description": "The fields each run reports, in the order the file writes them; the one named eval is the reading a Change shows.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "paths": {
             "description": "Path globs the Change must also match for the agent to run; empty, every Change the workflow runs on.",
@@ -93250,6 +95104,10 @@
               "null"
             ]
           },
+          "model": {
+            "description": "The decision model that answers, as the file names it.",
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -93266,19 +95124,17 @@
           "question": {
             "type": "string"
           },
-          "unsure": {
-            "description": "yes_no only: what an unsure answer counts as.",
-            "enum": [
-              "yes",
-              "no"
-            ],
-            "type": "string"
+          "threshold": {
+            "description": "yes_no only: the probability of yes, above 0 and at most 1, at or above which the answer is yes.",
+            "format": "double",
+            "type": "number"
           }
         },
         "required": [
           "name",
           "kind",
-          "question"
+          "question",
+          "model"
         ],
         "type": "object"
       },
@@ -93438,6 +95294,55 @@
         },
         "required": [
           "change"
+        ],
+        "type": "object"
+      },
+      "WorkflowOutputField": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "eval only: the name a Change shows for the reading; absent when the file sets none.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "level only: the levels, lowest first.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The field's name; eval is the reading a Change shows.",
+            "type": "string"
+          },
+          "polarity": {
+            "description": "eval only, and always on it: which readings are good, as a run's signal says it; neutral when the file sets none.",
+            "enum": [
+              "higher_is_better",
+              "lower_is_better",
+              "neutral"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "description": "level: one of levels. text_list: a list of texts, written [text] in the file.",
+            "enum": [
+              "boolean",
+              "percent",
+              "number",
+              "level",
+              "text",
+              "text_list"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
         ],
         "type": "object"
       },
@@ -93684,6 +95589,10 @@
     {
       "description": "Live ref-change stream for a repo (SSE).",
       "name": "refs"
+    },
+    {
+      "description": "Commit deployment reports from plugins: preview resources on a Change, independent of check runs and merge gates.",
+      "name": "deployments"
     },
     {
       "description": "Trails themselves: list, create, read, update, delete, plus per-repo counts, claimed branches, and the body-document ensure.",

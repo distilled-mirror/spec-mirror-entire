@@ -2262,12 +2262,14 @@
             "type": "string"
           },
           "name": {
+            "description": "Stored name. For a GitHub project it is an internal key: read reference.project for the public name.",
             "type": "string"
           },
           "ownerId": {
             "type": "string"
           },
           "ownerName": {
+            "description": "The owner label of a native project, the GitHub namespace of a GitHub project. Prefer owner_label and reference.",
             "type": "string"
           },
           "ownerType": {
@@ -2275,6 +2277,10 @@
               "org",
               "account"
             ],
+            "type": "string"
+          },
+          "owner_label": {
+            "description": "The owning organization's name, or the owning account's handle. Omitted when the owner is a GitHub-linked system organization and when no label resolves.",
             "type": "string"
           },
           "plugins": {
@@ -2287,6 +2293,20 @@
           "primaryProcessingCell": {
             "description": "Stored processing cell ID, not a cluster slug. Empty when the project is unassigned.",
             "type": "string"
+          },
+          "provider": {
+            "description": "The project's forge. Clients must tolerate providers added later.",
+            "enum": [
+              "entire",
+              "github",
+              "gitlab"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "reference": {
+            "$ref": "#/components/schemas/ProjectReference",
+            "description": "Public route. Omitted when the project has no public name, for example a GitHub project with no live GitHub App installation."
           },
           "region": {
             "type": "string"
@@ -2301,6 +2321,7 @@
         "required": [
           "id",
           "name",
+          "provider",
           "ownerType",
           "ownerId",
           "region",
@@ -3061,6 +3082,39 @@
         ],
         "type": "object"
       },
+      "GetProjectPersonAccessOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/GetProjectPersonAccessOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectPersonGrant"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Present only when more grants remain.",
+            "type": "string"
+          },
+          "total_count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total_count"
+        ],
+        "type": "object"
+      },
       "GetProjectPluginInstallationOutputBody": {
         "additionalProperties": true,
         "properties": {
@@ -3326,6 +3380,10 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "create_only": {
+            "description": "Repo grants only. Create the grant only if the account holds no direct grant on the repo. Otherwise answer 409 with type https://entire.com/errors/service-account/grant-exists and change nothing. Omit it to set the role of an existing grant.",
+            "type": "boolean"
           },
           "permissions": {
             "description": "Permissions to hold beside the role, such as deployments:write. Repo grants only. Omit it to keep the permissions the grant holds; send [] to remove them all.",
@@ -4293,6 +4351,40 @@
         ],
         "type": "object"
       },
+      "ListProjectPersonRepositoriesOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListProjectPersonRepositoriesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectPersonRepository"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Present only when more repositories remain.",
+            "type": "string"
+          },
+          "total_count": {
+            "description": "Repositories matching the filters, independent of the cursor.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total_count"
+        ],
+        "type": "object"
+      },
       "ListProjectPluginInstallationsOutputBody": {
         "additionalProperties": true,
         "properties": {
@@ -4467,6 +4559,40 @@
         },
         "required": [
           "grants"
+        ],
+        "type": "object"
+      },
+      "ListRepoServiceAccountCandidatesOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListRepoServiceAccountCandidatesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RepoServiceAccountCandidate"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Present only when more candidates remain.",
+            "type": "string"
+          },
+          "total_count": {
+            "description": "Candidates matching the filters, independent of the cursor.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total_count"
         ],
         "type": "object"
       },
@@ -4925,7 +5051,17 @@
             "type": "array"
           },
           "homeJurisdiction": {
+            "description": "The account's home jurisdiction. For a service account it is the jurisdiction of the owning project, and absent when no project owns it.",
             "type": "string"
+          },
+          "kind": {
+            "description": "The kind of account that the credential authenticates.",
+            "enum": [
+              "user",
+              "service_account"
+            ],
+            "type": "string",
+            "x-open-enum": true
           },
           "linkable_providers": {
             "description": "The providers the account may link a handle of now. Absent when none.",
@@ -4938,6 +5074,10 @@
             "$ref": "#/components/schemas/MeManagingOrg",
             "description": "The organization that manages the account. Absent when the account has no recorded managing organization."
           },
+          "service_account": {
+            "$ref": "#/components/schemas/MeServiceAccount",
+            "description": "Present only for a service account."
+          },
           "sso_managed": {
             "description": "True when the organization's identity provider manages the account: a WorkOS handle is the only handle that signs in. A linked handle does not change it. DELETE /me refuses such an account.",
             "type": "boolean"
@@ -4949,6 +5089,7 @@
         },
         "required": [
           "accountId",
+          "kind",
           "createdAt",
           "handles",
           "sso_managed"
@@ -5135,6 +5276,23 @@
           "jurisdiction",
           "homeCoreUrl",
           "message"
+        ],
+        "type": "object"
+      },
+      "MeServiceAccount": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "description": "The name of the service account.",
+            "type": "string"
+          },
+          "project_id": {
+            "description": "The project that owns the service account. Absent for one that Entire operates.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -5847,6 +6005,10 @@
               "github"
             ],
             "type": "string"
+          },
+          "team": {
+            "$ref": "#/components/schemas/PersonGrantTeam",
+            "description": "The team that holds the grant. Present only when source is team. Each team that gives the same role on the same resource has its own grant."
           }
         },
         "required": [
@@ -5985,6 +6147,39 @@
           "team_id",
           "name",
           "access_scopes"
+        ],
+        "type": "object"
+      },
+      "PersonGrantTeam": {
+        "additionalProperties": true,
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/PersonGrantTeamCaps"
+          },
+          "name": {
+            "type": "string"
+          },
+          "team_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id",
+          "name",
+          "capabilities"
+        ],
+        "type": "object"
+      },
+      "PersonGrantTeamCaps": {
+        "additionalProperties": true,
+        "properties": {
+          "can_view": {
+            "description": "Whether the caller can view the team.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_view"
         ],
         "type": "object"
       },
@@ -6278,6 +6473,13 @@
             "type": "string",
             "x-open-enum": true
           },
+          "permissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Accepted permissions, as a map of resource to access level.",
+            "type": "object"
+          },
           "project_id": {
             "type": "string"
           }
@@ -6285,7 +6487,8 @@
         "required": [
           "id",
           "project_id",
-          "lifecycle_state"
+          "lifecycle_state",
+          "permissions"
         ],
         "type": "object"
       },
@@ -7044,12 +7247,14 @@
             "type": "string"
           },
           "name": {
+            "description": "Stored name. For a GitHub project it is an internal key: read reference.project for the public name.",
             "type": "string"
           },
           "ownerId": {
             "type": "string"
           },
           "ownerName": {
+            "description": "The owner label of a native project, the GitHub namespace of a GitHub project. Prefer owner_label and reference.",
             "type": "string"
           },
           "ownerType": {
@@ -7057,6 +7262,10 @@
               "org",
               "account"
             ],
+            "type": "string"
+          },
+          "owner_label": {
+            "description": "The owning organization's name, or the owning account's handle. Omitted when the owner is a GitHub-linked system organization and when no label resolves.",
             "type": "string"
           },
           "plugins": {
@@ -7069,6 +7278,20 @@
           "primaryProcessingCell": {
             "description": "Stored processing cell ID, not a cluster slug. Empty when the project is unassigned.",
             "type": "string"
+          },
+          "provider": {
+            "description": "The project's forge. Clients must tolerate providers added later.",
+            "enum": [
+              "entire",
+              "github",
+              "gitlab"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "reference": {
+            "$ref": "#/components/schemas/ProjectReference",
+            "description": "Public route. Omitted when the project has no public name, for example a GitHub project with no live GitHub App installation."
           },
           "region": {
             "type": "string"
@@ -7083,6 +7306,7 @@
         "required": [
           "id",
           "name",
+          "provider",
           "ownerType",
           "ownerId",
           "region",
@@ -7179,6 +7403,236 @@
           "granteeId",
           "role",
           "source"
+        ],
+        "type": "object"
+      },
+      "ProjectPersonGrant": {
+        "additionalProperties": true,
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/ProjectPersonGrantCapabilities"
+          },
+          "resource_id": {
+            "description": "Logical repository group ID.",
+            "type": "string"
+          },
+          "resource_name": {
+            "type": "string"
+          },
+          "resource_type": {
+            "enum": [
+              "repository"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "direct is a grant to the account. team is a grant to a team that the account is in. github is the role that GitHub gives.",
+            "enum": [
+              "direct",
+              "team",
+              "github"
+            ],
+            "type": "string"
+          },
+          "team": {
+            "$ref": "#/components/schemas/PersonGrantTeam",
+            "description": "The team that holds the grant. Present only when source is team. Each team that gives the same role on the same repository has its own row."
+          }
+        },
+        "required": [
+          "resource_type",
+          "resource_id",
+          "resource_name",
+          "role",
+          "source",
+          "capabilities"
+        ],
+        "type": "object"
+      },
+      "ProjectPersonGrantCapabilities": {
+        "additionalProperties": true,
+        "properties": {
+          "allowed_roles": {
+            "description": "Roles the caller may request. An empty array means read-only.",
+            "items": {
+              "enum": [
+                "admin",
+                "writer",
+                "reader"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target_id": {
+            "description": "ID used by the existing role mutation. Present only when roles are editable.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowed_roles"
+        ],
+        "type": "object"
+      },
+      "ProjectPersonRepoSource": {
+        "additionalProperties": true,
+        "properties": {
+          "role": {
+            "description": "The role the source gives. owner and an organization role of owner or admin manage the repository.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin",
+              "owner"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "source": {
+            "description": "direct is a grant to the account on the repository. project is a grant on the project, to the account or to a team of the account. team is a grant on the repository to a team of the account. owner is ownership of a personal project. organization is an owner or admin role in the organization that owns the project. github is the role that GitHub gives.",
+            "enum": [
+              "direct",
+              "project",
+              "team",
+              "owner",
+              "organization",
+              "github"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "team": {
+            "$ref": "#/components/schemas/PersonGrantTeam",
+            "description": "The team that holds the grant. Present only when the role reaches the person through a team. Each team has its own row."
+          }
+        },
+        "required": [
+          "source",
+          "role"
+        ],
+        "type": "object"
+      },
+      "ProjectPersonRepository": {
+        "additionalProperties": true,
+        "properties": {
+          "direct": {
+            "$ref": "#/components/schemas/ProjectPersonRepositoryDirect"
+          },
+          "effective_role": {
+            "description": "The strongest role of every source. Absent when the person holds no role. The person can still read a repository with public_read.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "effective_role_without_direct": {
+            "description": "The strongest role of every source except direct. It is the role the person keeps when the direct role is removed, when state is editable. Absent when the person would hold no role.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "name": {
+            "description": "The current repository name.",
+            "type": "string"
+          },
+          "public_read": {
+            "description": "True when the repository is public and not suspended, so every account can read it. It is context only: it is not a role, not a source, and not in either effective role. It stays true when the direct role is removed.",
+            "type": "boolean"
+          },
+          "repo_id": {
+            "description": "The repository ID, repo_ followed by the logical repository ULID. Pass it as repoId to grantRepoAccess and revokeRepoAccess.",
+            "type": "string"
+          },
+          "sources": {
+            "description": "Every source of access, strongest first. Equal roles from different sources each have a row.",
+            "items": {
+              "$ref": "#/components/schemas/ProjectPersonRepoSource"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "repo_id",
+          "name",
+          "public_read",
+          "sources",
+          "direct"
+        ],
+        "type": "object"
+      },
+      "ProjectPersonRepositoryDirect": {
+        "additionalProperties": true,
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/ProjectPersonRepositoryDirectCapabilities"
+          },
+          "role": {
+            "description": "The role on the repository's own grant, or the strongest direct role of another placement when that grant is absent. Absent when state is none or unavailable.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin",
+              "mirror_source_admin"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "state": {
+            "description": "none: the person has no direct role and the caller may grant one. editable: the person has a direct role that the caller may change or remove. read_only: the person has a direct role that the caller cannot change here. unavailable: the person has no direct role and a direct role cannot be granted here.",
+            "enum": [
+              "none",
+              "editable",
+              "read_only",
+              "unavailable"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          }
+        },
+        "required": [
+          "state",
+          "capabilities"
+        ],
+        "type": "object"
+      },
+      "ProjectPersonRepositoryDirectCapabilities": {
+        "additionalProperties": true,
+        "properties": {
+          "allowed_roles": {
+            "description": "Roles the caller may request on the repository grant operations. An empty array means the caller cannot write the direct role.",
+            "items": {
+              "enum": [
+                "admin",
+                "writer",
+                "reader"
+              ],
+              "type": "string",
+              "x-open-enum": true
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed_roles"
         ],
         "type": "object"
       },
@@ -8029,6 +8483,31 @@
           "system_managed",
           "role",
           "sources"
+        ],
+        "type": "object"
+      },
+      "RepoServiceAccountCandidate": {
+        "additionalProperties": true,
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "inherited_role": {
+            "description": "The role the account holds on the owning project. Absent when the account holds none.",
+            "enum": [
+              "reader",
+              "writer",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "name"
         ],
         "type": "object"
       },
@@ -17601,6 +18080,31 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Organization membership role of the person: owner, admin, or member. People without a membership never match; select them with membership=collaborator. Unlike role, weaker project and repository grants do not match.",
+            "explode": false,
+            "in": "query",
+            "name": "membership_role",
+            "schema": {
+              "description": "Organization membership role of the person: owner, admin, or member. People without a membership never match; select them with membership=collaborator. Unlike role, weaker project and repository grants do not match.",
+              "enum": [
+                "owner",
+                "admin",
+                "member"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "With role=admin, also match mirror_source_admin, the admin role that GitHub gives on a repository. Ignored for any other role.",
+            "explode": false,
+            "in": "query",
+            "name": "include_source_admin",
+            "schema": {
+              "description": "With role=admin, also match mirror_source_admin, the admin role that GitHub gives on a repository. Ignored for any other role.",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -26878,6 +27382,16 @@
               "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
+          },
+          {
+            "description": "With role=admin, also match mirror_source_admin. Each person keeps their own role. Ignored for any other role.",
+            "explode": false,
+            "in": "query",
+            "name": "include_source_admin",
+            "schema": {
+              "description": "With role=admin, also match mirror_source_admin. Each person keeps their own role. Ignored for any other role.",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -26967,6 +27481,311 @@
           }
         ],
         "summary": "List effective project members",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{projectId}/people/{accountId}/access": {
+      "get": {
+        "description": "Requires project management permission, not organization management. Returns the account's grants on repositories of the project, one row per role and source, with caller-specific editing capabilities. Source direct is a grant to the account and can be edited with the repository grant operations. Source team names the team that gives the role; each team has its own row. Source github is read-only. Grants on the project itself and access inherited from the organization are not repeated here; read them from the project people list. An account with no repository grants returns an empty page. A cursor continues only the same project and account.",
+        "operationId": "getProjectPersonAccess",
+        "parameters": [
+          {
+            "description": "Opaque cursor from a previous response's next_cursor. It continues only the same account and project.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Opaque cursor from a previous response's next_cursor. It continues only the same account and project.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Grants per page.",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 30,
+              "description": "Grants per page.",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetProjectPersonAccessOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "Get a person's repository grants in a project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{projectId}/people/{accountId}/repositories": {
+      "get": {
+        "description": "Requires project management permission. Returns the repositories of the project, including those where the account holds no role, ordered by name. Each row lists the sources that give the person access now: direct, project, team, owner, organization, and github. It gives the effective role and the effective role without the direct source. A stored grant that gives no access, such as one of a member who is no longer active, is not a source and not in the effective role. The direct object still reports its role. The public_read field is true when the repository is public and not suspended. Then every account can read it, so no role does not mean no access. It is not a role or a source. The direct object has a state. State none means the person has no direct role and the caller may grant one. State editable means the person has a direct role that the caller may change or remove. State read_only means the person has a direct role that the caller cannot change here. State unavailable means the person has no direct role and the caller cannot grant one here. When state is none or editable, capabilities.allowed_roles lists the roles to request. Pass repo_id as repoId to grantRepoAccess, and omit allow_invitation so the write never invites. Remove with revokeRepoAccess and the same repo_id. Both operations resolve the repository's native primary placement and reauthorize the caller. The grant is an upsert and overwrites a concurrent grant, so state none is not a lock. A cursor continues only the same project, account, and search.",
+        "operationId": "listProjectPersonRepositories",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the repository name or ID. A complete repo_ ID matches that repository.",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Case-insensitive substring of the repository name or ID. A complete repo_ ID matches that repository.",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor from a previous response's next_cursor. It continues only the same project, account, and search.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Opaque cursor from a previous response's next_cursor. It continues only the same project, account, and search.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repositories per page.",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 30,
+              "description": "Repositories per page.",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListProjectPersonRepositoriesOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "List a person's access on every repository of a project",
         "tags": [
           "projects"
         ]
@@ -30263,11 +31082,13 @@
         "operationId": "grantRepoAccess",
         "parameters": [
           {
+            "description": "A repo_ ID, repo_ followed by the logical repository ULID, or the ULID of one placement. A repo_ ID names the repository's native primary placement, which the server resolves and authorizes on every request. A placement ULID is accepted for compatibility.",
             "in": "path",
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "A repo_ ID, repo_ followed by the logical repository ULID, or the ULID of one placement. A repo_ ID names the repository's native primary placement, which the server resolves and authorizes on every request. A placement ULID is accepted for compatibility.",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           }
@@ -30546,11 +31367,13 @@
         "operationId": "revokeRepoAccess",
         "parameters": [
           {
+            "description": "A repo_ ID, repo_ followed by the logical repository ULID, or the ULID of one placement. A repo_ ID names the repository's native primary placement, which the server resolves and authorizes on every request. A placement ULID is accepted for compatibility.",
             "in": "path",
             "name": "repoId",
             "required": true,
             "schema": {
-              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "A repo_ ID, repo_ followed by the logical repository ULID, or the ULID of one placement. A repo_ ID names the repository's native primary placement, which the server resolves and authorizes on every request. A placement ULID is accepted for compatibility.",
+              "pattern": "^(repo_)?[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
           },
@@ -31704,6 +32527,16 @@
               "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
             }
+          },
+          {
+            "description": "With role=admin, also match mirror_source_admin, the admin role that GitHub gives on a repository. Ignored for any other role.",
+            "explode": false,
+            "in": "query",
+            "name": "include_source_admin",
+            "schema": {
+              "description": "With role=admin, also match mirror_source_admin, the admin role that GitHub gives on a repository. Ignored for any other role.",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -31798,9 +32631,168 @@
         ]
       }
     },
+    "/repos/{repoId}/service-account-candidates": {
+      "get": {
+        "description": "Requires repository management permission, not project view. Returns the service accounts of the repository's owning project that hold no direct grant on the repository, including accounts with access inherited from the project. Accounts that Entire manages never appear. A repository whose grants come from its source, such as a GitHub mirror, has no candidates. Search runs before counting and pagination. A cursor continues only the sort and search that issued it. Add a candidate with POST /service-accounts/{accountId}/grants.",
+        "operationId": "listRepoServiceAccountCandidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repoId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the account ID or name.",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Case-insensitive substring of the account ID or name.",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated sort keys, each key or key:asc or key:desc. Key: name. Name and account ID break ties. Name ascending when omitted. A continuation may omit it, and a value that differs from the cursor's is rejected.",
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "description": "Comma-separated sort keys, each key or key:asc or key:desc. Key: name. Name and account ID break ties. Name ascending when omitted. A continuation may omit it, and a value that differs from the cursor's is rejected.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor from a previous response's next_cursor. It continues only the sort and filters that issued it.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Opaque cursor from a previous response's next_cursor. It continues only the sort and filters that issued it.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Service accounts per page.",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 30,
+              "description": "Service accounts per page.",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListRepoServiceAccountCandidatesOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "List service accounts that can be added to a repository",
+        "tags": [
+          "repos"
+        ]
+      }
+    },
     "/repos/{repoId}/service-accounts": {
       "get": {
-        "description": "Returns one row per service account with access to the repository: its strongest role, each source of that access, and the extra permissions of its direct grant. Search, role, and source filters run before pagination. A cursor continues only the sort, order, and filters that issued it.",
+        "description": "Returns one row per service account with access to the repository: its strongest role, each source of that access, and the extra permissions of its direct grant. Search, role, and source filters run before pagination. exclude_system_managed also leaves out accounts that Entire manages, before counting and pagination. A cursor continues only the sort, order, and filters that issued it.",
         "operationId": "listRepoServiceAccounts",
         "parameters": [
           {
@@ -31885,6 +32877,26 @@
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "description": "With role=admin, also match mirror_source_admin. Each item keeps its own role. Ignored for any other role. A cursor continues only the request that set it.",
+            "explode": false,
+            "in": "query",
+            "name": "include_source_admin",
+            "schema": {
+              "description": "With role=admin, also match mirror_source_admin. Each item keeps its own role. Ignored for any other role. A cursor continues only the request that set it.",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave out accounts that Entire manages (system_managed true) before counting and paging. A cursor continues only the request that set it.",
+            "explode": false,
+            "in": "query",
+            "name": "exclude_system_managed",
+            "schema": {
+              "description": "Leave out accounts that Entire manages (system_managed true) before counting and paging. A cursor continues only the request that set it.",
+              "type": "boolean"
             }
           }
         ],
@@ -32513,6 +33525,16 @@
               "description": "List the project's service accounts.",
               "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
               "type": "string"
+            }
+          },
+          {
+            "description": "With project_id, leave out accounts that Entire manages (system_managed true) before counting and paging. Ignored for orgId.",
+            "explode": false,
+            "in": "query",
+            "name": "exclude_system_managed",
+            "schema": {
+              "description": "With project_id, leave out accounts that Entire manages (system_managed true) before counting and paging. Ignored for orgId.",
+              "type": "boolean"
             }
           }
         ],
