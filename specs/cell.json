@@ -10934,6 +10934,1310 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions": {
+      "get": {
+        "description": "The durable sessions in this region the caller is on: personal sessions they own or were added to, and sessions of organizations they administer, or were added to while they are a member of the organization. The caller's /me/chat/turns is not one of them. Ordered by creation time, newest first; no other sort order and no filter is supported. A session the caller has lost access to part of the scope of is listed with access locked, unless they own it or administer its organization. A page can hold fewer sessions than per_page, or none, and still be followed by more: follow next_cursor until it is absent.",
+        "operationId": "listDurableSessions",
+        "parameters": [
+          {
+            "description": "next_cursor from the previous page; omitted for the newest sessions.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from the previous page; omitted for the newest sessions.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sessions per page (default 30, max 100). A page can hold fewer sessions than this, or none, and still be followed by more.",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Sessions per page (default 30, max 100). A page can hold fewer sessions than this, or none, and still be followed by more.",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionListOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The caller's durable sessions",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "post": {
+        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location.",
+        "operationId": "createDurableSession",
+        "parameters": [
+          {
+            "description": "Required. Reuse it, with the same owner and scope, to retry this create: the retry returns the session the first attempt created, as it is now, instead of creating another. The same key with a different owner or scope returns 409. Scoped to the calling account; it does not expire while the session exists.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Required. Reuse it, with the same owner and scope, to retry this create: the retry returns the session the first attempt created, as it is now, instead of creating another. The same key with a different owner or scope returns 409. Scoped to the calling account; it does not expire while the session exists.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionCreateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier create with the same Idempotency-Key created this session and nothing was created now; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}": {
+      "get": {
+        "description": "One durable session: its owner, scope and people, and the caller's access. A session the caller is not on is not found, and so is the caller's own session behind /me/chat/turns, which is reached only there. On an organization's session, someone added who is not an organization admin is on it only while they are a member of the organization. A personal session's owner and the organization's admins always have access; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns.",
+        "operationId": "getDurableSession",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/people/{account_id}": {
+      "delete": {
+        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Anyone else on the session who lacks access to part of the scope is refused with 403 durable_session_locked; the owner and the organization's admins are not. An organization admin keeps access to its sessions whether or not they were added.",
+        "operationId": "removeDurableSessionPerson",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The person's account ULID.",
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "description": "The person's account ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a person from a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "put": {
+        "description": "Adds a person to a durable session; adding someone already on it changes nothing. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be a member of the organization (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again.",
+        "operationId": "addDurableSessionPerson",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The person's account ULID.",
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "description": "The person's account ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add a person to a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/scope": {
+      "put": {
+        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer a member of the organization are not counted. 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
+        "operationId": "replaceDurableSessionScope",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionScopeInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace a durable session's scope",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/turns": {
+      "get": {
+        "description": "A durable session's turns by everyone in it; each names its author_id. Ordered by creation time, newest first; no other sort order and no filter is supported. Requires access ok: 403 durable_session_locked while the caller lacks access to part of the scope, unless they own the session or administer its organization.",
+        "operationId": "listDurableSessionTurns",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor from the previous page; omitted for the newest turns.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from the previous page; omitted for the newest turns.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Turns per page (default 30, max 100).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Turns per page (default 30, max 100).",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatListOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A durable session's turns",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "post": {
+        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the reply is generated from the session's earlier answered turns, by everyone, and stored even if the client disconnects. Behaves as sending to /me/chat/turns does: Idempotency-Key is required, one turn is pending per session at a time (409 chat_turn_pending), and each account starts at most 50 turns per 24 hours across all sessions (429). Requires access ok (403 durable_session_locked).",
+        "operationId": "sendDurableSessionTurn",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account and the session; it does not expire.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account and the session; it does not expire.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionTurnSendInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "Accepted",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier send with the same Idempotency-Key started this turn and nothing was started now; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a message to a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/turns/{turn_id}": {
+      "get": {
+        "description": "One turn of a durable session. Read it until status is succeeded or failed after sending. Requires access ok, as listing does.",
+        "operationId": "getDurableSessionTurn",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The turn's ULID.",
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "description": "The turn's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One turn of a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/editor-documents/{documentKey}/content": {
       "put": {
         "description": "Replaces an editor document's content wholesale, for callers holding a complete document rather than a Yjs update to merge: the yjs-engine sidecar computes an in-lineage replacement from the document's current state, which is then written through the same guarded, bounded-retry loop as the merge route. Unlike a merge, a wholesale replace cannot reconcile with a concurrent write, so two orthogonal controls guard it: If-Match for concurrency, and onlyIfEmpty for \"write only if there is nothing to lose\" — the latter is not concurrency control and declines with a no-op rather than an error. Both are re-evaluated on every retry, so a write landing mid-flight cannot slip past a check that already passed. Rejected input and content the engine cannot apply are 422; an unreachable engine or exhausted retries are 503. Service-only, requires the sync_editor_documents platform grant. Change-description documents are read-only; writes return 403.",
@@ -77735,6 +79039,278 @@
         ],
         "type": "object"
       },
+      "DurableSessionCreateInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionCreateInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "description": "Who will own the session."
+              },
+              {
+                "$ref": "#/components/schemas/OwnerStruct"
+              }
+            ]
+          },
+          "scope": {
+            "description": "Projects and repos the session may reach, at most 20. The caller must have access to each.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "owner"
+        ],
+        "type": "object"
+      },
+      "DurableSessionListOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionListOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "next_cursor": {
+            "description": "Present when older sessions may remain.",
+            "type": "string"
+          },
+          "sessions": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "type": "object"
+      },
+      "DurableSessionOwnerWire": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The owning account's or organization's ULID.",
+            "type": "string"
+          },
+          "type": {
+            "description": "user for a personal session, org for an organization's session.",
+            "enum": [
+              "user",
+              "org"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "type": "object"
+      },
+      "DurableSessionPersonWire": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "description": "The person's account ULID.",
+            "type": "string"
+          },
+          "added_at": {
+            "description": "When the person was added. Absent for the owner.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "added_by": {
+            "description": "Who added the person. Absent for the owner.",
+            "type": "string"
+          },
+          "role": {
+            "description": "owner for a personal session's owner; member for everyone added.",
+            "enum": [
+              "owner",
+              "member"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "role"
+        ],
+        "type": "object"
+      },
+      "DurableSessionScopeInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionScopeInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "scope": {
+            "description": "The whole new scope, at most 20 items; an empty list removes every item.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "type": "object"
+      },
+      "DurableSessionScopeItemWire": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "For a project, its ULID. For a repo, its global id: repo_ followed by a ULID, as GET /v1/repos/resolve issues it; a bare ULID is refused.",
+            "type": "string"
+          },
+          "type": {
+            "description": "What the id names.",
+            "enum": [
+              "project",
+              "repo"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "type": "object"
+      },
+      "DurableSessionTurnSendInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionTurnSendInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The message, at most 8000 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "DurableSessionWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "access": {
+            "description": "ok when the caller can use the session; locked when the caller lacks access to part of its scope, until that access returns.",
+            "enum": [
+              "ok",
+              "locked"
+            ],
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the session was created.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The account that created the session.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The session's ULID.",
+            "type": "string"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "description": "Who owns the session: a person or an organization."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionOwnerWire"
+              }
+            ]
+          },
+          "people": {
+            "description": "A personal session's owner first, then everyone added. Org admins who were not added are not listed but always have access.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionPersonWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "scope": {
+            "description": "The projects and repos the session may reach; may be empty.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "created_by",
+          "created_at",
+          "scope",
+          "people",
+          "access"
+        ],
+        "type": "object"
+      },
       "EditorContentPutBody": {
         "additionalProperties": false,
         "properties": {
@@ -81758,6 +83334,27 @@
           "account_id",
           "commit_count",
           "identity"
+        ],
+        "type": "object"
+      },
+      "OwnerStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The organization's ULID, for type org. Omitted for type user.",
+            "type": "string"
+          },
+          "type": {
+            "description": "user for a personal session owned by the caller; org for an organization's session.",
+            "enum": [
+              "user",
+              "org"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
         ],
         "type": "object"
       },
@@ -94660,6 +96257,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "author_id": {
+            "description": "The account that sent the prompt.",
+            "type": "string"
+          },
           "completed_at": {
             "description": "When the reply or failure was recorded, if known.",
             "format": "date-time",
@@ -94698,6 +96299,7 @@
         },
         "required": [
           "id",
+          "author_id",
           "prompt",
           "status",
           "created_at"
@@ -95565,6 +97167,10 @@
     {
       "description": "Per-user settings: pinned and recent repos, diff view, and saved filter tabs.",
       "name": "preferences"
+    },
+    {
+      "description": "Durable sessions owned by a person or an organization, scoped to projects and repos, shared with the people added to them.",
+      "name": "durable-sessions"
     },
     {
       "description": "Repository discovery list, metadata, and headline rollups (summary, activity, contributors, agents).",
