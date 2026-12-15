@@ -1523,6 +1523,109 @@
         ],
         "type": "object"
       },
+      "CodeAccess": {
+        "additionalProperties": true,
+        "properties": {
+          "provider": {
+            "description": "The forge that hosts the source repository. Clients must tolerate providers added later.",
+            "enum": [
+              "github"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "read": {
+            "$ref": "#/components/schemas/CodeReadAccess"
+          },
+          "write": {
+            "$ref": "#/components/schemas/CodeWriteAccess"
+          }
+        },
+        "required": [
+          "provider",
+          "read",
+          "write"
+        ],
+        "type": "object"
+      },
+      "CodeReadAccess": {
+        "additionalProperties": true,
+        "properties": {
+          "state": {
+            "description": "allowed when Entire serves reads of the repository to the account. none otherwise. Clients must tolerate states added later.",
+            "enum": [
+              "allowed",
+              "none"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "CodeWriteAccess": {
+        "additionalProperties": true,
+        "properties": {
+          "as": {
+            "$ref": "#/components/schemas/CodeWriteIdentity",
+            "description": "The identity the push runs as on the forge. Present only when state is allowed."
+          },
+          "blocked_reason": {
+            "description": "Why the forge refuses the push. Present only when state is blocked. Clients must tolerate reasons added later.",
+            "enum": [
+              "no_linked_account",
+              "insufficient_forge_permission",
+              "no_forge_installation",
+              "reauthorization_required"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "state": {
+            "description": "allowed when a push by the account reaches the forge. blocked when the account holds a write grant but the forge refuses its push. none when the account holds no write grant. Clients must tolerate states added later.",
+            "enum": [
+              "allowed",
+              "blocked",
+              "none"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "CodeWriteIdentity": {
+        "additionalProperties": true,
+        "properties": {
+          "display_name": {
+            "description": "The application's display name. Present only for kind app.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "account is a person's account on the forge. app is the forge application that Entire installs. Clients must tolerate kinds added later.",
+            "enum": [
+              "account",
+              "app"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "login": {
+            "description": "The account's login on the forge. Present only for kind account.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "CompleteOnboardingOutputBody": {
         "additionalProperties": true,
         "properties": {
@@ -2199,6 +2302,16 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "directory_sync": {
+            "description": "Whether the organization has a linked directory for directory sync. linked: at least one directory is linked now. not_linked: no directory is linked, including an organization without single sign-on; a directory can still be configured but unable to sync. unknown: the status is not currently known. Returned only by GET /orgs/{orgId}, and only to a caller who can view the organization; absent otherwise, which is not the same as unknown. The status can lag a change in the identity provider by about a day. Clients must tolerate statuses added later.",
+            "enum": [
+              "linked",
+              "not_linked",
+              "unknown"
+            ],
+            "type": "string",
+            "x-open-enum": true
           },
           "id": {
             "type": "string"
@@ -5886,6 +5999,16 @@
             "format": "date-time",
             "type": "string"
           },
+          "directory_sync": {
+            "description": "Whether the organization has a linked directory for directory sync. linked: at least one directory is linked now. not_linked: no directory is linked, including an organization without single sign-on; a directory can still be configured but unable to sync. unknown: the status is not currently known. Returned only by GET /orgs/{orgId}, and only to a caller who can view the organization; absent otherwise, which is not the same as unknown. The status can lag a change in the identity provider by about a day. Clients must tolerate statuses added later.",
+            "enum": [
+              "linked",
+              "not_linked",
+              "unknown"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
           "id": {
             "type": "string"
           },
@@ -6544,6 +6667,32 @@
         ],
         "type": "object"
       },
+      "PluginInstallationProject": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The project's public name. Absent when the project has no public name.",
+            "type": "string"
+          },
+          "owner_type": {
+            "description": "account when a personal account owns the project, org when an organization owns it. Tolerate values you do not know.",
+            "enum": [
+              "account",
+              "org"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          }
+        },
+        "required": [
+          "id",
+          "owner_type"
+        ],
+        "type": "object"
+      },
       "PluginInstallationRepository": {
         "additionalProperties": true,
         "properties": {
@@ -6587,11 +6736,21 @@
           },
           "project_id": {
             "type": "string"
+          },
+          "project_owner_type": {
+            "description": "account when a personal account owns the project, org when an organization owns it. Tolerate values you do not know.",
+            "enum": [
+              "account",
+              "org"
+            ],
+            "type": "string",
+            "x-open-enum": true
           }
         },
         "required": [
           "id",
           "project_id",
+          "project_owner_type",
           "lifecycle_state",
           "permissions"
         ],
@@ -7128,6 +7287,10 @@
           "next_cursor": {
             "description": "A cursor string, or null on the last page. Tolerate this field being omitted on the last page."
           },
+          "project": {
+            "$ref": "#/components/schemas/PluginInstallationProject",
+            "description": "The installation's project. Every repository belongs to it."
+          },
           "repositories": {
             "items": {
               "$ref": "#/components/schemas/PluginRepository"
@@ -7136,6 +7299,7 @@
           }
         },
         "required": [
+          "project",
           "repositories"
         ],
         "type": "object"
@@ -7190,7 +7354,17 @@
             "type": "string"
           },
           "project_name": {
+            "description": "The project's public name. Empty when the project has no public name.",
             "type": "string"
+          },
+          "project_owner_type": {
+            "description": "account when a personal account owns the project, org when an organization owns it. Tolerate values you do not know.",
+            "enum": [
+              "account",
+              "org"
+            ],
+            "type": "string",
+            "x-open-enum": true
           },
           "repository_selection": {
             "type": "string"
@@ -7200,6 +7374,7 @@
           "id",
           "project_id",
           "project_name",
+          "project_owner_type",
           "repository_selection",
           "created_at"
         ],
@@ -7230,6 +7405,55 @@
         },
         "required": [
           "installations"
+        ],
+        "type": "object"
+      },
+      "PluginUserRepositoriesOutputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PluginUserRepositoriesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "next_cursor": {
+            "description": "Absent on the last page.",
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/PluginInstallationProject",
+            "description": "The installation's project. Every repository belongs to it."
+          },
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/PluginUserRepository"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "repositories"
+        ],
+        "type": "object"
+      },
+      "PluginUserRepository": {
+        "additionalProperties": true,
+        "properties": {
+          "full_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "full_name"
         ],
         "type": "object"
       },
@@ -8760,6 +8984,10 @@
           "account_id": {
             "type": "string"
           },
+          "code_access": {
+            "$ref": "#/components/schemas/CodeAccess",
+            "description": "What the service account can do with the repository's Git data. Present only on a repository whose source lives on another forge."
+          },
           "direct_grant": {
             "$ref": "#/components/schemas/RepoServiceAccountDirectGrant",
             "description": "The grant on the repository itself. Absent when access is only inherited."
@@ -9298,6 +9526,10 @@
           },
           "avatarUrl": {
             "type": "string"
+          },
+          "code_access": {
+            "$ref": "#/components/schemas/CodeAccess",
+            "description": "What the person can do with the repository's Git data. Present only on a repository whose source lives on another forge."
           },
           "directGrant": {
             "$ref": "#/components/schemas/ResourcePersonDirectGrant"
@@ -25336,7 +25568,7 @@
                 }
               }
             },
-            "description": "The cursor, per_page, or q is invalid, or the cursor was issued for another q (code bad_request)."
+            "description": "The cursor or per_page is invalid (code bad_request)."
           },
           "401": {
             "content": {
@@ -25366,17 +25598,7 @@
                 }
               }
             },
-            "description": "The plugin or installation is not served here (code not_found)."
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "The installation changed during the walk; restart from the first page (code conflict)."
+            "description": "The plugin is not served here (code not_found)."
           },
           "503": {
             "content": {
@@ -25409,7 +25631,7 @@
     },
     "/plugins/{plugin}/user/installations/{id}/repositories": {
       "get": {
-        "description": "**Accepted credentials:** Plugin OAuth user token.\n\nCalled by the plugin with a user's plugin access token.",
+        "description": "**Accepted credentials:** Plugin OAuth user token.\n\nCalled by the plugin with a user's plugin access token. Lists the repositories the installation covers that the user can pull. The installation must be active and in a project the user belongs to.",
         "operationId": "listPluginUserInstallationRepositories",
         "parameters": [
           {
@@ -25469,7 +25691,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PluginUserInstallationsOutputBody"
+                  "$ref": "#/components/schemas/PluginUserRepositoriesOutputBody"
                 }
               }
             },
@@ -28821,6 +29043,20 @@
             }
           },
           {
+            "description": "Optional: live (default) checks GitHub namespace authority now. display may answer from a roster up to 70 minutes old; never use a display capability to authorize a write.",
+            "explode": false,
+            "in": "query",
+            "name": "capabilities",
+            "schema": {
+              "description": "Optional: live (default) checks GitHub namespace authority now. display may answer from a roster up to 70 minutes old; never use a display capability to authorize a write.",
+              "enum": [
+                "live",
+                "display"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "Optional: opaque commit token from a create, to read a snapshot that contains that write.",
             "explode": false,
             "in": "query",
@@ -30759,6 +30995,20 @@
             "schema": {
               "description": "Require the repo's regional lifecycle state. A local repo is unaffected. A repo homed in another jurisdiction redirects with 421. This core reports 503 when it cannot route the read. Provisioning and failed states still return 200.",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Optional: live (default) checks GitHub namespace authority now. display may answer from a roster up to 70 minutes old; never use a display capability to authorize a write.",
+            "explode": false,
+            "in": "query",
+            "name": "capabilities",
+            "schema": {
+              "description": "Optional: live (default) checks GitHub namespace authority now. display may answer from a roster up to 70 minutes old; never use a display capability to authorize a write.",
+              "enum": [
+                "live",
+                "display"
+              ],
+              "type": "string"
             }
           },
           {

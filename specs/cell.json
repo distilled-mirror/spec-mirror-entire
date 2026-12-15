@@ -1067,7 +1067,7 @@
     },
     "/git/repos/{repoId}/branches/{branch...}": {
       "delete": {
-        "description": "The delete succeeds only while the branch still points at expectedSHA. Read the problem type, not only the status.\n\n- 404 `https://entire.com/errors/git-write/branch-not-found`: the branch is absent on this placement.\n- 412 `https://entire.com/errors/merge-preview/expected-sha-mismatch`: the branch is not at expectedSHA.\n- 403 `https://entire.com/errors/git-write/branch-protected`: branch protection refuses the delete. Protection is checked before the default-branch rule, so a protected default branch also answers this.\n- 409 `https://entire.com/errors/git-write/default-branch`: HEAD points at the branch.\n- 403 with no type: the token does not permit the delete, or the name is in a reserved namespace.\n- 404 with no type: the token cannot read the repository, or this node does not serve the route. It never means that the branch is gone.\n- 400: the branch name is not a valid branch, the ref is symbolic, or expectedSHA is the zero hash or does not match the repository's hash format.\n- 422: a parameter fails validation, such as a missing or malformed expectedSHA.\n- 503: a dependency could not answer, such as the protection check, authorization, or a re-read after a lost race. Retry.\n- Types under `https://entire.com/errors/mirror/` are the mirror problems that every write shares. A read-only placement answers 403 `https://entire.com/errors/mirror/read-only-placement`.\n\nOn a GitHub mirror, GitHub owns the ordinary branches. A ref in the Entire-owned namespace (refs/heads/entire/native/*) belongs to its owning placement. When this placement does not own the ref, the delete goes to the owner. The 404 and 412 answers then reflect this placement's view, which can lag the owner. A caller that acts on a mirror must not treat that 404 as final. Every refusal at the owner answers 409 `https://entire.com/errors/mirror/upstream-refused`. That includes a branch that is already deleted, that moved, or that is protected at the owner. An unreachable owner answers 502.",
+        "description": "The delete succeeds only while the branch still points at expectedSHA. Read the problem type, not only the status.\n\n- 404 `https://entire.com/errors/git-write/branch-not-found`: the branch is absent on this placement.\n- 412 `https://entire.com/errors/merge-preview/expected-sha-mismatch`: the branch is not at expectedSHA.\n- 403 `https://entire.com/errors/git-write/branch-protected`: branch protection refuses the delete. Protection is checked before the default-branch rule, so a protected default branch also answers this.\n- 409 `https://entire.com/errors/git-write/default-branch`: HEAD points at the branch.\n- 403 with no type: the token does not permit the delete, or the name is in a reserved namespace.\n- 404 with no type: the token cannot read the repository, or this node does not serve the route. It never means that the branch is gone.\n- 400: the branch name is not a valid branch, the ref is symbolic, or expectedSHA is the zero hash or does not match the repository's hash format.\n- 422: a parameter fails validation, such as a missing or malformed expectedSHA.\n- 503: a dependency could not answer, such as the protection check, authorization, or a re-read after a lost race. Retry.\n- Types under `https://entire.com/errors/mirror/` are the mirror problems that every write shares. A read-only placement answers 403 `https://entire.com/errors/mirror/read-only-placement`.\n\nOn a GitHub mirror, GitHub owns the ordinary branches. A ref in the Entire-owned namespace (refs/heads/entire/native/*) belongs to its owning placement. When this placement does not own the ref, the delete goes to the owner. The 404 and 412 answers then reflect this placement's view, which can lag the owner. A caller that acts on a mirror must not treat that 404 as final. An owner that refuses the caller's write access answers 403 `https://entire.com/errors/mirror/upstream-permission-refused`. Every other refusal at the owner answers 409 `https://entire.com/errors/mirror/upstream-refused`. That includes a branch that is already deleted, that moved, or that is protected at the owner. An unreachable owner answers 502.",
         "operationId": "deleteBranch",
         "parameters": [
           {
@@ -5703,7 +5703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TrailMetrics"
+                  "$ref": "#/components/schemas/SingleTrailMetrics"
                 }
               }
             }
@@ -11111,7 +11111,7 @@
             "headers": {
               "Idempotency-Replayed": {
                 "schema": {
-                  "description": "true when an earlier create with the same Idempotency-Key created this session and nothing was created now; absent otherwise.",
+                  "description": "true when an earlier create or spawn with the same key created this session and nothing was created now; absent otherwise.",
                   "type": "string"
                 }
               },
@@ -11225,6 +11225,153 @@
           }
         ],
         "summary": "Create a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/spawn": {
+      "post": {
+        "description": "Create a session once per owner, product and key. The caller must be the personal owner or an organization admin. Retries with the original scope return the same session in its current state, including when stopped. Spawn never wakes a session.",
+        "operationId": "spawnDurableSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpawnSessionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier create or spawn with the same key created this session and nothing was created now; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Spawn a durable session for a product key",
         "tags": [
           "durable-sessions"
         ]
@@ -11351,6 +11498,163 @@
           }
         ],
         "summary": "One durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/notify": {
+      "post": {
+        "description": "The owner or an organization admin sends the next numbered event. Returns 202 and the turn location. Retry with the same event ID, sequence and payload after a lost response or busy session. An interrupted notification blocks later turns until the original author retries it, the workspace binding is invalidated or the session is stopped. A retry can replace an incomplete initial checkout, never one that was ready. Out-of-order or stopped sessions return 409. Notifications do not implicitly resume a stopped session.",
+        "operationId": "notifyDurableSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionNotifyInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "Accepted",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier send with the same Idempotency-Key started this turn, including when this send answers that turn again after it was interrupted; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deliver a product event as a turn",
         "tags": [
           "durable-sessions"
         ]
@@ -11639,9 +11943,866 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/resume": {
+      "post": {
+        "description": "The owner or an organization admin reactivates a spawned session at the next sequence after stop. Access and billing admission are checked again. The conversation remains intact and the next sandbox turn starts with a fresh workspace.",
+        "operationId": "resumeDurableSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionEventBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reactivate a stopped session without starting compute",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/sandbox": {
+      "delete": {
+        "description": "Discards the workspace without deleting the conversation. Only the personal session's owner or an administrator of the owning organization can dismiss it, even after losing access to its scoped projects or repos. Requires the workspace's ETag in If-Match so a stale retry cannot discard a replacement workspace.",
+        "operationId": "dismissDurableSessionSandbox",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Copy the workspace's JSON etag value verbatim, including quotes. Only that workspace can be dismissed. Weak or nonmatching values return 412 when a workspace is bound.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "description": "Copy the workspace's JSON etag value verbatim, including quotes. Only that workspace can be dismissed. Weak or nonmatching values return 412 when a workspace is bound.",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Dismiss a durable session's sandbox",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "get": {
+        "description": "Reads workspace state and any known expiry without starting or resuming compute. Requires access ok (403 durable_session_locked otherwise).",
+        "operationId": "getDurableSessionSandbox",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSandboxWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "description": "Opaque workspace validator, when a workspace is bound. Use the JSON etag for If-Match because intermediaries may weaken this header.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get a durable session's sandbox status",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/sandbox/pause": {
+      "post": {
+        "description": "Stops workspace compute while preserving the filesystem. Requires access ok (403 durable_session_locked otherwise).",
+        "operationId": "pauseDurableSessionSandbox",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSandboxWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "description": "Opaque workspace validator, when a workspace is bound. Use the JSON etag for If-Match because intermediaries may weaken this header.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Pause a durable session's sandbox",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/sandbox/resume": {
+      "post": {
+        "description": "Restarts compute from the saved workspace filesystem, not the previous processes. Requires access to previously checked-out repos (403 sandbox_access_denied). The caller must still have access to the whole scope even as personal owner or organization admin; the session's payer must be able to pay.",
+        "operationId": "resumeDurableSessionSandbox",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSandboxWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "description": "Opaque workspace validator, when a workspace is bound. Use the JSON etag for If-Match because intermediaries may weaken this header.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Resume a durable session's sandbox",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/sandbox/start": {
+      "post": {
+        "description": "Starts the session's workspace without provisioning a second workspace on retry. The caller must have access to the whole scope even as personal owner or organization admin; the session's payer must be able to pay.",
+        "operationId": "startDurableSessionSandbox",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSandboxWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "description": "Opaque workspace validator, when a workspace is bound. Use the JSON etag for If-Match because intermediaries may weaken this header.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a durable session's sandbox",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/scope": {
       "put": {
-        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer inside the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
+        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer inside the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary. Unchanged repos keep their edits. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
         "operationId": "replaceDurableSessionScope",
         "parameters": [
           {
@@ -11779,6 +12940,150 @@
           }
         ],
         "summary": "Replace a durable session's scope",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/stop": {
+      "post": {
+        "description": "The owner or an organization admin stops a spawned session, cancels pending work and discards its sandbox including uncommitted edits. A stop may skip undelivered sequence numbers. No new work is accepted until explicit resume. History is retained. If stop_pending is true the harness cancellation is retried in the background.",
+        "operationId": "stopDurableSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionEventBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop execution and discard the workspace without deleting history",
         "tags": [
           "durable-sessions"
         ]
@@ -12205,7 +13510,7 @@
         ]
       },
       "post": {
-        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the reply is generated from the session's earlier answered turns, by everyone, and stored even if the client disconnects. Behaves as sending to /me/chat/turns does: Idempotency-Key is required, one turn is pending per session at a time (409 chat_turn_pending), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked. Requires access ok (403 durable_session_locked).",
+        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Behaves as sending to /me/chat/turns does: Idempotency-Key is required, a retry answers an interrupted turn again, one turn is pending per session at a time (409 chat_turn_pending), a workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied).",
         "operationId": "sendDurableSessionTurn",
         "parameters": [
           {
@@ -12219,12 +13524,12 @@
             }
           },
           {
-            "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account and the session; it does not expire.",
+            "description": "Required. Reuse it with the same prompt and sandbox option to retry a send. A different prompt or sandbox option returns 409. Scoped to the account and the session; it does not expire.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
             "schema": {
-              "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account and the session; it does not expire.",
+              "description": "Required. Reuse it with the same prompt and sandbox option to retry a send. A different prompt or sandbox option returns 409. Scoped to the account and the session; it does not expire.",
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
@@ -12254,7 +13559,7 @@
             "headers": {
               "Idempotency-Replayed": {
                 "schema": {
-                  "description": "true when an earlier send with the same Idempotency-Key started this turn and nothing was started now; absent otherwise.",
+                  "description": "true when an earlier send with the same Idempotency-Key started this turn, including when this send answers that turn again after it was interrupted; absent otherwise.",
                   "type": "string"
                 }
               },
@@ -13845,7 +15150,7 @@
     },
     "/me/chat/turns": {
       "get": {
-        "description": "The signed-in account's private chat, newest turn first. Each turn is a prompt and, once generated, the model's reply. A turn still pending well past its generation timeout reads as failed with error_code interrupted. Only accounts the chat is enabled for can see these routes; for anyone else they are not found.",
+        "description": "The signed-in account's private chat, newest turn first. Each turn is a prompt and, once answered, the agent's reply. A turn still pending well past the time an answer can take reads as failed with error_code interrupted; retrying its send with the same Idempotency-Key answers it again. Only accounts the chat is enabled for can see these routes; for anyone else they are not found.",
         "operationId": "listUserChatTurns",
         "parameters": [
           {
@@ -13981,16 +15286,16 @@
         ]
       },
       "post": {
-        "description": "Sends a message to the signed-in account's private chat and returns 202 with the pending turn; the reply is generated and stored even if the client disconnects. Idempotency-Key is required: a retry with the same key and prompt returns the turn the first send started, with Idempotency-Replayed: true. One turn is pending at a time (409 while a reply is generated). The account pays for each reply: when billing says it cannot pay, a new message is refused with 403 and a billing_ code naming the reason (a retry of an earlier send still returns its turn), and when that cannot be checked, with 503. The reply comes from one model with no tools: no repository, file, network or account access.",
+        "description": "Sends a message to the signed-in account's private chat and returns 202 with the pending turn; the reply is stored even if the client disconnects. The chat is a durable session like any other: an agent answers each message in one conversation it keeps, so it remembers the earlier ones. Idempotency-Key is required: a retry with the same key and prompt returns the turn the first send started, with Idempotency-Replayed: true; if that turn was interrupted and is still the newest, the retry also answers it again. One turn is pending at a time (409 while a reply is pending). The account pays for each reply: when billing says it cannot pay, a new message is refused with 403 and a billing_ code naming the reason (a retry of an earlier send still returns its turn), and when that cannot be checked, or the agent cannot answer now, with 503. The agent has no tools: no repository, file, network or account access.",
         "operationId": "sendUserChatTurn",
         "parameters": [
           {
-            "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
+            "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. If that turn was interrupted and is still the session's newest, the retry answers it again. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
             "schema": {
-              "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
+              "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. If that turn was interrupted and is still the session's newest, the retry answers it again. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
@@ -14020,7 +15325,7 @@
             "headers": {
               "Idempotency-Replayed": {
                 "schema": {
-                  "description": "true when an earlier send with the same Idempotency-Key started this turn and nothing was started now; absent otherwise.",
+                  "description": "true when an earlier send with the same Idempotency-Key started this turn, including when this send answers that turn again after it was interrupted; absent otherwise.",
                   "type": "string"
                 }
               },
@@ -34582,7 +35887,7 @@
         ]
       },
       "post": {
-        "description": "Starts one run of the agent on a Change in this repository, as POST /{host}/{project}/agents/{id}/runs does. A Change in another repository reads as none (422). Requires pull on the repository, and push to start, retry or cancel; nothing of the project that owns it. billing_subject is returned only to the project's readers, events and diagnostic only with push or canManageAgents, and the agent's configuration only with canManageAgents. A plugin installation token with agents:run and pull, without project write or manage, starts runs of the project's enabled agents in place of push (a write run still needs push), and reads, retries and cancels only the runs its installation started; any other run is 404, and events and diagnostic are always empty and null for it.",
+        "description": "Starts one run of the agent on a Change in this repository, a workflow's agent included, which starts only here; a project's agent starts as POST /{host}/{project}/agents/{id}/runs does. A Change in another repository reads as none (422). A workflow agent's refusal carries its code: workflow_disabled, agent_removed, workflow_invalid (its file has errors) and added_after_push (the Change's head predates it: push or re-run the review) are 409; workflows_updating is 503, retry in a few seconds. Requires pull on the repository, and push to start, retry or cancel; nothing of the project that owns it. billing_subject is returned only to the project's readers, events and diagnostic only with push or canManageAgents, and the agent's configuration only with canManageAgents. A plugin installation token with agents:run and pull, without project write or manage, starts runs of the project's enabled agents in place of push (a write run still needs push), and reads, retries and cancels only the runs its installation started; any other run is 404, and events and diagnostic are always empty and null for it.",
         "operationId": "repoRunsCreate",
         "parameters": [
           {
@@ -55666,7 +56971,7 @@
     },
     "/{host}/{project}/agents/{id}/runs": {
       "post": {
-        "description": "Starts one run of the agent on one of a Trail's Changes, in the Change's repository, which the agent must select: it pins the agent's current version (for a preset agent, the preset as it is now), its Environment and the Change's commits into an immutable snapshot, and queues it for the worker. A paused agent still runs when asked to by a caller with canManageAgents. Idempotency-Key is required: an identical repeat returns the first run even after the agent was edited or archived. Project read access admits the caller; anyone else reads the project as not found. A repository's readers act through its own run routes (/repos/{repo_id}/runs). Requires push on the repository (automation principals also project write or manage); without canManageAgents only an enabled agent runs. Served only by the project's primary processing cell.",
+        "description": "Starts one run of the agent on one of a Trail's Changes, in the Change's repository, which the agent must select: it pins the agent's current version (for a preset agent, the preset as it is now), its Environment and the Change's commits into an immutable snapshot, and queues it for the worker. A paused agent still runs when asked to by a caller with canManageAgents. A workflow's agent is not found here (404): it starts at POST /repos/{repo_id}/runs. Idempotency-Key is required: an identical repeat returns the first run even after the agent was edited or archived. Project read access admits the caller; anyone else reads the project as not found. A repository's readers act through its own run routes (/repos/{repo_id}/runs). Requires push on the repository (automation principals also project write or manage); without canManageAgents only an enabled agent runs. Served only by the project's primary processing cell.",
         "operationId": "projectAgentRunsCreate",
         "parameters": [
           {
@@ -66650,6 +67955,10 @@
             "pattern": "^[0-9a-f]{40}$|^[0-9a-f]{64}$",
             "type": "string"
           },
+          "refWriteId": {
+            "description": "Opaque ID of the committed write that set this oid, read with it from one row. The ref event for that write carries the same value when one was emitted. Compare for equality within one repo and ref only. Absent when unknown, which says nothing about any other observation.",
+            "type": "string"
+          },
           "symrefTarget": {
             "description": "Fully-qualified target of a symbolic ref (e.g. HEAD -> refs/heads/main). Present only when symrefs=true.",
             "type": "string"
@@ -67463,12 +68772,41 @@
           }
         }
       },
+      "InsightsVersion": {
+        "type": "string",
+        "description": "Served Insights contract version (semver), separate from build identity and stored-row provenance.",
+        "examples": [
+          "1.0.0"
+        ]
+      },
+      "SingleTrailMetrics": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TrailMetrics"
+          },
+          {
+            "type": "object",
+            "required": [
+              "insights_version"
+            ],
+            "properties": {
+              "insights_version": {
+                "$ref": "#/components/schemas/InsightsVersion"
+              }
+            }
+          }
+        ]
+      },
       "TrailMetricsPage": {
         "type": "object",
         "required": [
+          "insights_version",
           "trail_metrics"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "trail_metrics": {
             "type": "array",
             "items": {
@@ -67558,6 +68896,7 @@
       "ChangeTotals": {
         "type": "object",
         "required": [
+          "insights_version",
           "provisional",
           "sessions",
           "tokens",
@@ -67567,6 +68906,9 @@
           "notes"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "provisional": {
             "type": "boolean",
             "description": "True when any covered Change is provisional."
@@ -67810,10 +69152,14 @@
       "TrailActivitySummary": {
         "type": "object",
         "required": [
+          "insights_version",
           "trails_with_phases",
           "phases"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "trails_with_phases": {
             "type": "integer",
             "format": "int64",
@@ -67940,6 +69286,7 @@
       "RepoStatus": {
         "type": "object",
         "required": [
+          "insights_version",
           "repo_id",
           "installed",
           "state",
@@ -67948,6 +69295,9 @@
           "has_merged_trails"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "repo_id": {
             "type": "string"
           },
@@ -67987,11 +69337,15 @@
       "TrailStats": {
         "type": "object",
         "required": [
+          "insights_version",
           "trails",
           "with_cache_reads",
           "without_cache_reads"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "trails": {
             "type": "integer",
             "format": "int64",
@@ -68084,6 +69438,7 @@
       "TrailBreakdown": {
         "type": "object",
         "required": [
+          "insights_version",
           "repo_id",
           "number",
           "provisional",
@@ -68092,6 +69447,9 @@
           "nodes"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "repo_id": {
             "type": "string"
           },
@@ -68210,6 +69568,7 @@
       "TrailTurns": {
         "type": "object",
         "required": [
+          "insights_version",
           "repo_id",
           "number",
           "provisional",
@@ -68219,6 +69578,9 @@
           "totals"
         ],
         "properties": {
+          "insights_version": {
+            "$ref": "#/components/schemas/InsightsVersion"
+          },
           "repo_id": {
             "type": "string"
           },
@@ -73279,14 +74641,17 @@
         "additionalProperties": false,
         "properties": {
           "message": {
-            "description": "One sentence naming what did not hold, as in: risky was no.",
+            "description": "One sentence for a person naming what did not hold, as in: risky was no.",
             "type": "string"
           },
           "reason": {
+            "description": "What did not hold: if, an entry of its if (a classifier's answer); after, an entry of its after (how an agent it names ended, or what it reported); paths, none of its own paths changed; author_unknown, the Change's author has no Entire account to run it as; change_closed, the Change is merged or closed.",
             "enum": [
-              "condition",
+              "if",
+              "after",
               "paths",
-              "author_unknown"
+              "author_unknown",
+              "change_closed"
             ],
             "type": "string"
           }
@@ -74868,14 +76233,15 @@
             "type": "string"
           },
           "latest_run": {
-            "allOf": [
-              {
-                "description": "The agent's latest run on the Change, finished or not; null while it waits for its first."
-              },
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TrailAgentRunJSON"
+              },
+              {
+                "type": "null"
               }
-            ]
+            ],
+            "description": "The agent's latest run on the Change, finished or not; null while it waits for its first."
           },
           "name": {
             "type": "string"
@@ -74891,24 +76257,37 @@
             ]
           },
           "reading": {
-            "allOf": [
-              {
-                "description": "The latest finished reading of the signal's current value type; null until one exists."
-              },
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TrailAgentReadingJSON"
-              }
-            ]
-          },
-          "skipped": {
-            "allOf": [
-              {
-                "description": "Why it did not run at the Change's head; null when it ran, waits, or its workflow was not considered."
               },
               {
-                "$ref": "#/components/schemas/AgentSkippedJSON"
+                "type": "null"
               }
-            ]
+            ],
+            "description": "The latest finished reading of the signal's current value type; null until one exists."
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentSkippedJSON"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it will not run at the Change's head, with state skipped; null otherwise, and when its workflow was skipped, whose skipped says why."
+          },
+          "state": {
+            "description": "Where it stands at the Change's head: pending, the head is not processed yet and nothing is decided; starting, it will run and has no run yet; ran, it has a run at this head, and latest_run.status says how it is going or how it ended; skipped, it will not run at this head; waiting, it waits for what waiting_for names.",
+            "enum": [
+              "pending",
+              "starting",
+              "ran",
+              "skipped",
+              "waiting"
+            ],
+            "type": "string"
           },
           "trend_delta": {
             "description": "The reading minus the one before it (percent points, or steps of small/medium/large, false/true); null without two. Canceled entries do not contribute.",
@@ -74919,11 +76298,10 @@
             ]
           },
           "waiting_for": {
-            "description": "Set while it waits: ready, it runs once the Change is ready for review; not_ready, it runs only before; push, it runs on the next push (or run it now); agents, its after names agents that have not finished at the Change's head.",
+            "description": "What it waits for, with state waiting: ready, it runs once the Change is ready for review; not_ready, it runs only before; agents, its after names agents that have not finished at the Change's head. Null otherwise.",
             "enum": [
               "ready",
               "not_ready",
-              "push",
               "agents"
             ],
             "type": [
@@ -74935,6 +76313,7 @@
         "required": [
           "id",
           "name",
+          "state",
           "after",
           "skipped",
           "output",
@@ -74950,6 +76329,21 @@
         "additionalProperties": false,
         "properties": {
           "answer": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "As an if writes it: true or false for yes_no, the option for one_of, the level's name for level. Null until asked, or when unanswered."
           },
           "kind": {
@@ -75032,14 +76426,15 @@
             "type": "string"
           },
           "skipped": {
-            "allOf": [
-              {
-                "description": "Why the workflow was not considered for this Change; null when it was. A skipped workflow asks no classifiers, has no agent skips and blocks nothing."
-              },
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/WorkflowSkippedJSON"
+              },
+              {
+                "type": "null"
               }
-            ]
+            ],
+            "description": "Why the workflow was not considered for this Change; null when it was. A skipped workflow asks no classifiers, has no agent skips and blocks nothing."
           }
         },
         "required": [
@@ -79327,6 +80722,44 @@
         ],
         "type": "object"
       },
+      "DurableSandboxWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSandboxWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "etag": {
+            "description": "Opaque strong workspace validator, when a workspace is bound. Copy this JSON value verbatim, including quotes, to If-Match to dismiss that workspace.",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "When the workspace expires, if known.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "Workspace state: none (not provisioned), running, paused (compute stopped), expired (workspace no longer available), or busy (an operation is in progress).",
+            "enum": [
+              "none",
+              "running",
+              "paused",
+              "expired",
+              "busy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "DurableSessionCreateInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -79345,7 +80778,7 @@
                 "description": "Who will own the session."
               },
               {
-                "$ref": "#/components/schemas/OwnerStruct"
+                "$ref": "#/components/schemas/DurableSessionCreateOwner"
               }
             ]
           },
@@ -79363,6 +80796,60 @@
         },
         "required": [
           "owner"
+        ],
+        "type": "object"
+      },
+      "DurableSessionCreateOwner": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The organization's ULID, for type org. Omitted for type user.",
+            "type": "string"
+          },
+          "type": {
+            "description": "user for a personal session owned by the caller; org for an organization's session.",
+            "enum": [
+              "user",
+              "org"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "DurableSessionEventBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionEventBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "event_id": {
+            "description": "Stable ID unique within this session. Keep it and sequence unchanged on retry.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[!-~]+$",
+            "type": "string"
+          },
+          "sequence": {
+            "description": "Next position in the product event stream, starting at 1. Only stop may skip positions.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "sequence"
         ],
         "type": "object"
       },
@@ -79526,6 +81013,40 @@
         ],
         "type": "object"
       },
+      "DurableSessionTriggerWire": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "Stable resource key within the product.",
+            "type": "string"
+          },
+          "product": {
+            "description": "Product namespace within this owner.",
+            "type": "string"
+          },
+          "sequence": {
+            "description": "Last accepted event sequence, initially zero.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "stop_pending": {
+            "description": "Waiting for the harness to acknowledge cancellation. Resume is blocked until this clears.",
+            "type": "boolean"
+          },
+          "stopped": {
+            "description": "No new execution until explicitly resumed. History is still available.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product",
+          "key",
+          "sequence",
+          "stopped",
+          "stop_pending"
+        ],
+        "type": "object"
+      },
       "DurableSessionTurnSendInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -79541,6 +81062,10 @@
           "prompt": {
             "description": "The message, at most 8000 characters.",
             "type": "string"
+          },
+          "sandbox": {
+            "description": "Use a workspace for this turn, creating one if none is attached. If omitted or false, this turn does not use a workspace.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -79619,6 +81144,16 @@
             "type": [
               "array",
               "null"
+            ]
+          },
+          "trigger": {
+            "allOf": [
+              {
+                "description": "Product binding and event cursor, only for sessions created by spawn."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTriggerWire"
+              }
             ]
           }
         },
@@ -82230,7 +83765,7 @@
             "$ref": "#/components/schemas/MeProjectTrailCapabilities"
           },
           "changes": {
-            "description": "Readable, enabled, processing-local Changes: readiness for building Trails; stored merged or closed summaries for complete Trails. Empty otherwise or if meta.partial includes change_readiness_unavailable.",
+            "description": "Readable, enabled, processing-local Changes: readiness for building Trails; stored summaries for complete and closed Trails. Empty otherwise or if meta.partial includes change_readiness_unavailable.",
             "items": {
               "$ref": "#/components/schemas/MeProjectTrailChange"
             },
@@ -82285,6 +83820,7 @@
             "type": "integer"
           },
           "phase": {
+            "description": "Derived lifecycle, as on project Trail responses: from visible Changes, otherwise closed for a dismissed plan and planning for an open one.",
             "enum": [
               "planning",
               "building",
@@ -82316,6 +83852,7 @@
             ]
           },
           "status": {
+            "description": "Stored plan status; only decides phase while the Trail has no Changes, where closed means the plan was dismissed.",
             "type": "string"
           },
           "title": {
@@ -82365,6 +83902,10 @@
       "MeProjectTrailCapabilities": {
         "additionalProperties": false,
         "properties": {
+          "can_change_status": {
+            "description": "Whether the caller may open or close this Trail by setting status: can_edit and no linked Changes, including Changes the caller cannot see.",
+            "type": "boolean"
+          },
           "can_edit": {
             "type": "boolean"
           },
@@ -82374,7 +83915,8 @@
         },
         "required": [
           "can_edit",
-          "can_manage_scope"
+          "can_manage_scope",
+          "can_change_status"
         ],
         "type": "object"
       },
@@ -83660,27 +85202,6 @@
         ],
         "type": "object"
       },
-      "OwnerStruct": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "description": "The organization's ULID, for type org. Omitted for type user.",
-            "type": "string"
-          },
-          "type": {
-            "description": "user for a personal session owned by the caller; org for an organization's session.",
-            "enum": [
-              "user",
-              "org"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "type"
-        ],
-        "type": "object"
-      },
       "PRListItem": {
         "additionalProperties": false,
         "properties": {
@@ -84201,6 +85722,10 @@
       "ProjectTrailCapabilitiesResponse": {
         "additionalProperties": false,
         "properties": {
+          "canChangeStatus": {
+            "description": "Whether the caller may open or close this Trail by setting status. True only when canEdit is true and the Trail has no linked Changes, including Changes the caller cannot see. Once a Trail has Changes its phase follows them.",
+            "type": "boolean"
+          },
           "canEdit": {
             "type": "boolean"
           },
@@ -84210,7 +85735,8 @@
         },
         "required": [
           "canEdit",
-          "canManageScope"
+          "canManageScope",
+          "canChangeStatus"
         ],
         "type": "object"
       },
@@ -84400,6 +85926,7 @@
           },
           "status": {
             "default": "open",
+            "description": "Use closed only to create a dismissed plan without Changes.",
             "enum": [
               "open",
               "closed"
@@ -84554,7 +86081,7 @@
             "type": "integer"
           },
           "phase": {
-            "description": "Derived project lifecycle phase; closed follows the project Trail status, while other phases inherit repository Change progress",
+            "description": "Derived lifecycle. Building while any visible Change is active. When all are terminal, complete if any merged, otherwise closed. Without visible Changes: closed if status is closed (a dismissed plan), otherwise planning. A Trail whose Changes are all hidden from the caller can therefore read as planning even though its status cannot be changed; see capabilities.canChangeStatus.",
             "enum": [
               "planning",
               "building",
@@ -84599,6 +86126,7 @@
             ]
           },
           "status": {
+            "description": "Stored plan status. Only decides phase while the Trail has no Changes, where closed means the plan was dismissed. Use phase for lifecycle display.",
             "enum": [
               "open",
               "closed"
@@ -84815,6 +86343,7 @@
             "type": "array"
           },
           "status": {
+            "description": "Only when capabilities.canChangeStatus is true: closed dismisses a plan and open restores it. Restore a dismissed plan before adding Changes. Changing status on a linked Trail returns 409 trail_has_changes.",
             "enum": [
               "open",
               "closed"
@@ -85154,12 +86683,28 @@
       "RepoCapabilities": {
         "additionalProperties": false,
         "properties": {
+          "can_invite_members": {
+            "description": "Whether the caller can invite people to the repository. Present only on the single-repository read.",
+            "type": "boolean"
+          },
           "can_manage_access": {
-            "description": "Whether the caller can manage who has access to the repository. Always false for a repository mirrored from GitHub, whose access GitHub controls.",
+            "description": "Whether the caller can manage who has access to the repository: true when any of can_manage_members, can_invite_members, can_manage_teams, or can_manage_service_accounts is. Core decides it, for mirrored repositories too. Present only on the single-repository read, where it is false for a caller who cannot manage settings.",
+            "type": "boolean"
+          },
+          "can_manage_members": {
+            "description": "Whether the caller can add, change, and remove the repository's members. Present only on the single-repository read.",
+            "type": "boolean"
+          },
+          "can_manage_service_accounts": {
+            "description": "Whether the caller can manage the service accounts that have access to the repository. Present only on the single-repository read.",
             "type": "boolean"
           },
           "can_manage_settings": {
             "description": "Whether the caller can change the repository's settings.",
+            "type": "boolean"
+          },
+          "can_manage_teams": {
+            "description": "Whether the caller can manage the teams that have access to the repository. Present only on the single-repository read.",
             "type": "boolean"
           },
           "data_role": {
@@ -85169,8 +86714,7 @@
         },
         "required": [
           "data_role",
-          "can_manage_settings",
-          "can_manage_access"
+          "can_manage_settings"
         ],
         "type": "object"
       },
@@ -88768,7 +90312,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "description": "Set when the run was refused for billing (billing_trial_ended, billing_credit_exhausted, billing_over_limit, billing_blocked, billing_not_enrolled or billing_no_paid_balance) or failed on the repository's own model key (llm_key_quota_exhausted or llm_key_rejected); null otherwise.",
+            "description": "Set when the run was refused for billing (billing_trial_ended, billing_credit_exhausted, billing_over_limit, billing_blocked, billing_not_enrolled or billing_no_paid_balance), failed on the repository's own model key (llm_key_quota_exhausted or llm_key_rejected), hit the free plan's per-run cost cap (free_run_cap), or never started because Core's runner admission stayed unavailable (admission_unavailable); null otherwise.",
             "type": [
               "string",
               "null"
@@ -88937,7 +90481,7 @@
             "type": "string"
           },
           "errorCode": {
-            "description": "Set when the run was refused for billing (billing_trial_ended, billing_credit_exhausted, billing_over_limit, billing_blocked, billing_not_enrolled or billing_no_paid_balance) or failed on the repository's own model key (llm_key_quota_exhausted or llm_key_rejected).",
+            "description": "Set when the run was refused for billing (billing_trial_ended, billing_credit_exhausted, billing_over_limit, billing_blocked, billing_not_enrolled or billing_no_paid_balance), failed on the repository's own model key (llm_key_quota_exhausted or llm_key_rejected), hit the free plan's per-run cost cap (free_run_cap), or never started because Core's runner admission stayed unavailable (admission_unavailable).",
             "type": [
               "string",
               "null"
@@ -91178,6 +92722,48 @@
         ],
         "type": "object"
       },
+      "SessionNotifyInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/SessionNotifyInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "event_id": {
+            "description": "Stable ID unique within this session. Keep it and sequence unchanged on retry.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[!-~]+$",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Message from the product, at most 8000 characters.",
+            "type": "string"
+          },
+          "sandbox": {
+            "description": "Use workspace tools for this turn.",
+            "type": "boolean"
+          },
+          "sequence": {
+            "description": "Next position in the product event stream, starting at 1. Only stop may skip positions.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "event_id",
+          "sequence"
+        ],
+        "type": "object"
+      },
       "SessionPatternDepthItem": {
         "additionalProperties": false,
         "properties": {
@@ -91738,6 +93324,61 @@
         "required": [
           "suggested_changes",
           "outgoing_links"
+        ],
+        "type": "object"
+      },
+      "SpawnSessionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/SpawnSessionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "key": {
+            "description": "Stable resource key within the product. Visible to session participants.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[!-~]+$",
+            "type": "string"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "description": "The personal or organization owner of the session."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionCreateOwner"
+              }
+            ]
+          },
+          "product": {
+            "description": "Product namespace within this owner.",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Projects and repositories the caller can grant the session access to.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "owner",
+          "product",
+          "key"
         ],
         "type": "object"
       },
@@ -95331,7 +96972,7 @@
             "type": "integer"
           },
           "phase": {
-            "description": "Derived project lifecycle phase; closed follows the project Trail status, while other phases inherit repository Change progress",
+            "description": "Derived lifecycle. Building while any visible Change is active. When all are terminal, complete if any merged, otherwise closed. Without visible Changes: closed if status is closed (a dismissed plan), otherwise planning. A Trail whose Changes are all hidden from the caller can therefore read as planning even though its status cannot be changed; see capabilities.canChangeStatus.",
             "enum": [
               "planning",
               "building",
@@ -95366,6 +97007,7 @@
             ]
           },
           "status": {
+            "description": "Stored plan status. Only decides phase while the Trail has no Changes, where closed means the plan was dismissed. Use phase for lifecycle display.",
             "enum": [
               "open",
               "closed"
@@ -96595,7 +98237,7 @@
             "type": "string"
           },
           "error_code": {
-            "description": "Why no reply was produced: model_error, usage_cap, empty_reply or interrupted. Present when status is failed.",
+            "description": "Why no reply was produced: model_error, empty_reply, sandbox_expired, sandbox_start_failed, session_stopped or interrupted. Only interrupted turns may resume with the same Idempotency-Key. Dismiss an expired workspace before requesting a fresh one.",
             "type": "string"
           },
           "id": {
@@ -96607,11 +98249,11 @@
             "type": "string"
           },
           "reply": {
-            "description": "The model's reply as plain text. Present when status is succeeded.",
+            "description": "The agent's reply as plain text. Present when status is succeeded.",
             "type": "string"
           },
           "status": {
-            "description": "pending while the reply is generated; succeeded with a reply; failed with an error_code.",
+            "description": "pending while the reply is awaited; succeeded with a reply; failed with an error_code.",
             "enum": [
               "pending",
               "succeeded",
@@ -96918,7 +98560,7 @@
             ]
           },
           "reasoning_effort": {
-            "description": "Null for the model's default.",
+            "description": "Null for a model that takes no reasoning effort.",
             "enum": [
               "low",
               "medium",
@@ -97244,7 +98886,7 @@
             "type": "string"
           },
           "polarity": {
-            "description": "eval only, and always on it: which readings are good, as a run's signal says it; neutral when the file sets none.",
+            "description": "eval only, and always on it: which readings are good, as a run's signal says it.",
             "enum": [
               "higher_is_better",
               "lower_is_better",
@@ -97253,7 +98895,7 @@
             "type": "string"
           },
           "type": {
-            "description": "level: one of levels. text_list: a list of texts, written [text] in the file.",
+            "description": "level: one of levels. text_list: a list of texts.",
             "enum": [
               "boolean",
               "percent",
