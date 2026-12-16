@@ -5259,6 +5259,10 @@
             "description": "The account-level Display Name: provider-asserted, not user-editable. Null until seeded. Distinct from regional.displayName, the free-editable provider-login mirror.",
             "type": "string"
           },
+          "email": {
+            "description": "The account's contact email: a verified provider email, else the public email of a handle that signs in. Absent when it has none.",
+            "type": "string"
+          },
           "handle": {
             "type": "string"
           },
@@ -5291,6 +5295,13 @@
           "managing_org": {
             "$ref": "#/components/schemas/MeManagingOrg",
             "description": "The organization that manages the account. Absent when the account has no recorded managing organization."
+          },
+          "provider_emails": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The primary verified email of each linked sign-in provider other than GitHub, keyed by provider. Absent when none has one.",
+            "type": "object"
           },
           "service_account": {
             "$ref": "#/components/schemas/MeServiceAccount",
@@ -5452,6 +5463,8 @@
             "type": "string"
           },
           "email": {
+            "deprecated": true,
+            "description": "Deprecated: use global.email. Sunset 30 June 2027. Same value.",
             "type": "string"
           },
           "location": {
@@ -5461,6 +5474,8 @@
             "additionalProperties": {
               "type": "string"
             },
+            "deprecated": true,
+            "description": "Deprecated: use global.provider_emails. Sunset 30 June 2027. Same value.",
             "type": "object"
           }
         },

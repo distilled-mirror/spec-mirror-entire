@@ -68650,7 +68650,7 @@
           },
           "sha": {
             "type": "string",
-            "description": "40-character hex commit SHA"
+            "description": "Full hex commit id. 40 characters in a SHA-1 repository, 64 in a SHA-256 one."
           },
           "author": {
             "type": "string"
