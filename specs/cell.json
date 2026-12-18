@@ -11129,11 +11129,166 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/models": {
+      "get": {
+        "description": "The models a durable session turn can run in this region, in the order a picker shows them, with default true on the one a send without a model runs. It is not paginated: the catalogue is small and fixed, at most a few dozen entries, so the list is returned whole, as on /agents/models. It is always in catalogue order; no sort order or filter is supported.",
+        "operationId": "listDurableSessionModels",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionModelsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Models a durable session turn can run",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions": {
       "get": {
-        "description": "The durable sessions in this region the caller is on: personal sessions they own or were added to, and sessions of organizations they administer, or that they were added to, or are in a team on, while they are inside the organization (a member, or granted on one of its projects or repos). A session the caller is on only through a team is listed only when they are a member of the organization, not when a project or repo is their only connection to it; it can still be fetched by id. The caller's /me/chat/turns is not one of them. Ordered by creation time, newest first; no other sort order and no filter is supported. A session the caller has lost access to part of the scope of is listed with access locked, unless they own it or administer its organization. A page can hold fewer sessions than per_page, or none, and still be followed by more: follow next_cursor until it is absent.",
+        "description": "The durable sessions in this region the caller is on: personal sessions they own or were added to, and sessions of organizations they administer, or that they were added to, or are in a team on, while they are a current member of the organization (owner, admin or member). Access to one of the organization's projects or repos alone never puts anyone on its sessions. Ordered by creation time, newest first; no other sort order is supported. pinned and archived filter by your own pin and archive state: pinned=false&archived=false lists your recent sessions, archived=true your archived ones and pinned=true your pinned ones, which you order by viewer.pin_position. Each session carries viewer, your own pin and archive state. With include=summary, sessions with access ok also show their title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position; locked sessions never do. This does not change the order. A session the caller has lost access to part of the scope of is listed with access locked, unless they own it or administer its organization. Follow next_cursor for older sessions. It is absent on the last page. Locked sessions count toward the page size.",
         "operationId": "listDurableSessions",
         "parameters": [
+          {
+            "description": "Set to summary for titles and turn activity on sessions you can read. Repeat on each page.",
+            "explode": false,
+            "in": "query",
+            "name": "include",
+            "schema": {
+              "description": "Set to summary for titles and turn activity on sessions you can read. Repeat on each page.",
+              "enum": [
+                "summary"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "true for only the sessions you pinned, false for only the others. Repeat on each page.",
+            "explode": false,
+            "in": "query",
+            "name": "pinned",
+            "schema": {
+              "description": "true for only the sessions you pinned, false for only the others. Repeat on each page.",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "true for only the sessions you archived, false for only the others. Repeat on each page.",
+            "explode": false,
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "description": "true for only the sessions you archived, false for only the others. Repeat on each page.",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
           {
             "description": "next_cursor from the previous page; omitted for the newest sessions.",
             "explode": false,
@@ -11145,12 +11300,12 @@
             }
           },
           {
-            "description": "Sessions per page (default 30, max 100). A page can hold fewer sessions than this, or none, and still be followed by more.",
+            "description": "Sessions per page (default 30, max 100).",
             "explode": false,
             "in": "query",
             "name": "per_page",
             "schema": {
-              "description": "Sessions per page (default 30, max 100). A page can hold fewer sessions than this, or none, and still be followed by more.",
+              "description": "Sessions per page (default 30, max 100).",
               "format": "int64",
               "maximum": 100,
               "minimum": 1,
@@ -11267,7 +11422,7 @@
         ]
       },
       "post": {
-        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location.",
+        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location. The session's ID is issued by Core, which also grants its owner access; when Core refuses the caller's sign-in the answer is 403 durable_session_grant_refused, and when it cannot be reached 503, with nothing created and the same Idempotency-Key still usable.",
         "operationId": "createDurableSession",
         "parameters": [
           {
@@ -11575,7 +11730,7 @@
     },
     "/durable/sessions/{session_id}": {
       "get": {
-        "description": "One durable session: its owner, scope and people, and the caller's access. A session the caller is not on is not found, and so is the caller's own session behind /me/chat/turns, which is reached only there. On an organization's session, someone who is not an organization admin is on it only while they are inside the organization (a member, or granted on one of its projects or repos) and were added to it or are in a team on its list. A personal session's owner and the organization's admins always have access; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns.",
+        "description": "One durable session: its owner, scope and people, and the caller's access. A session without a live grant for the caller is not found, even for its owner. On an organization's session, everyone, its admins included, is on it only while they are a current member of the organization (owner, admin or member); access to one of its projects or repos alone is not enough. Anyone who is not an admin must also have been added to it or be in a team on its list. Every session requires a live grant. The personal owner and organization admins are exempt from scope checks; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns. It carries viewer, your own pin and archive state. With include=summary and access ok, the response also includes the title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position.",
         "operationId": "getDurableSession",
         "parameters": [
           {
@@ -11585,6 +11740,19 @@
             "required": true,
             "schema": {
               "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to summary for the title and turn activity if you can read the session.",
+            "explode": false,
+            "in": "query",
+            "name": "include",
+            "schema": {
+              "description": "Set to summary for the title and turn activity if you can read the session.",
+              "enum": [
+                "summary"
+              ],
               "type": "string"
             }
           }
@@ -11693,6 +11861,370 @@
           }
         ],
         "summary": "One durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/archive": {
+      "delete": {
+        "description": "Unarchives the session for you alone and answers 204, also when it was not archived.",
+        "operationId": "unarchiveDurableSession",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Unarchive a durable session for yourself",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "put": {
+        "description": "Archives the session for you alone and unpins it: it then appears only with archived=true. Archiving changes nothing for anyone else and does not stop or block work in the session; new activity does not unarchive it. Works on a locked session too. Answers 204.",
+        "operationId": "archiveDurableSession",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Archive a durable session for yourself",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/mark-read": {
+      "post": {
+        "description": "Records that you have seen the session up to turn_id, one of its turns (404 otherwise), and answers 204. Send completed_at, the turn's completed_at as you displayed it, unless you saw the turn unfinished. Your read position moves to the earlier of completed_at and when the turn finished, or to when the turn was sent if completed_at is omitted or the turn has not finished, and never moves back. summary.unread is true while a turn finished after it. Requires access ok (403 durable_session_locked).",
+        "operationId": "markDurableSessionRead",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionMarkReadInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark a durable session read up to a turn",
         "tags": [
           "durable-sessions"
         ]
@@ -11858,7 +12390,7 @@
     },
     "/durable/sessions/{session_id}/people/{account_id}": {
       "delete": {
-        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Anyone else on the session who lacks access to part of the scope is refused with 403 durable_session_locked; the owner and the organization's admins are not. An organization admin keeps access to its sessions whether or not they were added.",
+        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Anyone else on the session who lacks access to part of the scope is refused with 403 durable_session_locked; the owner and the organization's admins are not. An organization admin keeps access to its sessions whether or not they were added. Access is revoked before the person leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the person then stays listed, and the request can be sent again.",
         "operationId": "removeDurableSessionPerson",
         "parameters": [
           {
@@ -11994,7 +12526,7 @@
         ]
       },
       "put": {
-        "description": "Adds a person to a durable session; adding someone already on it changes nothing. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be inside the organization (a member, or granted on one of its projects or repos) (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again.",
+        "description": "Adds a person to a durable session; repeating the request checks eligibility again and can restore a pending grant. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be a current member of the organization (owner, admin or member; access to one of its projects or repos alone is not enough) (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The person is listed before their access is granted; 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be granted: the person may then be listed without access, and sending the same request again grants it after the same checks. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
         "operationId": "addDurableSessionPerson",
         "parameters": [
           {
@@ -12132,6 +12664,260 @@
           }
         ],
         "summary": "Add a person to a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/pin": {
+      "delete": {
+        "description": "Unpins the session for you alone and answers 204, also when it was not pinned.",
+        "operationId": "unpinDurableSession",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Unpin a durable session for yourself",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "put": {
+        "description": "Pins the session for you alone, and unarchives it if you had archived it. before names one of your pinned sessions to place it immediately before; omitted, or naming a session you have not pinned, places it last, so a repeat of the same request is idempotent. viewer.pin_position gives your order. Works on a locked session too. You can pin at most 50 sessions (409 durable_session_pins_full); pins of sessions you are no longer on are dropped first. Answers 204.",
+        "operationId": "pinDurableSession",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionPinInputBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Pin a durable session for yourself",
         "tags": [
           "durable-sessions"
         ]
@@ -12997,7 +13783,7 @@
     },
     "/durable/sessions/{session_id}/scope": {
       "put": {
-        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer inside the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary. Unchanged repos keep their edits. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
+        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer a member of the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary. Unchanged repos keep their edits. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
         "operationId": "replaceDurableSessionScope",
         "parameters": [
           {
@@ -13287,7 +14073,7 @@
     },
     "/durable/sessions/{session_id}/teams/{team_id}": {
       "delete": {
-        "description": "Removes a team from a durable session and answers 204, also when it was not on it. Anyone whose access is ok can remove one; a caller who lacks access to part of the scope is refused with 403 durable_session_locked, unless they administer the organization. Its members keep access only through a member row or another team on the list.",
+        "description": "Removes a team from a durable session and answers 204, also when it was not on it. Anyone whose access is ok can remove one; a caller who lacks access to part of the scope is refused with 403 durable_session_locked, unless they administer the organization. Its members keep access only through another live grant. Access is revoked before the team leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the team then stays listed, and the request can be sent again.",
         "operationId": "removeDurableSessionTeam",
         "parameters": [
           {
@@ -13355,6 +14141,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -13413,7 +14209,7 @@
         ]
       },
       "put": {
-        "description": "Adds a team to an organization's durable session; its members who are inside the organization then have access, each locked out while they lack part of the scope. Adding a team already on it changes nothing. A personal session cannot have teams (422). Anyone whose access is ok can add one. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first), and must be able to see the team (404 otherwise). The team need not belong to the organization that owns the session, since the service cannot read a team's organization; that does not widen access, because each of its members must also be inside the session's organization. The team's members are not checked against the scope when it is added. A session holds at most 20 teams (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again.",
+        "description": "Adds a team of the organization that owns the session to it; the team's members who are current members of the organization then have access, each locked out while they lack part of the scope. Repeating the request checks eligibility again and can restore a pending grant. A personal session cannot have teams (422). Anyone whose access is ok can add one. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first), and must be able to see the team (404 otherwise). Only a team of the organization that owns the session can be added: Core checks this before anything is listed, and any other team answers 404 team not found. The team's members are not checked against the scope when it is added. A session holds at most 20 teams (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The team is listed before its access is granted; 409 durable_session_access_changed and 503 leave it listed without access until the same request is sent again, as for a person. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
         "operationId": "addDurableSessionTeam",
         "parameters": [
           {
@@ -13551,6 +14347,135 @@
           }
         ],
         "summary": "Add a team to a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/title": {
+      "put": {
+        "description": "Sets the session's custom title, which everyone on it sees as summary.title in place of the first prompt, and answers 204. Whitespace runs are collapsed; the result must have 1 to 120 characters and no control characters (422). On a personal session only its owner can; on an organization's session its admins and anyone added with access to manage it can (403 otherwise). Requires access ok (403 durable_session_locked).",
+        "operationId": "setDurableSessionTitle",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionTitleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a durable session",
         "tags": [
           "durable-sessions"
         ]
@@ -13705,7 +14630,7 @@
         ]
       },
       "post": {
-        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Behaves as sending to /me/chat/turns does: Idempotency-Key is required, a retry answers an interrupted turn again, one turn is pending per session at a time (409 chat_turn_pending), a workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied).",
+        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Idempotency-Key is required. Retrying an interrupted turn with the same key, prompt and sandbox option resumes it if it is still the newest. Only one turn can be pending per session (409 chat_turn_pending). A workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied). model picks one of the models GET /durable/models lists (422 durable_session_model_unavailable for any other); without it the turn runs the default model. A retry must repeat the same model (409 idempotency_conflict otherwise).",
         "operationId": "sendDurableSessionTurn",
         "parameters": [
           {
@@ -13719,12 +14644,12 @@
             }
           },
           {
-            "description": "Required. Reuse it with the same prompt and sandbox option to retry a send. A different prompt or sandbox option returns 409. Scoped to the account and the session; it does not expire.",
+            "description": "Required. Reuse it with the same prompt, sandbox option and model to retry a send. A different prompt, sandbox option or model returns 409. Scoped to the account and the session; it does not expire.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
             "schema": {
-              "description": "Required. Reuse it with the same prompt and sandbox option to retry a send. A different prompt or sandbox option returns 409. Scoped to the account and the session; it does not expire.",
+              "description": "Required. Reuse it with the same prompt, sandbox option and model to retry a send. A different prompt, sandbox option or model returns 409. Scoped to the account and the session; it does not expire.",
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
@@ -13876,7 +14801,7 @@
     },
     "/durable/sessions/{session_id}/turns/{turn_id}": {
       "get": {
-        "description": "One turn of a durable session. Read it until status is succeeded or failed after sending. Requires access ok, as listing does.",
+        "description": "One turn of a durable session. Read it until status is succeeded or failed after sending. While it is pending, partial_reply may carry the newest 16 KiB of the reply text written so far, read live from the agent; it is absent when there is none or it cannot be read within about a second, and the turns list and turns an automation runs never carry it. Requires access ok, as listing does.",
         "operationId": "getDurableSessionTurn",
         "parameters": [
           {
@@ -14004,6 +14929,152 @@
           }
         ],
         "summary": "One turn of a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/turns/{turn_id}/cancel": {
+      "post": {
+        "description": "Cancels turn_id, one of the session's turns (404 otherwise), if it is still pending and answers 200 with the turn: failed with error_code canceled. No further model call is admitted for it and the agent is asked to stop its run; the conversation so far is kept, and the next message can be sent at once. A turn that uses the workspace cannot be canceled (409 durable_session_turn_uses_workspace). A turn that has already finished is returned unchanged. A product's session is stopped through the product instead (409 durable_session_product_bound). Requires the same access as sending (403 durable_session_locked).",
+        "operationId": "cancelDurableSessionTurn",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The turn's ULID.",
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "description": "The turn's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel a durable session's pending turn",
         "tags": [
           "durable-sessions"
         ]
@@ -15337,429 +16408,6 @@
           }
         ],
         "summary": "Your aggregated activity dashboard, with per-repository rollups and streaks",
-        "tags": [
-          "me"
-        ]
-      },
-      "x-upstream": "activity"
-    },
-    "/me/chat/turns": {
-      "get": {
-        "description": "The signed-in account's private chat, newest turn first. Each turn is a prompt and, once answered, the agent's reply. A turn still pending well past the time an answer can take reads as failed with error_code interrupted; retrying its send with the same Idempotency-Key answers it again. Only accounts the chat is enabled for can see these routes; for anyone else they are not found.",
-        "operationId": "listUserChatTurns",
-        "parameters": [
-          {
-            "description": "next_cursor from the previous page; omitted for the newest turns.",
-            "explode": false,
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "description": "next_cursor from the previous page; omitted for the newest turns.",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Turns per page (default 30, max 100).",
-            "explode": false,
-            "in": "query",
-            "name": "per_page",
-            "schema": {
-              "description": "Turns per page (default 30, max 100).",
-              "format": "int64",
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserChatListOutputBody"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "oauth2": []
-          },
-          {
-            "oidc": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "The account's chat turns",
-        "tags": [
-          "me"
-        ]
-      },
-      "post": {
-        "description": "Sends a message to the signed-in account's private chat and returns 202 with the pending turn; the reply is stored even if the client disconnects. The chat is a durable session like any other: an agent answers each message in one conversation it keeps, so it remembers the earlier ones. Idempotency-Key is required: a retry with the same key and prompt returns the turn the first send started, with Idempotency-Replayed: true; if that turn was interrupted and is still the newest, the retry also answers it again. One turn is pending at a time (409 while a reply is pending). The account pays for each reply: when billing says it cannot pay, a new message is refused with 403 and a billing_ code naming the reason (a retry of an earlier send still returns its turn), and when that cannot be checked, or the agent cannot answer now, with 503. The agent has no tools: no repository, file, network or account access.",
-        "operationId": "sendUserChatTurn",
-        "parameters": [
-          {
-            "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. If that turn was interrupted and is still the session's newest, the retry answers it again. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "description": "Required. Reuse it, with the same prompt, to retry a send: the retry returns the turn the first attempt started and starts no other. If that turn was interrupted and is still the session's newest, the retry answers it again. The same key with a different prompt returns 409. Scoped to the account; it does not expire.",
-              "maxLength": 255,
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UserChatSendInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserChatTurnWire"
-                }
-              }
-            },
-            "description": "Accepted",
-            "headers": {
-              "Idempotency-Replayed": {
-                "schema": {
-                  "description": "true when an earlier send with the same Idempotency-Key started this turn, including when this send answers that turn again after it was interrupted; absent otherwise.",
-                  "type": "string"
-                }
-              },
-              "Location": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "oauth2": []
-          },
-          {
-            "oidc": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Send a chat message",
-        "tags": [
-          "me"
-        ]
-      },
-      "x-upstream": "activity"
-    },
-    "/me/chat/turns/{turn_id}": {
-      "get": {
-        "description": "One turn of the signed-in account's private chat. Read it until status is succeeded or failed after sending. A turn of another account is not found.",
-        "operationId": "getUserChatTurn",
-        "parameters": [
-          {
-            "description": "The turn's ULID.",
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {
-              "description": "The turn's ULID.",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserChatTurnWire"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "oauth2": []
-          },
-          {
-            "oidc": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "One chat turn",
         "tags": [
           "me"
         ]
@@ -25611,12 +26259,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -25627,12 +26275,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -36146,12 +36794,12 @@
             }
           },
           {
-            "description": "Only runs of this workflow's agents (ULID).",
+            "description": "Only runs of this workflow's steps (ULID).",
             "explode": false,
             "in": "query",
             "name": "workflow_id",
             "schema": {
-              "description": "Only runs of this workflow's agents (ULID).",
+              "description": "Only runs of this workflow's steps (ULID).",
               "type": "string"
             }
           },
@@ -44332,12 +44980,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -44348,12 +44996,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -54099,12 +54747,12 @@
             }
           },
           {
-            "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+            "description": "Match runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[eq]",
             "schema": {
-              "description": "Match runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+              "description": "Match runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -54115,12 +54763,12 @@
             }
           },
           {
-            "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+            "description": "Exclude runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
             "explode": true,
             "in": "query",
             "name": "type[ne]",
             "schema": {
-              "description": "Exclude runner, monitor, agent, workflow, finding, or change categories; repeatable or comma-separated.",
+              "description": "Exclude runner, monitor, agent, workflow, finding, change, or auto_merge categories; repeatable or comma-separated.",
               "items": {
                 "type": "string"
               },
@@ -60054,12 +60702,12 @@
             }
           },
           {
-            "description": "Only runs of this workflow's agents (ULID).",
+            "description": "Only runs of this workflow's steps (ULID).",
             "explode": false,
             "in": "query",
             "name": "workflow_id",
             "schema": {
-              "description": "Only runs of this workflow's agents (ULID).",
+              "description": "Only runs of this workflow's steps (ULID).",
               "type": "string"
             }
           },
@@ -65467,7 +66115,7 @@
     },
     "/{host}/{project}/workflows/{id}": {
       "get": {
-        "description": "Returns one workflow as its file was last read, with its errors and its agents. A workflow whose file was removed is still returned, with removed_at set, its file, on and classifiers as last read, and no agents. Requires pull on the workflow's repository; a workflow in a repository you cannot pull is not there. Route requests to the project's API URL returned by Core.",
+        "description": "Returns one workflow as its file was last read, with its errors, declared agents and steps. A workflow whose file was removed is still returned, with removed_at set, its file, on and classifiers as last read, and no agents or steps. Requires pull on the workflow's repository; a workflow in a repository you cannot pull is not there. Route requests to the project's API URL returned by Core.",
         "operationId": "projectWorkflowGet",
         "parameters": [
           {
@@ -65616,7 +66264,7 @@
     },
     "/{host}/{project}/workflows/{id}/disable": {
       "post": {
-        "description": "Sets the workflow's disabled_at and disabled_by, and returns the workflow. None of its agents runs, on its own or by hand, and their queued and running runs are canceled. The file is unchanged, and the state stays through edits to it. Already in that state returns 200 and keeps who set it and when; a repeated disable still cancels its agents' runs. A removed workflow is disabled and enabled the same: open Changes pinned before its removal still run its agents until their next push. Requires canManageAgents and pull on the workflow's repository. Route requests to the project's API URL returned by Core.",
+        "description": "Sets the workflow's disabled_at and disabled_by, and returns the workflow. None of its steps runs, on its own or by hand, and their queued and running runs are canceled. The file is unchanged, and the state stays through edits to it. Already in that state returns 200 and keeps who set it and when; a repeated disable still cancels its steps' runs. A removed workflow is disabled and enabled the same: open Changes pinned before its removal still run its steps until their next push. Requires canManageAgents and pull on the workflow's repository. Route requests to the project's API URL returned by Core.",
         "operationId": "projectWorkflowDisable",
         "parameters": [
           {
@@ -65775,7 +66423,7 @@
     },
     "/{host}/{project}/workflows/{id}/enable": {
       "post": {
-        "description": "Sets the workflow's disabled_at and disabled_by, and returns the workflow. Its agents are required again at once on the current head of every open Change, and start there. The file is unchanged, and the state stays through edits to it. Already in that state returns 200 and keeps who set it and when; a repeated disable still cancels its agents' runs. A removed workflow is disabled and enabled the same: open Changes pinned before its removal still run its agents until their next push. Requires canManageAgents and pull on the workflow's repository. Route requests to the project's API URL returned by Core.",
+        "description": "Sets the workflow's disabled_at and disabled_by, and returns the workflow. Its steps are required again at once on the current head of every open Change, and start there. The file is unchanged, and the state stays through edits to it. Already in that state returns 200 and keeps who set it and when; a repeated disable still cancels its steps' runs. A removed workflow is disabled and enabled the same: open Changes pinned before its removal still run its steps until their next push. Requires canManageAgents and pull on the workflow's repository. Route requests to the project's API URL returned by Core.",
         "operationId": "projectWorkflowEnable",
         "parameters": [
           {
@@ -69374,7 +70022,7 @@
         "type": "string",
         "description": "Served Insights contract version (semver), separate from build identity and stored-row provenance.",
         "examples": [
-          "1.1.0"
+          "1.1.1"
         ]
       },
       "SingleTrailMetrics": {
@@ -75343,30 +75991,6 @@
         ],
         "type": "object"
       },
-      "AgentSkippedJSON": {
-        "additionalProperties": false,
-        "properties": {
-          "message": {
-            "description": "One sentence naming what did not hold, as in: risky was no.",
-            "type": "string"
-          },
-          "reason": {
-            "description": "What did not hold; the agent is not required at this head: if, an entry of its if (a classifier's answer); after, an entry of its after (how an agent it names ended, or what it reported); paths, none of its own paths changed; change_closed, the Change is merged or closed.",
-            "enum": [
-              "if",
-              "after",
-              "paths",
-              "change_closed"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason",
-          "message"
-        ],
-        "type": "object"
-      },
       "AgentTokenPrices": {
         "additionalProperties": false,
         "properties": {
@@ -76760,7 +77384,7 @@
             "type": "string"
           },
           "workflows": {
-            "description": "The repository's workflows: whether each one was considered for this Change or why not, classifier answers at its head and its agents in file order, each with its state and runs.",
+            "description": "The repository's workflows: whether each one was considered for this Change or why not, classifier answers at its head and its steps in file order, each with its state and runs.",
             "items": {
               "$ref": "#/components/schemas/ChangeWorkflowJSON"
             },
@@ -76909,128 +77533,6 @@
         ],
         "type": "object"
       },
-      "ChangeWorkflowAgentJSON": {
-        "additionalProperties": false,
-        "properties": {
-          "after": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WorkflowAfter"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The agents it runs after and how they must end, as GET .../workflows/{id} serves it; null when it has none."
-          },
-          "history": {
-            "description": "At most six entries, newest first. By default, finished readings of the current value type. With agent_history=runs, includes preserved canceled runs and a kind discriminator on every entry.",
-            "items": {
-              "$ref": "#/components/schemas/TrailAgentHistoryEntryJSON"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "The agent (ULID), as runs and findings name it.",
-            "type": "string"
-          },
-          "latest_run": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TrailAgentRunJSON"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The agent's latest run on the Change, finished or not; null while it waits for its first."
-          },
-          "name": {
-            "type": "string"
-          },
-          "output": {
-            "description": "The fields each run reports, as GET .../workflows/{id} serves them; the one with polarity is the score, the reading the agent's runs show.",
-            "items": {
-              "$ref": "#/components/schemas/WorkflowOutputField"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "reading": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TrailAgentReadingJSON"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The latest finished reading of the signal's current value type; null until one exists."
-          },
-          "skipped": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AgentSkippedJSON"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Why it will not run at the Change's head, with state skipped; null otherwise, and when its workflow was skipped, whose skipped says why."
-          },
-          "state": {
-            "description": "Where it stands at the Change's head: pending, the head is not processed yet and nothing is decided; starting, it will run and has no run yet; ran, it has a run at this head, and latest_run.status says how it is going or how it ended; skipped, it will not run at this head; waiting, it waits for what waiting_for names.",
-            "enum": [
-              "pending",
-              "starting",
-              "ran",
-              "skipped",
-              "waiting"
-            ],
-            "type": "string"
-          },
-          "trend_delta": {
-            "description": "The reading minus the one before it (percent points, or steps of small/medium/large, false/true); null without two. Canceled entries do not contribute.",
-            "format": "int64",
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "waiting_for": {
-            "description": "What it waits for, with state waiting: ready, it runs once the Change is ready for review; not_ready, it runs only before; agents, its after names agents that have not finished at the Change's head; manual_start, neither the Change nor its Trail was created by someone with an Entire account to run it as, so it does not start on its own: it is still required, and a member starts it or re-runs the review. Null otherwise.",
-            "enum": [
-              "ready",
-              "not_ready",
-              "agents",
-              "manual_start"
-            ],
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "state",
-          "after",
-          "skipped",
-          "output",
-          "waiting_for",
-          "reading",
-          "trend_delta",
-          "latest_run",
-          "history"
-        ],
-        "type": "object"
-      },
       "ChangeWorkflowClassifierJSON": {
         "additionalProperties": false,
         "properties": {
@@ -77096,16 +77598,6 @@
       "ChangeWorkflowJSON": {
         "additionalProperties": false,
         "properties": {
-          "agents": {
-            "description": "The workflow's agents in file order, each with its state and runs on the Change. An agent's latest_run is its latest at the Change's head: null when it has none there.",
-            "items": {
-              "$ref": "#/components/schemas/ChangeWorkflowAgentJSON"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "classifier_error": {
             "description": "Why the classifiers could not be answered at the head, for a person; every entry of an if then counted as true. Null when they were answered or not asked.",
             "type": [
@@ -77139,7 +77631,17 @@
                 "type": "null"
               }
             ],
-            "description": "Why the workflow was not considered for this Change; null when it was. A skipped workflow asks no classifiers, has no agent skips and blocks nothing."
+            "description": "Why the workflow was not considered for this Change; null when it was. A skipped workflow asks no classifiers, has no step skips and blocks nothing."
+          },
+          "steps": {
+            "description": "The workflow's steps in file order, each with its state and runs on the Change. A step's latest_run is its latest at the Change's head: null when it has none there.",
+            "items": {
+              "$ref": "#/components/schemas/ChangeWorkflowStepJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -77148,7 +77650,129 @@
           "skipped",
           "classifiers",
           "classifier_error",
-          "agents"
+          "steps"
+        ],
+        "type": "object"
+      },
+      "ChangeWorkflowStepJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowAfter"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The steps it runs after and how they must end, as GET .../workflows/{id} serves it; null when it has none."
+          },
+          "history": {
+            "description": "At most six entries, newest first. By default, finished readings of the current value type. With agent_history=runs, includes preserved canceled runs and a kind discriminator on every entry.",
+            "items": {
+              "$ref": "#/components/schemas/TrailAgentHistoryEntryJSON"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The step (ULID), as runs and findings name it.",
+            "type": "string"
+          },
+          "latest_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrailAgentRunJSON"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent's latest run on the Change, finished or not; null while it waits for its first."
+          },
+          "name": {
+            "type": "string"
+          },
+          "output": {
+            "description": "The fields each run reports, as GET .../workflows/{id} serves them; the one with polarity is the score, the reading the step's runs show.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrailAgentReadingJSON"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest finished reading of the signal's current value type; null until one exists."
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepSkippedJSON"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it will not run at the Change's head, with state skipped; null otherwise, and when its workflow was skipped, whose skipped says why."
+          },
+          "state": {
+            "description": "Where it stands at the Change's head: pending, the head is not processed yet and nothing is decided; starting, it will run and has no run yet; ran, it has a run at this head, and latest_run.status says how it is going or how it ended; skipped, it will not run at this head; waiting, it waits for what waiting_for names.",
+            "enum": [
+              "pending",
+              "starting",
+              "ran",
+              "skipped",
+              "waiting"
+            ],
+            "type": "string"
+          },
+          "trend_delta": {
+            "description": "The reading minus the one before it (percent points, or steps of small/medium/large, false/true); null without two. Canceled entries do not contribute.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "waiting_for": {
+            "description": "What it waits for, with state waiting: ready, it runs once the Change is ready for review; not_ready, it runs only before; steps, its after names steps that have not finished at the Change's head; manual_start, neither the Change nor its Trail was created by someone with an Entire account to run it as, so it does not start on its own: it is still required, and a member starts it or re-runs the review. Null otherwise.",
+            "enum": [
+              "ready",
+              "not_ready",
+              "steps",
+              "manual_start"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "after",
+          "skipped",
+          "output",
+          "waiting_for",
+          "reading",
+          "trend_delta",
+          "latest_run",
+          "history"
         ],
         "type": "object"
       },
@@ -81648,7 +82272,7 @@
             "type": "string"
           },
           "next_cursor": {
-            "description": "Present when older sessions may remain.",
+            "description": "Present only when an older session is visible to the caller.",
             "type": "string"
           },
           "sessions": {
@@ -81664,6 +82288,89 @@
         },
         "required": [
           "sessions"
+        ],
+        "type": "object"
+      },
+      "DurableSessionMarkReadInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionMarkReadInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "completed_at": {
+            "description": "That turn's completed_at exactly as you displayed it; omit it if you saw the turn unfinished. Your position moves up to the earlier of this and when the turn finished, or to when it was sent if this is omitted or the turn has not finished; it never moves back.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "turn_id": {
+            "description": "The newest turn you have seen.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id"
+        ],
+        "type": "object"
+      },
+      "DurableSessionModelWire": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "description": "True for the model a send without a model runs.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Model id, as a send's model field takes it.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name.",
+            "type": "string"
+          },
+          "publisher": {
+            "description": "Company that made the model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "publisher",
+          "default"
+        ],
+        "type": "object"
+      },
+      "DurableSessionModelsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionModelsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "models": {
+            "description": "In the order a picker shows them.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionModelWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "models"
         ],
         "type": "object"
       },
@@ -81720,6 +82427,25 @@
         ],
         "type": "object"
       },
+      "DurableSessionPinInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionPinInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "before": {
+            "description": "A session you pinned to place this one immediately before. Omitted, or naming a session you have not pinned, places it last.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DurableSessionScopeInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -81771,6 +82497,35 @@
         ],
         "type": "object"
       },
+      "DurableSessionSummaryWire": {
+        "additionalProperties": false,
+        "properties": {
+          "last_activity_at": {
+            "description": "The latest turn's last attempt or completion, or the creation time for an empty session.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "description": "The custom title if one is set, else the first prompt with whitespace collapsed, up to 120 characters. Absent when there is neither.",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "unread": {
+            "description": "True when a turn finished after your read position (POST .../mark-read), or a turn has finished and you never marked one read. Canceled turns do not count.",
+            "type": "boolean"
+          },
+          "working": {
+            "description": "True while a turn is pending and has not been interrupted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "last_activity_at",
+          "working",
+          "unread"
+        ],
+        "type": "object"
+      },
       "DurableSessionTeamWire": {
         "additionalProperties": false,
         "properties": {
@@ -81792,6 +82547,28 @@
           "team_id",
           "added_by",
           "added_at"
+        ],
+        "type": "object"
+      },
+      "DurableSessionTitleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionTitleInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "title": {
+            "description": "The new title. Whitespace runs are collapsed to one space; the result must have 1 to 120 characters and no control characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
         ],
         "type": "object"
       },
@@ -81841,6 +82618,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "model": {
+            "description": "The model this turn runs, one GET /durable/models lists. If omitted, the default model.",
+            "type": "string"
+          },
           "prompt": {
             "description": "The message, at most 8000 characters.",
             "type": "string"
@@ -81852,6 +82633,29 @@
         },
         "required": [
           "prompt"
+        ],
+        "type": "object"
+      },
+      "DurableSessionViewerWire": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "description": "You archived this session. Archiving changes only your own lists; a session is never pinned and archived at once.",
+            "type": "boolean"
+          },
+          "pin_position": {
+            "description": "Your order among your pinned sessions, ascending; present only when pinned. Positions may have gaps.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pinned": {
+            "description": "You pinned this session.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pinned",
+          "archived"
         ],
         "type": "object"
       },
@@ -81918,8 +82722,18 @@
               "null"
             ]
           },
+          "summary": {
+            "allOf": [
+              {
+                "description": "Turn activity. Only included on list and get with include=summary and access ok."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionSummaryWire"
+              }
+            ]
+          },
           "teams": {
-            "description": "Teams on the session's list; their members who are inside the organization have access. Always empty on a personal session.",
+            "description": "Teams of the owning organization on the session's list; their members who are current members of the organization have access. Always empty on a personal session.",
             "items": {
               "$ref": "#/components/schemas/DurableSessionTeamWire"
             },
@@ -81935,6 +82749,16 @@
               },
               {
                 "$ref": "#/components/schemas/DurableSessionTriggerWire"
+              }
+            ]
+          },
+          "viewer": {
+            "allOf": [
+              {
+                "description": "Your own pin and archive state; nobody else's shows. Included on list and get."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionViewerWire"
               }
             ]
           }
@@ -89375,7 +90199,7 @@
             "type": "string"
           },
           "usage_by_model": {
-            "description": "Token usage the agent reported, as usageByModel on the runner runs' routes; null until the first report. One entry with the run's unsplit total until runs record a per-model split. Price an entry at its model's rate only when model is set; a null model means an unsplit total across several models or unavailable model attribution.",
+            "description": "Token usage reported by the broker for hosted workflow reviews or by the agent for other runs; null until the first report. One entry with the run's unsplit total until runs record a per-model split. Price an entry at its model's rate only when model is set; a null model means an unsplit total across several models or unavailable model attribution.",
             "items": {
               "$ref": "#/components/schemas/RunModelUsage"
             },
@@ -89400,7 +90224,7 @@
                 "type": "null"
               }
             ],
-            "description": "The workflow agent the run ran as; null for a run of an agent made in the dashboard."
+            "description": "The workflow step the run ran as; null for a run of an agent made in the dashboard."
           }
         },
         "required": [
@@ -90383,7 +91207,7 @@
             "type": "string"
           },
           "event_type": {
-            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. workflow.updated is recorded when a workflow's classifiers are answered at the Change's head, or the workflow is disabled or loses an agent; payload.workflow_id and payload.head_sha name them, and clients read the Change again. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system). change.conflict_status_changed is recorded when a push to an open Change's branch or base finds it conflicting at a head, and when a later push finds it clean again. payload.head_sha is the head judged and payload.to is conflicting or clean. Only native repositories record it for now.",
+            "description": "Open event type. Periods separate domains; each segment uses lowercase snake_case. Unknown future names must be tolerated. agents.settled carries only payload.head_sha and is recorded once per trail and head SHA when the expected automated review agents for that commit have settled. It does not wait for human or independent reviewers. workflow.updated is recorded when a workflow's classifiers are answered at the Change's head, or the workflow is disabled or loses an agent; payload.workflow_id and payload.head_sha name them, and clients read the Change again. change.status_changed is recorded each time the Change's status moves between draft, open, closed and merged; payload.from and payload.to are the old and new status, payload.head_sha is the Change's head or null, and actor_id is the account or service that made the change, or null when there is none (a forge change, an agent, or the system). change.conflict_status_changed is recorded when a push to an open Change's branch or base finds it conflicting at a head, and when a later push finds it clean again. payload.head_sha is the head judged and payload.to is conflicting or clean. Only native repositories record it for now. auto_merge.enabled is recorded when auto-merge is switched on; payload.source says how and payload.delegation_id names the delegation it merges with, when there is one. auto_merge.disabled is recorded when auto-merge is switched off; payload.reason says why (the same values as the timeline's auto_merge_disabled reason), payload.detail, when present, adds a sentence, and payload.head_sha, present when a push switched it off (reason pushed_by_other), is the commit the branch moved to, so a from=head read at that commit includes it. For both, actor_id is the bare ULID of the account, service or automation that made the switch, or null when the system made it.",
             "type": "string",
             "x-open-enum": [
               "code_version.created",
@@ -90403,7 +91227,9 @@
               "runner.run",
               "runner.status",
               "runner.done",
-              "runner.error"
+              "runner.error",
+              "auto_merge.enabled",
+              "auto_merge.disabled"
             ]
           },
           "id": {
@@ -90927,7 +91753,7 @@
             "type": "string"
           },
           "usage_by_model": {
-            "description": "Token usage the agent reported, as usageByModel on the runner runs' routes; null until the first report. One entry with the run's unsplit total until runs record a per-model split. Price an entry at its model's rate only when model is set; a null model means an unsplit total across several models or unavailable model attribution.",
+            "description": "Token usage reported by the broker for hosted workflow reviews or by the agent for other runs; null until the first report. One entry with the run's unsplit total until runs record a per-model split. Price an entry at its model's rate only when model is set; a null model means an unsplit total across several models or unavailable model attribution.",
             "items": {
               "$ref": "#/components/schemas/RunModelUsage"
             },
@@ -90952,7 +91778,7 @@
                 "type": "null"
               }
             ],
-            "description": "The workflow agent the run ran as, with the file and instructions it ran with; null for a run of an agent made in the dashboard."
+            "description": "The workflow step the run ran as, with the file, agent reference and prompt it ran with; null for a run of an agent made in the dashboard."
           },
           "write_result": {
             "allOf": [
@@ -91002,7 +91828,7 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "description": "Agent id. A dashboard agent's is read at GET .../agents/{id}; a workflow agent's is one of the agents of the run's workflow.",
+            "description": "Agent id. A dashboard agent's is read at GET .../agents/{id}; a workflow step's is one of the steps of the run's workflow.",
             "type": "string"
           },
           "name": {
@@ -91010,7 +91836,7 @@
             "type": "string"
           },
           "version": {
-            "description": "The dashboard agent version the run pinned. Omitted for a workflow agent, which has no versions: the run's workflow says what it ran.",
+            "description": "The dashboard agent version the run pinned. Omitted for a workflow step, which has no versions: the run's workflow says what it ran.",
             "format": "int64",
             "type": "integer"
           }
@@ -91493,7 +92319,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "The fields a workflow agent's run reports, as the run pinned them; the one with a polarity is its score, the signal. Absent when there are none.",
+            "description": "The fields a workflow step's run reports, as the run pinned them; the one with a polarity is its score, the signal. Absent when there are none.",
             "items": {
               "$ref": "#/components/schemas/WorkflowOutputField"
             },
@@ -91544,7 +92370,7 @@
                 "type": "null"
               }
             ],
-            "description": "The signal descriptor the run reports, as the run pinned it. A write run shows as boolean, higher_is_better, and reports no reading; null for the run of a workflow agent that declares no score."
+            "description": "The signal descriptor the run reports, as the run pinned it. A write run shows as boolean, higher_is_better, and reports no reading; null for the run of a workflow step that declares no score."
           }
         },
         "required": [
@@ -91832,10 +92658,10 @@
                 "type": "null"
               }
             ],
-            "description": "The signal reading; null for the run of a workflow agent that declares no score."
+            "description": "The signal reading; null for the run of a workflow step that declares no score."
           },
           "summary": {
-            "description": "The review as a whole; null for a result from before summaries, and for a workflow agent's run, which reports none.",
+            "description": "The review as a whole; null for a result from before summaries, and for a workflow step's run, which reports none.",
             "type": [
               "string",
               "null"
@@ -92086,7 +92912,7 @@
             "type": "string"
           },
           "usage_by_model": {
-            "description": "Token usage the agent reported, as usageByModel on the runner runs' routes; null until the first report. One entry with the run's unsplit total until runs record a per-model split. Price an entry at its model's rate only when model is set; a null model means an unsplit total across several models or unavailable model attribution.",
+            "description": "Token usage reported by the broker for hosted workflow reviews or by the agent for other runs; null until the first report. One entry with the run's unsplit total until runs record a per-model split. Price an entry at its model's rate only when model is set; a null model means an unsplit total across several models or unavailable model attribution.",
             "items": {
               "$ref": "#/components/schemas/RunModelUsage"
             },
@@ -92111,7 +92937,7 @@
                 "type": "null"
               }
             ],
-            "description": "The workflow agent the run ran as; null for a run of an agent made in the dashboard."
+            "description": "The workflow step the run ran as; null for a run of an agent made in the dashboard."
           }
         },
         "required": [
@@ -92240,10 +93066,6 @@
       "RunWorkflow": {
         "additionalProperties": false,
         "properties": {
-          "agent": {
-            "description": "The agent's name in the workflow.",
-            "type": "string"
-          },
           "id": {
             "description": "The workflow (GET .../workflows/{id}).",
             "type": "string"
@@ -92251,12 +93073,16 @@
           "name": {
             "description": "The workflow's name.",
             "type": "string"
+          },
+          "step": {
+            "description": "The step's name in the workflow.",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
-          "agent"
+          "step"
         ],
         "type": "object"
       },
@@ -92264,8 +93090,18 @@
         "additionalProperties": false,
         "properties": {
           "agent": {
-            "description": "The agent's name in the workflow.",
-            "type": "string"
+            "description": "What the step wrote under agent: an Entire catalog reference (entire/<id>@<version>) or the name of a declared agent of the workflow (when declared_agent_id is set); null for an inline step.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "declared_agent_id": {
+            "description": "The id (ULID) of the workflow's declared agent when agent names one; null for a direct Entire catalog reference or an inline step.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "file": {
             "$ref": "#/components/schemas/WorkflowFileRef"
@@ -92274,27 +93110,41 @@
             "description": "The workflow (GET .../workflows/{id}).",
             "type": "string"
           },
-          "instructions": {
-            "description": "The instructions the agent applied, in order, as resolved when the run started.",
+          "name": {
+            "description": "The workflow's name.",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The step's prompt as written; null when none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "step": {
+            "description": "The step's name in the workflow.",
+            "type": "string"
+          },
+          "until": {
+            "description": "The conversation lifetime captured for this run. Empty for one turn, or [change.closed] to share the declared agent's conversation on this Change.",
             "items": {
-              "$ref": "#/components/schemas/WorkflowInstruction"
+              "type": "string"
             },
             "type": [
               "array",
               "null"
             ]
-          },
-          "name": {
-            "description": "The workflow's name.",
-            "type": "string"
           }
         },
         "required": [
           "file",
-          "instructions",
+          "agent",
+          "declared_agent_id",
+          "until",
+          "prompt",
           "id",
           "name",
-          "agent"
+          "step"
         ],
         "type": "object"
       },
@@ -94365,6 +95215,30 @@
         ],
         "type": "object"
       },
+      "StepSkippedJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "One sentence naming what did not hold, as in: risky was no.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "What did not hold; the step is not required at this head: if, an entry of its if (a classifier's answer); after, an entry of its after (how a step it names ended, or what it reported); paths, none of its own paths changed; change_closed, the Change is merged or closed.",
+            "enum": [
+              "if",
+              "after",
+              "paths",
+              "change_closed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "message"
+        ],
+        "type": "object"
+      },
       "StreakStruct": {
         "additionalProperties": false,
         "properties": {
@@ -94942,10 +95816,21 @@
           },
           "update_branch": {
             "$ref": "#/components/schemas/TrailActionAvailability"
+          },
+          "withdraw_approval": {
+            "allOf": [
+              {
+                "description": "Withdrawing the caller's own approval. Enabled only while the caller's latest recorded decision is an approval, whether or not that approval still counts toward the approvals gate."
+              },
+              {
+                "$ref": "#/components/schemas/TrailActionAvailability"
+              }
+            ]
           }
         },
         "required": [
           "approve",
+          "withdraw_approval",
           "create_ci_pr",
           "merge",
           "merge_with_bypass",
@@ -95426,13 +96311,15 @@
             "type": "string"
           },
           "body": {
-            "description": "Required and non-blank for request_changes.",
+            "description": "Required and non-blank for request_changes; optional otherwise.",
             "type": "string"
           },
           "event": {
+            "description": "withdraw takes back the caller's own approval: it is accepted only when the caller's latest decision on the Trail is an approval, and otherwise fails with 409 no_approval_to_withdraw. A repository whose code host keeps its own reviews answers 422 forge_unsupported.",
             "enum": [
               "approve",
-              "request_changes"
+              "request_changes",
+              "withdraw"
             ],
             "type": "string"
           },
@@ -96356,7 +97243,7 @@
             "type": "string"
           },
           "workflows": {
-            "description": "The repository's workflows: whether each one was considered for this Change or why not, classifier answers at its head and its agents in file order, each with its state and runs.",
+            "description": "The repository's workflows: whether each one was considered for this Change or why not, classifier answers at its head and its steps in file order, each with its state and runs.",
             "items": {
               "$ref": "#/components/schemas/ChangeWorkflowJSON"
             },
@@ -99092,28 +99979,6 @@
         ],
         "type": "object"
       },
-      "UserChatSendInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "/api/v1/schemas/UserChatSendInputBody.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "prompt": {
-            "description": "The message, at most 8000 characters.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "type": "object"
-      },
       "UserChatTurnWire": {
         "additionalProperties": false,
         "properties": {
@@ -99141,11 +100006,19 @@
             "type": "string"
           },
           "error_code": {
-            "description": "Why no reply was produced: model_error, empty_reply, sandbox_expired, sandbox_start_failed, session_stopped or interrupted. Only interrupted turns may resume with the same Idempotency-Key. Dismiss an expired workspace before requesting a fresh one.",
+            "description": "Why no reply was produced: model_error, empty_reply, sandbox_expired, sandbox_start_failed, session_stopped, canceled or interrupted. Only interrupted turns may resume with the same Idempotency-Key. Dismiss an expired workspace before requesting a fresh one.",
             "type": "string"
           },
           "id": {
             "description": "The turn's ULID.",
+            "type": "string"
+          },
+          "model": {
+            "description": "The model the turn runs with.",
+            "type": "string"
+          },
+          "partial_reply": {
+            "description": "Only on reading one turn while it is pending: the newest 16 KiB of the reply text the agent is writing, if any, without thinking or tool calls. Never present on a turn an automation runs. It is read live, never stored, may be replaced by the final reply, and is absent whenever it cannot be read.",
             "type": "string"
           },
           "prompt": {
@@ -99188,7 +100061,7 @@
             "type": "string"
           },
           "agents": {
-            "description": "Its agents, in the file's order.",
+            "description": "The workflow's declared agents (under agents:), in the file's order.",
             "items": {
               "$ref": "#/components/schemas/WorkflowAgent"
             },
@@ -99213,7 +100086,7 @@
             "type": "string"
           },
           "disabled_at": {
-            "description": "When the workflow was disabled; null while it is enabled. A disabled workflow's agents do not run, on their own or by hand. Kept through edits to the file; gone with the file.",
+            "description": "When the workflow was disabled; null while it is enabled. A disabled workflow's steps do not run, on their own or by hand. Kept through edits to the file; gone with the file.",
             "format": "date-time",
             "type": [
               "string",
@@ -99232,7 +100105,7 @@
             "description": "Who disabled it; null while it is enabled."
           },
           "errors": {
-            "description": "What is wrong with the file at file.commit, empty when nothing is. While it has any, on is null, classifiers and agents are empty, and none of its agents runs.",
+            "description": "What is wrong with the file at file.commit, empty when nothing is. While it has any, on is null, agents, classifiers and steps are empty, and none of its steps runs.",
             "items": {
               "$ref": "#/components/schemas/WorkflowError"
             },
@@ -99268,7 +100141,7 @@
             "type": "string"
           },
           "removed_at": {
-            "description": "When the file was removed from the default branch; null while it is there. A removed workflow keeps its file, on and classifiers as last read, and lists no agents. An open Change whose head was pinned before the removal keeps its agents until its next push; a disable set before the removal stays in force.",
+            "description": "When the file was removed from the default branch; null while it is there. A removed workflow keeps its file, on and classifiers as last read, and lists no agents or steps. An open Change whose head was pinned before the removal keeps its steps until its next push; a disable set before the removal stays in force.",
             "format": "date-time",
             "type": [
               "string",
@@ -99278,6 +100151,16 @@
           "repository_id": {
             "description": "The repository whose default branch holds the file (ULID).",
             "type": "string"
+          },
+          "steps": {
+            "description": "Its steps, in the file's order.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStep"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "updated_at": {
             "description": "When the workflow last changed: the index read its file at a new commit of the default branch or found it removed, or it was disabled or enabled.",
@@ -99293,8 +100176,9 @@
           "file",
           "errors",
           "on",
-          "classifiers",
           "agents",
+          "classifiers",
+          "steps",
           "disabled_at",
           "disabled_by",
           "created_at",
@@ -99306,16 +100190,6 @@
       "WorkflowAfter": {
         "additionalProperties": false,
         "properties": {
-          "agents": {
-            "description": "In the order written.",
-            "items": {
-              "$ref": "#/components/schemas/WorkflowAfterAgent"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "match": {
             "description": "all: every entry must hold. any: one must.",
             "enum": [
@@ -99323,42 +100197,21 @@
               "any"
             ],
             "type": "string"
-          }
-        },
-        "required": [
-          "match",
-          "agents"
-        ],
-        "type": "object"
-      },
-      "WorkflowAfterAgent": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "description": "The other agent's name in the workflow.",
-            "type": "string"
           },
-          "fields": {
-            "description": "Tests on its output fields, every one of which must hold; a test on an agent that errored or was skipped does not. Absent when outcome is set.",
+          "steps": {
+            "description": "In the order written.",
             "items": {
-              "$ref": "#/components/schemas/WorkflowAfterField"
+              "$ref": "#/components/schemas/WorkflowAfterStep"
             },
             "type": [
               "array",
               "null"
             ]
-          },
-          "outcome": {
-            "description": "clean: its run filed no findings itself. findings: its run filed findings itself. Absent when fields is set.",
-            "enum": [
-              "clean",
-              "findings"
-            ],
-            "type": "string"
           }
         },
         "required": [
-          "agent"
+          "match",
+          "steps"
         ],
         "type": "object"
       },
@@ -99383,71 +100236,61 @@
         ],
         "type": "object"
       },
-      "WorkflowAgent": {
+      "WorkflowAfterStep": {
         "additionalProperties": false,
         "properties": {
-          "after": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WorkflowAfter"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The agents it runs after, and how they must end, or null when it has none."
-          },
-          "id": {
-            "description": "The agent's id (ULID): runs, findings and a Change's agents name it. Renaming the agent makes a new one.",
-            "type": "string"
-          },
-          "if": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WorkflowIf"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The classifier answers the agent runs on, or null when it has none."
-          },
-          "instructions": {
-            "description": "Its instructions, in the order written; a run joins their texts.",
+          "fields": {
+            "description": "Tests on its output fields, every one of which must hold; a test on a step that errored or was skipped does not. Absent when outcome is set.",
             "items": {
-              "$ref": "#/components/schemas/WorkflowInstruction"
+              "$ref": "#/components/schemas/WorkflowAfterField"
             },
             "type": [
               "array",
+              "null"
+            ]
+          },
+          "outcome": {
+            "description": "clean: its run filed no findings itself. findings: its run filed findings itself. Absent when fields is set.",
+            "enum": [
+              "clean",
+              "findings"
+            ],
+            "type": "string"
+          },
+          "step": {
+            "description": "The other step's name in the workflow.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      },
+      "WorkflowAgent": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The declared agent's id (ULID); stable while it keeps its name in the workflow. Renaming it makes a new one.",
+            "type": "string"
+          },
+          "instructions": {
+            "description": "The declared agent's instructions as written; null when it references an Entire catalog agent.",
+            "type": [
+              "string",
               "null"
             ]
           },
           "model": {
-            "type": "string"
+            "description": "The model the declared agent runs on: the one it writes, or its Entire agent's. Null for a declaration that references an Entire agent in a project on the free plan, where Entire runs the agent on another model than the catalog lists.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
-            "description": "The agent's name, unique in the workflow.",
+            "description": "The declared agent's name, unique among the workflow's declared agents.",
             "type": "string"
-          },
-          "output": {
-            "description": "The fields each run reports, in the order the file writes them; empty when it declares none. The one with a polarity is its score, the reading a Change shows.",
-            "items": {
-              "$ref": "#/components/schemas/WorkflowOutputField"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "paths": {
-            "description": "Path globs the Change must also match for the agent to run; empty, every Change the workflow runs on.",
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
           },
           "reasoning_effort": {
             "description": "Null for a model that takes no reasoning effort.",
@@ -99461,30 +100304,32 @@
               "null"
             ]
           },
-          "runs_on": {
-            "enum": [
-              "entire",
-              "self_hosted"
-            ],
-            "type": "string"
+          "until": {
+            "description": "Empty for a separate conversation per run, or [change.closed] for one conversation per Change shared by steps using this agent.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
-          "timeout": {
-            "description": "Its time limit as a duration (90s, 10m, 30m).",
-            "type": "string"
+          "use": {
+            "description": "The Entire catalog agent the declaration builds on, as written under use (entire/<id>@<version>); null when the declaration defines its own model and instructions.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "name",
-          "instructions",
+          "use",
           "model",
           "reasoning_effort",
-          "timeout",
-          "runs_on",
-          "paths",
-          "if",
-          "after",
-          "output"
+          "instructions",
+          "until"
         ],
         "type": "object"
       },
@@ -99588,7 +100433,7 @@
         "additionalProperties": false,
         "properties": {
           "field": {
-            "description": "The key at fault, dotted with list positions (agents[2].if.risky), when one key is.",
+            "description": "The key at fault, dotted with list positions (on.change.steps[2].if.risky), when one key is.",
             "type": "string"
           },
           "line": {
@@ -99673,57 +100518,6 @@
         ],
         "type": "object"
       },
-      "WorkflowInstruction": {
-        "additionalProperties": false,
-        "properties": {
-          "address": {
-            "description": "The reference as the file writes it: ./<path> for a file, entire/<name>@<version> for a preset; null for inline text.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "commit": {
-            "description": "The workflow's commit, which a file was read at; null otherwise.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "description": "inline: text written in the workflow file. file: a file in the workflow's repository. preset: one of Entire's.",
-            "enum": [
-              "inline",
-              "file",
-              "preset"
-            ],
-            "type": "string"
-          },
-          "text": {
-            "description": "Inline text as the file writes it; null for a file or a preset.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "version": {
-            "description": "A preset's version; null otherwise.",
-            "format": "int64",
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "address",
-          "text",
-          "version",
-          "commit"
-        ],
-        "type": "object"
-      },
       "WorkflowOn": {
         "additionalProperties": false,
         "properties": {
@@ -99757,7 +100551,7 @@
             "type": "string"
           },
           "polarity": {
-            "description": "Only on the score, the one field the Change shows as the agent's reading: which values are good.",
+            "description": "Only on the score, the one field the Change shows as the step's reading: which values are good.",
             "enum": [
               "higher_is_better",
               "lower_is_better"
@@ -99802,6 +100596,128 @@
         "required": [
           "reason",
           "message"
+        ],
+        "type": "object"
+      },
+      "WorkflowStep": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowAfter"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The steps it runs after, and how they must end, or null when it has none."
+          },
+          "agent": {
+            "description": "What the step wrote under agent: an Entire catalog reference (entire/<id>@<version>) or the name of a declared agent under agents (when declared_agent_id is set); null for an inline step.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "declared_agent_id": {
+            "description": "The id (ULID) of the workflow's declared agent (under agents) when agent names one; null for a direct Entire catalog reference or an inline step.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The step's id (ULID). A run or a finding names it as its agent's id (agent.id, agent_id): to them a step is an agent like one made in the dashboard. Renaming the step makes a new one.",
+            "type": "string"
+          },
+          "if": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowIf"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The classifier answers the step runs on, or null when it has none."
+          },
+          "model": {
+            "description": "The model the step runs on: the one it writes, its declared agent's, or its Entire agent's. Null for a step that runs an Entire agent (directly or through a declared agent) in a project on the free plan, where Entire runs the agent on another model than the catalog lists.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The step's name, unique in the workflow.",
+            "type": "string"
+          },
+          "output": {
+            "description": "The fields each run reports, in the order the file writes them; empty when it declares none. The one with a polarity is its score, the reading a Change shows.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "paths": {
+            "description": "Path globs the Change must also match for the step to run; empty, every Change the workflow runs on.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "prompt": {
+            "description": "The step's prompt as written; null when none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasoning_effort": {
+            "description": "Null for a model that takes no reasoning effort.",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runs_on": {
+            "enum": [
+              "entire",
+              "self_hosted"
+            ],
+            "type": "string"
+          },
+          "timeout": {
+            "description": "Its time limit as a duration (90s, 10m, 30m).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "agent",
+          "declared_agent_id",
+          "prompt",
+          "model",
+          "reasoning_effort",
+          "timeout",
+          "runs_on",
+          "paths",
+          "if",
+          "after",
+          "output"
         ],
         "type": "object"
       }
