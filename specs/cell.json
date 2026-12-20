@@ -12255,7 +12255,7 @@
     },
     "/durable/models": {
       "get": {
-        "description": "The models a durable session turn can run in this region, in the order a picker shows them, with default true on the one a send without a model runs. It is not paginated: the catalogue is small and fixed, at most a few dozen entries, so the list is returned whole, as on /agents/models. It is always in catalogue order; no sort order or filter is supported.",
+        "description": "The models a durable session turn can run in this region, in the order a picker shows them. No model is a default: default is always false; a send names its model or runs its session's. It is not paginated: the catalogue is small and fixed, at most a few dozen entries, so the list is returned whole, as on /agents/models. It is always in catalogue order; no sort order or filter is supported.",
         "operationId": "listDurableSessionModels",
         "responses": {
           "200": {
@@ -12546,7 +12546,7 @@
         ]
       },
       "post": {
-        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location. The session's ID is issued by Core, which also grants its owner access; when Core refuses the caller's sign-in the answer is 403 durable_session_grant_refused, and when it cannot be reached 503, with nothing created and the same Idempotency-Key still usable.",
+        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location. The session's ID is issued by Core, which also grants its owner access; when Core refuses the caller's sign-in the answer is 403 durable_session_grant_refused, and when it cannot be reached 503, with nothing created and the same Idempotency-Key still usable. subagents sets the session's sub-agent setting at revision 1, validated as PUT /durable/sessions/{session_id}/subagents validates it; a retry must repeat it. model and thinking set the session's model, which a message or notification naming no model runs until a person's message names another; they are checked as a message's (422 durable_session_model_required for thinking without model), and a retry must repeat them.",
         "operationId": "createDurableSession",
         "parameters": [
           {
@@ -12707,7 +12707,7 @@
     },
     "/durable/sessions/spawn": {
       "post": {
-        "description": "Create a session once per owner, product and key. The caller must be the personal owner or an organization admin. Retries with the original scope return the same session in its current state, including when stopped. Spawn never wakes a session.",
+        "description": "Create a session once per owner, product and key. The caller must be the personal owner or an organization admin. Retries with the original scope return the same session in its current state, including when stopped. Spawn never wakes a session. model and thinking set the session's model, as on create, so its notifications can name none; they are not part of what a retry must repeat, and a retry naming them gives them to a session that has no model yet, leaving one it has.",
         "operationId": "spawnDurableSession",
         "requestBody": {
           "content": {
@@ -12991,6 +12991,304 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/agent-chats/{agent}/transcript": {
+      "get": {
+        "description": "The own chat of agent, one of the session's background agents as its agents list them in agent (404 durable_session_agent_not_found otherwise): the tasks it was given, its text and its tool calls by name, status and duration, as a turn's tools list them; never a tool's arguments or result. It covers every run that worked as the agent; agent in the answer gives the agent's title, whether a run of it works, and its runs' ids, as the session's agents list them. Entries come oldest first, each under a stable id, at most per_page (default 50, at most 200) and about 64 KiB a page, each text at most its first 16 KiB (truncated). next_cursor reads the next page and is present only while committed entries follow. While the agent runs, or a run of it is being started, the last page carries poll_cursor instead (empty to read from the start), which reads again from the first entry that may change, a running tool call or the live text it is writing (live; it counts against the page and waits for the next read when it does not fit), or from the end; such entries come back under the same id, so replace what you show by id, and drop a live entry a read no longer returns. An ended agent's last page has neither cursor. Whoever may read the session's turns may read it; a locked caller gets 403 durable_session_locked. 503 when the agent harness cannot serve transcripts now; a cursor this route did not return gets 400.",
+        "operationId": "getDurableSessionAgentTranscript",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The agent, as the session's agents list it in agent.",
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "description": "The agent, as the session's agents list it in agent.",
+              "maxLength": 15,
+              "pattern": "^[0-9]+$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor from an earlier page, to read the entries after it; omitted for the first.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from an earlier page, to read the entries after it; omitted for the first.",
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entries per page (default 50, max 200).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Entries per page (default 50, max 200).",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionAgentTranscriptWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A durable session's background agent's own transcript",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/agents/{agent_id}/stop": {
+      "post": {
+        "description": "Stops agent_id, one of the session's background agents (404 durable_session_agent_not_found otherwise), and answers 200 with the agent as the session's agents list it: stopped, with finished_at. Its author (the author of the message that started it) and whoever manages the session may stop it; anyone else on the session gets 403 durable_session_agent_stop_denied. The agent's model and connection calls are refused from then on, and its work stops at its next one; the session receives a short report that it was stopped. An agent that already ended is answered as it is, so a retry is safe.",
+        "operationId": "stopDurableSessionAgent",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The agent's id, as the session's agents list it.",
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "description": "The agent's id, as the session's agents list it.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionAgentWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop a durable session's background agent",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/archive": {
       "delete": {
         "description": "Unarchives the session for you alone and answers 204, also when it was not archived.",
@@ -13226,6 +13524,444 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/compaction": {
+      "put": {
+        "description": "Sets the session's compaction and answers 200 with it: auto, where the agent and its sub-agents summarize older context as it nears the model's window, or off, where they never do and a turn that fills the window fails. It applies from each message's next attempt, and to a sub-agent from its next task. Requires the same access as sending (403 durable_session_locked). Repeating it changes nothing.",
+        "operationId": "setDurableSessionCompaction",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionCompactionWire"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionCompactionWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set a durable session's compaction",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/connections/me": {
+      "get": {
+        "description": "Your own connections, as GET /durable/connections lists them, each with whether your messages in this session offer its tools when they name no connections: every one is on until you switch it off, including one you add later. Never another person's connections or choices. Whoever may send in the session may read it (403 otherwise, durable_session_locked for a locked member); 503 where connections are unavailable.",
+        "operationId": "getDurableSessionConnections",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "An ETag this answer had; a match answers 304 without a body.",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "An ETag this answer had; a match answers 304 without a body.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionConnectionChoiceWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your connections in a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "put": {
+        "description": "Switches off exactly the listed connections of yours for your messages in this session that name no connections, and every other one of yours on, and answers 200 as GET does. revision must be the one the read returned, which the change raises by one; any other answers 409 durable_session_connections_changed, except a repeat of the change that made the current choice, which answers 200. An id that is not one of your connections answers 422 connection_not_found with field disabled. A message naming connections keeps them, and a message keeps what it was sent with, as do the background agents it starts and their reports. With every connection off a message offers no connection tools, and then, as any message without tools, no sub-agents.",
+        "operationId": "setDurableSessionConnections",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionConnectionChoiceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionConnectionChoiceWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Switch your connections in a durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/mark-read": {
       "post": {
         "description": "Records that you have seen the session up to turn_id, one of its turns (404 otherwise), and answers 204. Send completed_at, the turn's completed_at as you displayed it, unless you saw the turn unfinished. Your read position moves to the earlier of completed_at and when the turn finished, or to when the turn was sent if completed_at is omitted or the turn has not finished, and never moves back. summary.unread is true while a turn finished after it. Requires access ok (403 durable_session_locked).",
@@ -13357,7 +14093,7 @@
     },
     "/durable/sessions/{session_id}/notify": {
       "post": {
-        "description": "The owner or an organization admin sends the next numbered event. Returns 202 and the turn location. Retry with the same event ID, sequence and payload after a lost response or busy session. An interrupted notification blocks later turns until the original author retries it, the workspace binding is invalidated or the session is stopped. A retry can replace an incomplete initial checkout, never one that was ready. Out-of-order or stopped sessions return 409. Notifications do not implicitly resume a stopped session.",
+        "description": "The owner or an organization admin sends the next numbered event. Returns 202 and the turn location. Retry with the same event ID, sequence and payload after a lost response or busy session. An interrupted notification blocks later turns until the original author retries it, the workspace binding is invalidated or the session is stopped. A retry can replace an incomplete initial checkout, never one that was ready. Out-of-order or stopped sessions return 409. Notifications do not implicitly resume a stopped session. model and thinking are checked as a message's; without model the notification runs the session's model and, without thinking either, its thinking (422 durable_session_model_required with field set to model while it has none, before anything is stored). A notification does not change the session's model.",
         "operationId": "notifyDurableSession",
         "parameters": [
           {
@@ -14907,7 +15643,7 @@
     },
     "/durable/sessions/{session_id}/scope": {
       "put": {
-        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer a member of the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary. Unchanged repos keep their edits. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
+        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer a member of the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary: added repos are cloned with Git, and unchanged repos keep their edits. A workspace that cannot reach the Git host, or one an earlier author who cannot pull an added repo worked in, takes no added repos (409 sandbox_fresh_required); dismiss it first. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again.",
         "operationId": "replaceDurableSessionScope",
         "parameters": [
           {
@@ -15189,6 +15925,152 @@
           }
         ],
         "summary": "Stop execution and discard the workspace without deleting history",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/subagents": {
+      "put": {
+        "description": "Replaces the session's sub-agent setting, the model and thinking level its people's messages give their sub-agents, and answers 200 with it. An omitted model or thinking inherits: the message's model, and the model's default level. Whoever may send in the session may change it (403 otherwise, durable_session_locked for a locked member). revision must be the session's subagents.revision, which the change raises by one; any other answers 409 durable_session_subagents_changed, except a repeat of the change that made the current setting, which answers 200 with it. model must be one GET /durable/models lists (422 durable_session_model_unavailable with field model), and thinking a level that model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking). A message that names subagent_model keeps it; otherwise the setting applies to each new message whose author could name its model, and else the message's model is inherited; the thinking level applies only when the sub-agents' model takes it. A message keeps what it resolved when it was sent.",
+        "operationId": "setDurableSessionSubagents",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionSubagentsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionSubagentsWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set a durable session's sub-agent model and thinking",
         "tags": [
           "durable-sessions"
         ]
@@ -15754,7 +16636,7 @@
         ]
       },
       "post": {
-        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Idempotency-Key is required. Retrying an interrupted turn with the same key, prompt and sandbox option resumes it if it is still the newest. Only one turn can be pending per session (409 chat_turn_pending). A workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied). model picks one of the models GET /durable/models lists (422 durable_session_model_unavailable for any other); without it the turn runs the default model. A retry must repeat the same model (409 idempotency_conflict otherwise). images adds at most 2 PNG, JPEG, GIF or WebP images, together at most 700 KiB decoded, whose bytes must be of their media_type (422 durable_session_images_invalid otherwise), for a model that takes images (422 durable_session_images_unsupported otherwise; 503 while the agent cannot take images). A retry must repeat the same images. The turn records only each image's media type and size; the images themselves are kept in the session's history, which the agent sees on later turns, until the session is deleted, and are never returned. The turn offers the tools of the sender's own connections (connections; by default all whose last check is ok, at most 10, where this region offers connection tools); never another member's. They run with the sender's tokens, their results reach the reply everyone in the session reads, and the turn's connections field says what listing each one found. A turn makes at most 50 connection tool calls. A turn with a workspace or connection tools may hand tasks to sub-agents, where this region offers them: each runs the turn's model, or subagent_model when the send names one (422 durable_session_model_unavailable for a model GET /durable/models does not list; 503 while sub-agents are unavailable), with the same tools, on the turn's 300 model calls and its payer; a retry must repeat subagent_model, and its answer reaches the reply; its calls appear in tools as subagent.",
+        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Idempotency-Key is required. Retrying an interrupted turn with the same key, prompt and sandbox option resumes it if it is still the newest. Only one turn can be pending per session (409 chat_turn_pending). A workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied). model picks one of the models GET /durable/models lists (422 durable_session_model_unavailable for any other) and becomes the session's model, with the message's thinking; without model the message runs the session's model, and without thinking either, the session's thinking while that model takes it (422 durable_session_model_required with field set to model while the session has none); there is no system-wide default. A retry must repeat the same model and thinking, or their absence (409 idempotency_conflict otherwise); it returns its turn, with the model it first ran, whatever the session's model has become. images adds at most 2 PNG, JPEG, GIF or WebP images, together at most 700 KiB decoded, whose bytes must be of their media_type (422 durable_session_images_invalid otherwise), for a model that takes images (422 durable_session_images_unsupported otherwise; 503 while the agent cannot take images). A retry must repeat the same images. The turn records only each image's media type and size; the images themselves are kept in the session's history, which the agent sees on later turns, until the session is deleted, and are never returned. The turn offers the tools of the sender's own connections (connections; by default all whose last check is ok and that the sender did not switch off for the session, at most 10, where this region offers connection tools); never another member's. They run with the sender's tokens, their results reach the reply everyone in the session reads, and the turn's connections field says what listing each one found. A turn makes at most 200 connection tool calls; a background agent a turn starts makes at most 100 of its own, counted apart. A turn with a workspace or connection tools may hand tasks to sub-agents, where this region offers them: each runs subagent_model when the send names one, else the session's subagents setting where its author could name that model, else the turn's model (422 durable_session_model_unavailable with field set to subagent_model for a model GET /durable/models does not list or this region cannot run; 503 while sub-agents are unavailable), with the same tools, on the turn's 300 model calls and its payer; a retry must repeat subagent_model, and its answer reaches the reply; its calls appear in tools as subagent.",
         "operationId": "sendDurableSessionTurn",
         "parameters": [
           {
@@ -77651,6 +78533,9 @@
           },
           "error": {
             "type": "string"
+          },
+          "field": {
+            "type": "string"
           }
         },
         "required": [
@@ -83832,9 +84717,103 @@
         ],
         "type": "object"
       },
+      "DurableSessionAgentChatWire": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "description": "The agent, as the session's agents list it in agent.",
+            "type": "string"
+          },
+          "running": {
+            "description": "A run of the agent is working.",
+            "type": "boolean"
+          },
+          "runs": {
+            "description": "The ids of the agent's runs, oldest first, as the session's agents list them.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "What the agent was first asked to do: its first run's title; may be empty.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "title",
+          "running",
+          "runs"
+        ],
+        "type": "object"
+      },
+      "DurableSessionAgentTranscriptWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionAgentTranscriptWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "agent": {
+            "allOf": [
+              {
+                "description": "The agent whose chat this is."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionAgentChatWire"
+              }
+            ]
+          },
+          "entries": {
+            "description": "The entries after cursor, oldest first: at most per_page, and about 64 KiB.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionTranscriptEntryWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Pass as cursor for the next page; present only while committed entries follow.",
+            "type": "string"
+          },
+          "poll_cursor": {
+            "description": "On the last page while the agent works (agent.running, or a run the harness is starting): pass as cursor to read again from the first entry that may change (a running tool call or the live text), or from where the page ended; empty to read from the start. Absent once the agent ended.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries",
+          "agent"
+        ],
+        "type": "object"
+      },
       "DurableSessionAgentWire": {
         "additionalProperties": false,
         "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionAgentWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "agent": {
+            "description": "The agent the run worked as: a turn that continues an agent starts a run with the same agent, and those runs share one transcript (GET .../agent-chats/{agent}/transcript).",
+            "type": "string"
+          },
           "calls": {
             "description": "How many model calls it made, of its 300.",
             "format": "int64",
@@ -83847,6 +84826,11 @@
           },
           "id": {
             "description": "The agent run's ULID.",
+            "type": "string"
+          },
+          "reported_at": {
+            "description": "When its report was handed to the session's agent, or when that was refused, as when the session stopped first. Absent until then; once set, nothing more of this agent is reported.",
+            "format": "date-time",
             "type": "string"
           },
           "started_at": {
@@ -83871,6 +84855,16 @@
           "title": {
             "description": "What the agent was asked to do, as the turn's model put it; may be empty.",
             "type": "string"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "description": "The tokens its model calls used so far. Absent while none is recorded."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTokenUsageWire"
+              }
+            ]
           }
         },
         "required": [
@@ -83879,7 +84873,211 @@
           "status",
           "started_by_turn",
           "started_at",
-          "calls"
+          "calls",
+          "agent"
+        ],
+        "type": "object"
+      },
+      "DurableSessionCompactionWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionCompactionWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "mode": {
+            "description": "auto when the agent summarizes older context as it nears its model's window, off when it never does; a session starts with auto.",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "DurableSessionConnectionChoiceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionConnectionChoiceInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "disabled": {
+            "description": "Your connections to switch off in this session, every other one of yours on; an id that is not one of your connections is refused (422 connection_not_found with field disabled).",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "revision": {
+            "description": "The revision this change replaces, as the last read returned it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "disabled",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionConnectionChoiceWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionConnectionChoiceWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "connections": {
+            "description": "Your connections, as GET /durable/connections lists them; never another person's.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionConnectionSwitchWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "revision": {
+            "description": "Raised by each change; a change names the revision it replaces.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionConnectionSwitchWire": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "allOf": [
+              {
+                "description": "The last reachability check."
+              },
+              {
+                "$ref": "#/components/schemas/DurableConnectionCheckWire"
+              }
+            ]
+          },
+          "enabled": {
+            "description": "Whether a message of yours that names no connections offers its tools here, while its last check is ok. A connection you add later is on.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The connection's ULID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The label the person chose.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "check",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "DurableSessionContextBreakdownWire": {
+        "additionalProperties": false,
+        "properties": {
+          "cache_read": {
+            "description": "Input tokens read from the provider's cache.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cache_write": {
+            "description": "Input tokens written to the provider's cache.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "input": {
+            "description": "Input tokens not read from or written to the cache.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "output": {
+            "description": "The response's output tokens.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cache_read",
+          "input",
+          "cache_write",
+          "output"
+        ],
+        "type": "object"
+      },
+      "DurableSessionContextWire": {
+        "additionalProperties": false,
+        "properties": {
+          "breakdown": {
+            "allOf": [
+              {
+                "description": "used by kind of token."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionContextBreakdownWire"
+              }
+            ]
+          },
+          "measured_at": {
+            "description": "When the turn that measured it ended.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "percent": {
+            "description": "used as a percentage of window, to one decimal; absent without window.",
+            "format": "double",
+            "type": "number"
+          },
+          "used": {
+            "description": "Tokens in the context as of the session's last model response: that response's input, cache read and cache write tokens plus its output.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "window": {
+            "description": "The context window of the model that answered, in tokens; absent when unknown.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "breakdown",
+          "measured_at"
         ],
         "type": "object"
       },
@@ -83893,6 +85091,10 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "model": {
+            "description": "The session's model until a person's message names another, one GET /durable/models lists (422 durable_session_model_unavailable for any other). If omitted, the session has none until a message names one. A retry must repeat it.",
             "type": "string"
           },
           "owner": {
@@ -83915,6 +85117,21 @@
               "array",
               "null"
             ]
+          },
+          "subagents": {
+            "allOf": [
+              {
+                "description": "The session's sub-agent model and thinking, at revision 1; omit to inherit each message's. A retry must repeat it."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionSubagentsBody"
+              }
+            ]
+          },
+          "thinking": {
+            "description": "The thinking level that goes with model, one of its thinking_levels in GET /durable/models (422 durable_session_thinking_unsupported otherwise; 422 durable_session_model_required without model). If omitted, the model's default. A retry must repeat it.",
+            "maxLength": 32,
+            "type": "string"
           }
         },
         "required": [
@@ -84057,7 +85274,7 @@
         "additionalProperties": false,
         "properties": {
           "default": {
-            "description": "True for the model a send without a model runs.",
+            "description": "Always false: no model is a default; a send names its model or runs its session's.",
             "type": "boolean"
           },
           "id": {
@@ -84071,6 +85288,16 @@
           "publisher": {
             "description": "Company that made the model.",
             "type": "string"
+          },
+          "thinking_levels": {
+            "description": "The thinking levels a send or a sub-agent setting may name for this model, lowest first; absent for a model that takes none.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -84232,6 +85459,87 @@
         ],
         "type": "object"
       },
+      "DurableSessionSubagentsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "description": "A model GET /durable/models lists (422 durable_session_model_unavailable with field model otherwise); omit to inherit each message's model.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "thinking": {
+            "description": "A thinking level the model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking otherwise); omit for the model's default.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DurableSessionSubagentsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionSubagentsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "model": {
+            "description": "A model GET /durable/models lists (422 durable_session_model_unavailable with field model otherwise); omit to inherit each message's model.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision this change replaces, as the session read last returned it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "thinking": {
+            "description": "A thinking level the model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking otherwise); omit for the model's default.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionSubagentsWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionSubagentsWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "model": {
+            "description": "The model its people's messages give their sub-agents, one GET /durable/models lists; absent to inherit the message's model.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "Raised by each change; a change names the revision it replaces.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "thinking": {
+            "description": "The thinking level of those sub-agents, one their model takes; absent for the model's default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
       "DurableSessionSummaryWire": {
         "additionalProperties": false,
         "properties": {
@@ -84250,7 +85558,7 @@
             "type": "boolean"
           },
           "working": {
-            "description": "True while a turn is pending and has not been interrupted.",
+            "description": "True while a turn is pending and has not been interrupted, or a background agent is running.",
             "type": "boolean"
           }
         },
@@ -84307,6 +85615,116 @@
         ],
         "type": "object"
       },
+      "DurableSessionTokenUsageWire": {
+        "additionalProperties": false,
+        "properties": {
+          "tokens": {
+            "allOf": [
+              {
+                "description": "The tokens of the model calls, by kind."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTokensWire"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "DurableSessionTokensWire": {
+        "additionalProperties": false,
+        "properties": {
+          "cache_creation_tokens": {
+            "description": "Cache writes, all TTLs combined.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cache_read_tokens": {
+            "description": "Cache reads.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "description": "Input tokens, without cache reads or the cache writes cache_creation_tokens counts.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "description": "Output tokens.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_tokens": {
+            "description": "The sum of the four.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cache_creation_tokens",
+          "cache_read_tokens",
+          "total_tokens"
+        ],
+        "type": "object"
+      },
+      "DurableSessionTranscriptEntryWire": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_ms": {
+            "description": "How long a finished tool call took, in milliseconds.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The entry's stable id. A running tool call and live text are returned again under the same id by a read from poll_cursor: replace the entry you show.",
+            "type": "string"
+          },
+          "live": {
+            "description": "The text the agent is writing: only ever the last entry, while it runs; a read from poll_cursor returns it again, as it grows, until it is committed as an entry of its own.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "A tool call's tool. Its arguments and result are not returned.",
+            "type": "string"
+          },
+          "status": {
+            "description": "A tool call's state, as a turn's tools list it.",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "A task's or text's words. Absent for a tool call.",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "The text keeps only its first 16 KiB.",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "task: a task the agent was given; text: its text; tool: one tool call.",
+            "enum": [
+              "task",
+              "text",
+              "tool"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
       "DurableSessionTriggerWire": {
         "additionalProperties": false,
         "properties": {
@@ -84354,7 +85772,7 @@
             "type": "string"
           },
           "connections": {
-            "description": "The caller's connections whose tools the turn offers, at most 10; an empty list offers none. If omitted, all of the caller's connections whose last check is ok, the 10 newest, when this region offers connection tools, and none otherwise. Only the sender's own connections are ever used, whoever owns the session: an id that is not one of yours is refused (422 connection_not_found), and a list naming any where connection tools are not available gets 503 connections_unavailable. The tools run with your tokens, and their results reach the reply everyone in the session reads. An explicit list is part of the request Idempotency-Key covers.",
+            "description": "The caller's connections whose tools the turn offers, at most 10; an empty list offers none. If omitted, all of the caller's connections whose last check is ok and that they did not switch off for this session (PUT /durable/sessions/{session_id}/connections/me), the 10 newest, when this region offers connection tools, and none otherwise. Only the sender's own connections are ever used, whoever owns the session: an id that is not one of yours is refused (422 connection_not_found), and a list naming any where connection tools are not available gets 503 connections_unavailable. The tools run with your tokens, and their results reach the reply everyone in the session reads. An explicit list is part of the request Idempotency-Key covers.",
             "items": {
               "type": "string"
             },
@@ -84372,7 +85790,7 @@
             ]
           },
           "model": {
-            "description": "The model this turn runs, one GET /durable/models lists. If omitted, the default model.",
+            "description": "The model this turn runs, one GET /durable/models lists; it becomes the session's model. If omitted, the session's model (422 durable_session_model_required while it has none); there is no system-wide default.",
             "type": "string"
           },
           "prompt": {
@@ -84386,6 +85804,11 @@
           "subagent_model": {
             "description": "The model the turn's sub-agents run, one GET /durable/models lists (422 durable_session_model_unavailable for any other). If omitted, they run the turn's model. Sub-agents bill the same payer and share the turn's model calls. A retry must repeat it.",
             "maxLength": 200,
+            "type": "string"
+          },
+          "thinking": {
+            "description": "The thinking level the turn's model runs at, one of the model's thinking_levels in GET /durable/models (422 durable_session_thinking_unsupported with field thinking otherwise). If omitted with model, the model's own default; if both are omitted, the session's thinking. A retry must repeat it.",
+            "maxLength": 32,
             "type": "string"
           }
         },
@@ -84413,6 +85836,35 @@
         },
         "required": [
           "prompt"
+        ],
+        "type": "object"
+      },
+      "DurableSessionUsageWire": {
+        "additionalProperties": false,
+        "properties": {
+          "subagents": {
+            "allOf": [
+              {
+                "description": "The tokens of its background agents' model calls. Absent while none is recorded."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTokenUsageWire"
+              }
+            ]
+          },
+          "tokens": {
+            "allOf": [
+              {
+                "description": "The tokens of the session's own messages' model calls, reports of its agents and foreground sub-agents included, by kind."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTokensWire"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tokens"
         ],
         "type": "object"
       },
@@ -84469,6 +85921,26 @@
               "null"
             ]
           },
+          "compaction": {
+            "allOf": [
+              {
+                "description": "The session's compaction setting; PUT /durable/sessions/{session_id}/compaction changes it. Only on get, with access ok."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionCompactionWire"
+              }
+            ]
+          },
+          "context": {
+            "allOf": [
+              {
+                "description": "How full the session's context is as of its last model response a turn measured. Only on get, with access ok, once a turn measured it."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionContextWire"
+              }
+            ]
+          },
           "created_at": {
             "description": "When the session was created.",
             "format": "date-time",
@@ -84480,6 +85952,10 @@
           },
           "id": {
             "description": "The session's ULID.",
+            "type": "string"
+          },
+          "model": {
+            "description": "The session's model: the latest person's message's, else the one its create named. A message or notification naming no model runs it. Absent while there is none.",
             "type": "string"
           },
           "owner": {
@@ -84512,6 +85988,16 @@
               "null"
             ]
           },
+          "subagents": {
+            "allOf": [
+              {
+                "description": "The sub-agent model and thinking its people's messages use unless a message names subagent_model; PUT /durable/sessions/{session_id}/subagents changes it."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionSubagentsWire"
+              }
+            ]
+          },
           "summary": {
             "allOf": [
               {
@@ -84532,6 +86018,10 @@
               "null"
             ]
           },
+          "thinking": {
+            "description": "The thinking level that goes with model: the latest person's message's, else its create's. A message naming neither model nor thinking runs it. Absent for the model's default.",
+            "type": "string"
+          },
           "trigger": {
             "allOf": [
               {
@@ -84539,6 +86029,16 @@
               },
               {
                 "$ref": "#/components/schemas/DurableSessionTriggerWire"
+              }
+            ]
+          },
+          "usage": {
+            "allOf": [
+              {
+                "description": "The tokens the session's model calls used: its own, and its background agents' apart, so a client can show both with and without them. Only on get, with access ok; absent while none is recorded."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionUsageWire"
               }
             ]
           },
@@ -84561,7 +86061,8 @@
           "scope",
           "people",
           "teams",
-          "access"
+          "access",
+          "subagents"
         ],
         "type": "object"
       },
@@ -96284,6 +97785,10 @@
             "pattern": "^[!-~]+$",
             "type": "string"
           },
+          "model": {
+            "description": "The model the turn runs, one GET /durable/models lists (422 durable_session_model_unavailable for any other). If omitted, the session's model; without one, 422 durable_session_model_required. A retry must repeat it.",
+            "type": "string"
+          },
           "prompt": {
             "description": "Message from the product, at most 8000 characters.",
             "type": "string"
@@ -96298,6 +97803,11 @@
             "maximum": 9007199254740991,
             "minimum": 1,
             "type": "integer"
+          },
+          "thinking": {
+            "description": "The thinking level the turn's model runs at, one of the model's thinking_levels in GET /durable/models (422 durable_session_thinking_unsupported otherwise). If omitted with model, the model's default; if both are omitted, the session's thinking. A retry must repeat it.",
+            "maxLength": 32,
+            "type": "string"
           }
         },
         "required": [
@@ -96889,6 +98399,10 @@
             "pattern": "^[!-~]+$",
             "type": "string"
           },
+          "model": {
+            "description": "The session's model until a person's message names another, one GET /durable/models lists (422 durable_session_model_unavailable for any other). If omitted, the session has none until a message names one. A retry must repeat it.",
+            "type": "string"
+          },
           "owner": {
             "allOf": [
               {
@@ -96916,6 +98430,11 @@
               "array",
               "null"
             ]
+          },
+          "thinking": {
+            "description": "The thinking level that goes with model, one of its thinking_levels in GET /durable/models (422 durable_session_thinking_unsupported otherwise; 422 durable_session_model_required without model). If omitted, the model's default. A retry must repeat it.",
+            "maxLength": 32,
+            "type": "string"
           }
         },
         "required": [
@@ -101907,6 +103426,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "agent_ids": {
+            "description": "On a report turn, the ids of the agents it reports, as the session's agents lists them.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "author_id": {
             "description": "The account that sent the prompt.",
             "type": "string"
@@ -101949,6 +103478,13 @@
               "null"
             ]
           },
+          "kind": {
+            "description": "agent_report for a turn that reports background agents that finished, which their author sends and the agent answers; absent for a message. Its prompt is empty.",
+            "enum": [
+              "agent_report"
+            ],
+            "type": "string"
+          },
           "model": {
             "description": "The model the turn runs with.",
             "type": "string"
@@ -101985,7 +103521,15 @@
             ]
           },
           "subagent_model": {
-            "description": "The model the turn's sub-agents run, when the send chose one; otherwise they run model.",
+            "description": "The model the turn's sub-agents run, when the send or the session's sub-agent setting chose one; otherwise they run model.",
+            "type": "string"
+          },
+          "subagent_thinking": {
+            "description": "The thinking level the turn's sub-agents run with: the session's sub-agent setting's when their model takes it, else the turn's own thinking when they run its model; absent for the model's default.",
+            "type": "string"
+          },
+          "thinking": {
+            "description": "The thinking level the send chose for model; absent for the model's default. A report turn takes its starting turn's.",
             "type": "string"
           },
           "tools": {
@@ -102001,6 +103545,16 @@
           "tools_truncated": {
             "description": "True when more tool calls ran than tools lists.",
             "type": "boolean"
+          },
+          "usage": {
+            "allOf": [
+              {
+                "description": "The tokens the turn's model calls used so far, its foreground sub-agents' included. Absent while none is recorded."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTokenUsageWire"
+              }
+            ]
           }
         },
         "required": [
