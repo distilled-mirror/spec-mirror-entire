@@ -12705,6 +12705,152 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/owners": {
+      "get": {
+        "description": "The owners you can pick for a new durable session: personal is whether your own account can pay, and org_ids are the organizations you are a member of (owner, admin or member) whose payer can pay, as Core answers now. It shows no balance or plan and changes nothing; creating a session and sending to it check again, including the owner's region (409 wrong_cell). Pages go over the organizations you are a member of in ascending order of ID, and each asks Core about at most per_page of them (default and max 20), so a page can list fewer organizations than per_page, or none, and still have next_cursor: follow it until it is absent. next_cursor is present only while another organization you are a member of remains. Every page repeats personal. A payer Core cannot answer for in time is left out and the page has incomplete true; a payer that cannot pay is left out without it. Responses are not cached (Cache-Control no-store).",
+        "operationId": "listDurableSessionOwners",
+        "parameters": [
+          {
+            "description": "next_cursor from the previous page; omit it for the first.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from the previous page; omit it for the first.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Organizations checked per page (default 20, max 20).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Organizations checked per page (default 20, max 20).",
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionOwnersWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The owners you can pick for a new durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/spawn": {
       "post": {
         "description": "Create a session once per owner, product and key. The caller must be the personal owner or an organization admin. Retries with the original scope return the same session in its current state, including when stopped. Spawn never wakes a session. model and thinking set the session's model, as on create, so its notifications can name none; they are not part of what a retry must repeat, and a retry naming them gives them to a session that has no model yet, leaving one it has.",
@@ -12854,7 +13000,7 @@
     },
     "/durable/sessions/{session_id}": {
       "get": {
-        "description": "One durable session: its owner, scope and people, and the caller's access. A session without a live grant for the caller is not found, even for its owner. On an organization's session, everyone, its admins included, is on it only while they are a current member of the organization (owner, admin or member); access to one of its projects or repos alone is not enough. Anyone who is not an admin must also have been added to it or be in a team on its list. Every session requires a live grant. The personal owner and organization admins are exempt from scope checks; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns. It carries viewer, your own pin and archive state. With include=summary and access ok, the response also includes the title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position. With access ok, a session that has background sub-agents lists them in agents.",
+        "description": "One durable session: its owner, scope and people, and the caller's access. A session without a live grant for the caller is not found, even for its owner. On an organization's session, everyone, its admins included, is on it only while they are a current member of the organization (owner, admin or member); access to one of its projects or repos alone is not enough. Anyone who is not an admin must also have been added to it or be in a team on its list. Every session requires a live grant. The personal owner and organization admins are exempt from scope checks; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns. It carries viewer, your own pin and archive state. With include=summary and access ok, the response also includes the title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position. With include=people, the existing people list includes available public profiles even when locked. A profile does not confirm access: a failed grant can leave a person listed. With access ok, a session that has background sub-agents lists them in agents. A session with published inherited history and access ok includes has_inherited_history: true.",
         "operationId": "getDurableSession",
         "parameters": [
           {
@@ -12868,14 +13014,15 @@
             }
           },
           {
-            "description": "Set to summary for the title and turn activity if you can read the session.",
+            "description": "Set to summary for the title and turn activity if you can read the session, or people for public profiles on the access list.",
             "explode": false,
             "in": "query",
             "name": "include",
             "schema": {
-              "description": "Set to summary for the title and turn activity if you can read the session.",
+              "description": "Set to summary for the title and turn activity if you can read the session, or people for public profiles on the access list.",
               "enum": [
-                "summary"
+                "summary",
+                "people"
               ],
               "type": "string"
             }
@@ -12890,7 +13037,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -13007,12 +13161,12 @@
             }
           },
           {
-            "description": "The agent, as the session's agents list it in agent.",
+            "description": "The agent number in the session's agents or forked_agents.",
             "in": "path",
             "name": "agent",
             "required": true,
             "schema": {
-              "description": "The agent, as the session's agents list it in agent.",
+              "description": "The agent number in the session's agents or forked_agents.",
               "maxLength": 15,
               "pattern": "^[0-9]+$",
               "type": "string"
@@ -13526,7 +13680,7 @@
     },
     "/durable/sessions/{session_id}/compact": {
       "post": {
-        "description": "Summarizes the session's conversation now, whatever its compaction setting, and answers 202 with a pending turn of kind compaction and an empty prompt, as a send answers with its turn; read the turn at Location until it is terminal. It succeeds with Compacted., or with a reply saying there was nothing to compact; the session read then has context_since compaction until the next turn measures the context. The summary is made with the model of the latest turn that made a model call, which the turn names, on one model call admitted and paid as a send of that model is (403 with a billing_ code when the session's owner cannot pay, 503 when that cannot be checked or the agent cannot compact now). Idempotency-Key is required; a retry with the same key answers with the turn as it was accepted, with Idempotency-Replayed: true, whatever the agent can do now, and carries on an interrupted one, as a send's retry does; a key used for a message returns 409 idempotency_conflict. Only one turn can be pending per session (409 chat_turn_pending, and a send meanwhile gets the same). A compaction takes no steers (409 durable_session_steer_refused); canceling it leaves the conversation as it was. Requires the same access as sending (403 durable_session_locked).",
+        "description": "Summarizes the session's conversation now, whatever its compaction setting, and answers 202 with a pending turn of kind compaction and an empty prompt, as a send answers with its turn; read the turn at Location until it is terminal. It succeeds with Compacted., or with a reply saying there was nothing to compact; the session read then has context_since compaction until the next turn measures the context. The summary is made with the model of the latest turn that made a model call, which the turn names, on one model call admitted and paid as a send of that model is (403 with a billing_ code when the session's owner cannot pay, 503 when that cannot be checked or the agent cannot compact now). Idempotency-Key is required; a retry with the same key answers with the turn as it was accepted, with Idempotency-Replayed: true, whatever the agent can do now, and carries on an interrupted one, as a send's retry does; a key used for a message returns 409 idempotency_conflict. Only one turn can be pending per session (409 chat_turn_pending, and a send meanwhile gets the same). A compaction takes no steers (409 durable_session_steer_refused); canceling it leaves the conversation as it was. Requires the same access as sending (403 durable_session_locked). Like a message, it does not go ahead of waiting messages (409 durable_session_messages_waiting).",
         "operationId": "compactDurableSession",
         "parameters": [
           {
@@ -14123,6 +14277,312 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/events": {
+      "get": {
+        "description": "Send Accept: text/event-stream. Requires the same account bearer and live read access as a session read. Returns 503 for an unavailable event source. Each ready event ({}) starts a new subscription: refresh all authoritative views. A changed event contains only a domains array (session, turns, waiting, agents, progress); refresh those views. Hints coalesce and carry no content or replay IDs. A denied event ({}) ends access: discard protected views and stop. On other disconnects, including login token expiry, reconnect with valid credentials and refresh on ready.",
+        "operationId": "durableSessionEvents",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Request text/event-stream for server-sent events.",
+            "in": "header",
+            "name": "Accept",
+            "schema": {
+              "description": "Request text/event-stream for server-sent events.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent refresh hints for the session."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Watch a durable session for changes",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/inherited-transcript": {
+      "get": {
+        "description": "Read the history copied into this session at its fork point, oldest first. The order is fixed; no selectable sort or filters are supported. Only the destination session's read access is required. Later turns are separate. Pass next_cursor as cursor for the next page (default 50, maximum 200 entries). Use only fork_entry_id to select a fork point. A session without published inherited history returns 404, a locked session 403, an invalid cursor 400 and an unavailable transcript 503.",
+        "operationId": "getDurableSessionInheritedTranscript",
+        "parameters": [
+          {
+            "description": "An ETag for this page. A match after authorization returns 304 without a body.",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "An ETag for this page. A match after authorization returns 304 without a body.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The destination session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The destination session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The next_cursor from an earlier page of this session's inherited history.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The next_cursor from an earlier page of this session's inherited history.",
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of entries to return (default 50).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Maximum number of entries to return (default 50).",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionInheritedTranscriptWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read a durable session's inherited transcript",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/mark-read": {
       "post": {
         "description": "Records that you have seen the session up to turn_id, one of its turns (404 otherwise), and answers 204. Send completed_at, the turn's completed_at as you displayed it, unless you saw the turn unfinished. Your read position moves to the earlier of completed_at and when the turn finished, or to when the turn was sent if completed_at is omitted or the turn has not finished, and never moves back. summary.unread is true while a turn finished after it. Requires access ok (403 durable_session_locked).",
@@ -14580,7 +15040,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -14978,7 +15445,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -15514,6 +15988,173 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/sandbox/repos/{repo_id}/branches": {
+      "get": {
+        "description": "Checks one page of server heads (per_page defaults to 30, range 1–100) for branches with full tip IDs, without starting or changing the workspace. Requires session read access and live pull on the scoped repository on every page. Only names supported by the workspace are listed. The cursor indicates more server heads, not necessarily more supported names. Follow next_cursor even on an empty page until omitted.",
+        "operationId": "listDurableSessionSandboxBranches",
+        "parameters": [
+          {
+            "description": "Server heads checked per page (default 30, max 100).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Server heads checked per page (default 30, max 100).",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Public repo_ ID from the session's scope.",
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "description": "Public repo_ ID from the session's scope.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The preceding page's next_cursor for this session and repository.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The preceding page's next_cursor for this session and repository.",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionBranchesOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List server branches for a scoped repository",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/sandbox/resume": {
       "post": {
         "description": "Restarts compute from the saved workspace filesystem, not the previous processes. Requires access to previously checked-out repos (403 sandbox_access_denied). The caller must still have access to the whole scope even as personal owner or organization admin; the session's payer must be able to pay.",
@@ -15837,7 +16478,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -15981,7 +16629,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -16409,7 +17064,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -16797,7 +17459,7 @@
         ]
       },
       "post": {
-        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Idempotency-Key is required. Retrying an interrupted turn with the same key, prompt and sandbox option resumes it if it is still the newest. Only one turn can be pending per session (409 chat_turn_pending). A workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied). model picks one of the models GET /durable/models lists (422 durable_session_model_unavailable for any other) and becomes the session's model, with the message's thinking; without model the message runs the session's model, and without thinking either, the session's thinking while that model takes it (422 durable_session_model_required with field set to model while the session has none); there is no system-wide default. A retry must repeat the same model and thinking, or their absence (409 idempotency_conflict otherwise); it returns its turn, with the model it first ran, whatever the session's model has become. images adds at most 2 PNG, JPEG, GIF or WebP images, together at most 700 KiB decoded, whose bytes must be of their media_type (422 durable_session_images_invalid otherwise), for a model that takes images (422 durable_session_images_unsupported otherwise; 503 while the agent cannot take images). A retry must repeat the same images. The turn records only each image's media type and size; the images themselves are kept in the session's history, which the agent sees on later turns, until the session is deleted, and are never returned. The turn offers the tools of the sender's own connections (connections; by default all whose last check is ok and that the sender did not switch off for the session, at most 10, where this region offers connection tools); never another member's. They run with the sender's tokens, their results reach the reply everyone in the session reads, and the turn's connections field says what listing each one found. A turn makes at most 200 connection tool calls; a background agent a turn starts makes at most 100 of its own, counted apart. A turn with a workspace or connection tools may hand tasks to sub-agents, where this region offers them: each runs subagent_model when the send names one, else the session's subagents setting where its author could name that model, else the turn's model (422 durable_session_model_unavailable with field set to subagent_model for a model GET /durable/models does not list or this region cannot run; 503 while sub-agents are unavailable), with the same tools, on the turn's 300 model calls and its payer; a retry must repeat subagent_model, and its answer reaches the reply; its calls appear in tools as subagent.",
+        "description": "Sends a message to a durable session as the caller and returns 202 with the pending turn, which records the caller as its author; the agent answers it in the session's one conversation, which holds the earlier messages by everyone, and the reply is stored even if the client disconnects. Idempotency-Key is required. Retrying an interrupted turn with the same key, prompt and sandbox option resumes it if it is still the newest. Only one turn can be pending per session (409 chat_turn_pending). While no turn is pending but messages wait in the session (GET /durable/sessions/{session_id}/waiting-messages), a new message does not go ahead of them: it is refused with 409 durable_session_messages_waiting, to be added to them instead (POST /durable/sessions/{session_id}/waiting-messages); held messages alone do not refuse it. An Idempotency-Key starting with waiting: is reserved for waiting messages (400). A workspace operation in progress blocks new sends (409 sandbox_busy), and a new message is refused with 403 and a billing_ code when the session's owner (the account for a personal session, the organization for an org session) cannot pay, or with 503 when that cannot be checked or the agent cannot answer now. Requires access ok (403 durable_session_locked). Sandbox turns require access to previously checked-out repos as well (403 sandbox_access_denied). model picks one of the models GET /durable/models lists (422 durable_session_model_unavailable for any other) and becomes the session's model, with the message's thinking; without model the message runs the session's model, and without thinking either, the session's thinking while that model takes it (422 durable_session_model_required with field set to model while the session has none); there is no system-wide default. A retry must repeat the same model and thinking, or their absence (409 idempotency_conflict otherwise); it returns its turn, with the model it first ran, whatever the session's model has become. images adds at most 2 PNG, JPEG, GIF or WebP images, together at most 700 KiB decoded, whose bytes must be of their media_type (422 durable_session_images_invalid otherwise), for a model that takes images (422 durable_session_images_unsupported otherwise; 503 while the agent cannot take images). A retry must repeat the same images. The turn records only each image's media type and size; the images themselves are kept in the session's history, which the agent sees on later turns, until the session is deleted, and are never returned. The turn offers the tools of the sender's own connections (connections; by default all whose last check is ok and that the sender did not switch off for the session, at most 10, where this region offers connection tools); never another member's. They run with the sender's tokens, their results reach the reply everyone in the session reads, and the turn's connections field says what listing each one found. A turn makes at most 200 connection tool calls; a background agent a turn starts makes at most 100 of its own, counted apart. A turn with a workspace or connection tools may hand tasks to sub-agents, where this region offers them: each runs subagent_model when the send names one, else the session's subagents setting where its author could name that model, else the turn's model (422 durable_session_model_unavailable with field set to subagent_model for a model GET /durable/models does not list or this region cannot run; 503 while sub-agents are unavailable), with the same tools, on the turn's 300 model calls and its payer; a retry must repeat subagent_model, and its answer reaches the reply; its calls appear in tools as subagent.",
         "operationId": "sendDurableSessionTurn",
         "parameters": [
           {
@@ -17250,7 +17912,7 @@
     },
     "/durable/sessions/{session_id}/turns/{turn_id}/steer": {
       "post": {
-        "description": "Sends a message as the caller into turn_id, one of the session's turns (404 otherwise), while it is pending and running, and answers 202 with the turn and its steers. The agent reads the message at its next step, and the turn's one reply answers the prompt and its steers. Idempotency-Key is required; a retry with the same key and prompt answers as the first did, with Idempotency-Replayed: true, without a second steer. A new steer is refused with 403 and a billing_ code when the session's owner cannot pay, or 503 when that cannot be checked, as for sending. A turn that has finished, was canceled, was interrupted or has less than a minute of its run left gets 409 chat_turn_not_pending, and a turn whose run has already ended or a harness that cannot steer gets 409 durable_session_steer_refused: send the message as a new turn instead. A turn takes at most 10 steers (409 durable_session_steer_limit). A turn that uses the workspace can be steered only by its author (409 durable_session_turn_uses_workspace for anyone else), who needs, checked at the steer as for a send that uses the workspace, access to everything in the scope (403 durable_session_scope_no_access) and to everything the workspace held before (403 sandbox_access_denied); 503 when that cannot be checked, and 409 durable_session_changed when the scope changed meanwhile. A product's session takes no steers (409 durable_session_product_bound). A turn that uses its author's connections can be steered only by its author (409 durable_session_steer_author_only): its runs call those connections' tools with the author's tokens. 503 when the steer could not be delivered; retry with the same key. Requires the same access as sending (403 durable_session_locked).",
+        "description": "Sends a message as the caller into turn_id, one of the session's turns (404 otherwise), while it is pending and running, and answers 202 with the turn and its steers. The agent reads the message at its next step, and the turn's one reply answers the prompt and its steers. Idempotency-Key is required; a retry with the same key, prompt and images answers as the first did, with Idempotency-Replayed: true, without a second steer. Images have the same limits as a send (422 durable_session_images_invalid); a harness or running model that cannot steer with images gets 409 durable_session_steer_refused. A new steer is refused with 403 and a billing_ code when the session's owner cannot pay, or 503 when that cannot be checked, as for sending. A turn that has finished, was canceled, was interrupted or has less than a minute of its run left gets 409 chat_turn_not_pending, and a turn whose run has already ended or a harness that cannot steer gets 409 durable_session_steer_refused: send the message as a new turn instead. A turn takes at most 10 steers (409 durable_session_steer_limit). A turn that uses the workspace can be steered only by its author (409 durable_session_turn_uses_workspace for anyone else), who needs, checked at the steer as for a send that uses the workspace, access to everything in the scope (403 durable_session_scope_no_access) and to everything the workspace held before (403 sandbox_access_denied); 503 when that cannot be checked, and 409 durable_session_changed when the scope changed meanwhile. A product's session takes no steers (409 durable_session_product_bound). A turn that uses its author's connections can be steered only by its author (409 durable_session_steer_author_only): its runs call those connections' tools with the author's tokens. 503 when the steer could not be delivered; retry with the same key. Requires the same access as sending (403 durable_session_locked).",
         "operationId": "steerDurableSessionTurn",
         "parameters": [
           {
@@ -17274,12 +17936,12 @@
             }
           },
           {
-            "description": "Required. Reuse it with the same prompt to retry a steer; a different prompt returns 409. Scoped to the account and the turn.",
+            "description": "Required. Reuse it with the same prompt and images to retry a steer; a different prompt or images returns 409. Scoped to the account and the turn.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
             "schema": {
-              "description": "Required. Reuse it with the same prompt to retry a steer; a different prompt returns 409. Scoped to the account and the turn.",
+              "description": "Required. Reuse it with the same prompt and images to retry a steer; a different prompt or images returns 409. Scoped to the account and the turn.",
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
@@ -17426,7 +18088,7 @@
     },
     "/durable/sessions/{session_id}/waiting-messages": {
       "get": {
-        "description": "The session's messages waiting, held or being sent, by everyone, in the order they were added, a page at a time: per_page (default 30, max 100) and cursor, the next_cursor of the previous page. Everyone who can read the session sees each message's kind, state, author and text and how many images it carries; only its author also gets own, what it runs with. No one gets its images' content. Requires access to read the session (403 durable_session_locked).",
+        "description": "The session's messages waiting, held or being sent, by everyone, in the order they were added, a page at a time: per_page (default 30, max 100) and cursor, the next_cursor of the previous page. Everyone who can read the session sees each message's kind, state, author and text and how many images it carries; only its author also gets own, what it runs with. No one gets its images' content. Requires access to read the session (403 durable_session_locked). A held message shows why in held_reason: edited, stopped, reply_failed, or the code that refused it when it was sent.",
         "operationId": "listDurableSessionWaitingMessages",
         "parameters": [
           {
@@ -17572,7 +18234,7 @@
         ]
       },
       "post": {
-        "description": "Adds a message from the caller to the session's waiting messages and answers 201 with it. In this version nothing sends a waiting message: it waits with the session, in the order it was added, until its author removes it or takes it back. kind records whether it is meant to steer the running reply (next) or to follow it (later). The body names what a send names, checked as a send checks it, with the same codes: a prompt of at most 8000 characters (400), model, thinking and subagent_model (422 durable_session_model_unavailable, durable_session_thinking_unsupported, durable_session_model_required when the message names no model and the session has none), at most 2 images, together at most 700 KiB decoded (422 durable_session_images_invalid), and connections the caller owns and can use at the add (422 durable_session_connections_invalid, 503 connections_unavailable). A message naming no model keeps the session's model and thinking level as they are at the add. Idempotency-Key is required; a retry with the same key and message answers 201 with the message in its current state, with Idempotency-Replayed: true, and a different message gets 409 idempotency_conflict. A session holds at most 32 messages waiting, held or being sent (409 durable_session_waiting_messages_full). A stopped session takes none (409 durable_session_stopped). Requires the same access as sending (403 durable_session_locked); someone taken off the session meanwhile gets 404. A person removed from the session loses the messages they left waiting there; their keys stay used.",
+        "description": "Adds a message from the caller to the session's waiting messages and answers 201 with it. The session sends its waiting messages one at a time as their authors' own messages. While a reply runs, a next message is sent into it as its author's steer, under the steer's rules (images if supported, at most 10 per turn, only its author steers a turn that uses the workspace or the author's connections), and one the reply does not take waits for its own turn. Once no reply is pending, the oldest waiting message of either kind becomes a turn, which reads waiting_message_id. Each is sent with the checks a send makes, asked as its author when it is sent: a refusal holds it with held_reason the refusing code (author_denied when the author is not allowed to send), a check that cannot be answered sends it later, and an author who is not on the session when one of their messages is sent, as after a team that gave them access is taken off, loses every message they left there, as when they are taken off themselves. When the composer stops the running reply (POST …/turns/{turn_id}/cancel) or the reply fails, every message waiting for it is held, with held_reason stopped or reply_failed, until its author restores it (POST …/restore) or removes it; messages behind a held one are sent without waiting for it. Background sub-agents of the turn a message becomes run under the delegation registered at the add, while it lasts, and in the foreground otherwise. The body names what a send names, checked as a send checks it, with the same codes: a prompt of at most 8000 characters (400), model, thinking and subagent_model (422 durable_session_model_unavailable, durable_session_thinking_unsupported, durable_session_model_required when the message names no model and the session has none), at most 2 images, together at most 700 KiB decoded (422 durable_session_images_invalid), and connections the caller owns and can use at the add (422 durable_session_connections_invalid, 503 connections_unavailable). A message naming no model keeps the session's model and thinking level as they are at the add. Idempotency-Key is required; a retry with the same key and message answers 201 with the message in its current state, with Idempotency-Replayed: true, and a different message gets 409 idempotency_conflict. A session holds at most 32 messages waiting, held or being sent (409 durable_session_waiting_messages_full); a full one first removes the messages of authors who are not on it. A stopped session takes none (409 durable_session_stopped). Requires the same access as sending (403 durable_session_locked); someone taken off the session meanwhile gets 404. A person removed from the session loses the messages they left waiting there; their keys stay used.",
         "operationId": "addDurableSessionWaitingMessage",
         "parameters": [
           {
@@ -17741,28 +18403,201 @@
       },
       "x-upstream": "activity"
     },
-    "/durable/sessions/{session_id}/waiting-messages/{message_id}": {
-      "delete": {
-        "description": "Removes one of the caller's waiting or held messages from the session and answers 204; it is not sent. Only its author can remove it (403 durable_session_waiting_message_author_only); one being sent or sent cannot be (409 durable_session_waiting_message_delivering), and one not waiting or held in the session is 404 durable_session_waiting_message_not_found. Its Idempotency-Key stays used: a retry of its add answers with it as removed. Requires the same access as sending (403 durable_session_locked).",
-        "operationId": "removeDurableSessionWaitingMessage",
+    "/durable/sessions/{session_id}/waiting-messages/commit-edit": {
+      "post": {
+        "description": "With live write access, replace your held messages in one transaction with one new waiting message, validated and delivered as an add. Supply ordered unique bindings from edit responses. Stale bindings return 409 durable_session_waiting_message_edit_conflict. Retry with identical bindings, content and Idempotency-Key to retrieve the replacement's current state, as for an add, even after delivery.",
+        "operationId": "commitDurableSessionWaitingEdit",
         "parameters": [
           {
-            "description": "The session's ULID.",
             "in": "path",
             "name": "session_id",
             "required": true,
             "schema": {
-              "description": "The session's ULID.",
               "type": "string"
             }
           },
           {
-            "description": "The waiting message's ULID.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitingCommitInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWaitingMessageWire"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier add with the same key added this message and this request added nothing; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace your reserved messages with one new waiting message",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/waiting-messages/{message_id}": {
+      "delete": {
+        "description": "Removes one of the caller's waiting or held messages from the session and answers 204; it is not sent. A reserved message requires expected_version matching own.version (409 durable_session_waiting_message_edit_conflict). Only its author can remove it (403 durable_session_waiting_message_author_only); one being sent or sent cannot be (409 durable_session_waiting_message_delivering), and one not waiting or held in the session is 404 durable_session_waiting_message_not_found. Its Idempotency-Key stays used: a retry of its add answers with it as removed. Its author needs only to be on the session: one who can only read it, or whose access is locked, can take back or remove their own message; someone not on the session gets 404.",
+        "operationId": "removeDurableSessionWaitingMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "message_id",
             "required": true,
             "schema": {
-              "description": "The waiting message's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required for reserved messages.",
+            "explode": false,
+            "in": "query",
+            "name": "expected_version",
+            "schema": {
+              "description": "Required for reserved messages.",
               "type": "string"
             }
           }
@@ -17880,9 +18715,325 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/waiting-messages/{message_id}/edit": {
+      "post": {
+        "description": "Holds your message for editing with live write access. Supply own.version as expected_version and the draft's occupied Unicode characters, image count and decoded bytes before appending. The server counts two separator characters between nonempty texts. Overflow returns 409 durable_session_waiting_message_capacity. Retry with the identical body and Idempotency-Key to recover own.images and own.edit_request_id with Idempotency-Replayed: true only while the reservation is current. A fresh reservation invalidates the old binding and its retry returns 409 durable_session_waiting_message_edit_conflict. Removal or replacement clears the original content and ends replay (404). Cancel locally: the original stays held, unavailable for take or restore; removal requires expected_version.",
+        "operationId": "editDurableSessionWaitingMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitingEditDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWaitingMessageWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "True only for a retry of the current reservation; absent otherwise.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Hold your message and append its content to a draft",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/waiting-messages/{message_id}/restore": {
+      "post": {
+        "description": "Restores one of the caller's held messages to waiting and answers 200 with it: it takes its place in the order again, and the session's next message is sent if no reply is pending. A message that is already waiting is answered as it is. A reserved message cannot be restored (409 durable_session_waiting_message_edit_conflict). Only its author can restore it (403 durable_session_waiting_message_author_only); one being sent or sent is 409 durable_session_waiting_message_delivering, and one not in the session 404 durable_session_waiting_message_not_found. Requires the same access as sending (403 durable_session_locked).",
+        "operationId": "restoreDurableSessionWaitingMessage",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The waiting message's ULID.",
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "description": "The waiting message's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWaitingMessageWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Restore one of your held messages to waiting",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/waiting-messages/{message_id}/take": {
       "post": {
-        "description": "Takes back one of the caller's waiting or held messages: removes it, as DELETE does, and answers 200 with all of it, images with their content included, for the caller to edit or send again. Refusals are DELETE's. Requires the same access as sending (403 durable_session_locked).",
+        "description": "Takes back one of the caller's waiting or held messages: removes it, as DELETE does, and answers 200 with all of it, images with their content included, for the caller to edit or send again. Refusals are DELETE's; a reserved message cannot be taken (409 durable_session_waiting_message_edit_conflict). Its author needs only to be on the session: one who can only read it, or whose access is locked, can take back or remove their own message; someone not on the session gets 404.",
         "operationId": "takeDurableSessionWaitingMessage",
         "parameters": [
           {
@@ -23997,6 +25148,144 @@
           }
         ],
         "summary": "List a repository's agents",
+        "tags": [
+          "agents"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/repos/{repo_id}/agents/{agent_id}/eligibility": {
+      "get": {
+        "operationId": "repoAgentEligibility",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryAgentEligibilityOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check a repository agent's eligibility",
         "tags": [
           "agents"
         ]
@@ -63458,6 +64747,1060 @@
       },
       "x-upstream": "activity"
     },
+    "/{host}/{project}/mythos": {
+      "get": {
+        "description": "Requires a project administrator and the project security reports feature. Reports summarize existing findings only. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
+        "operationId": "projectMythosSettings",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque next_cursor from a previous repository page.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Opaque next_cursor from a previous repository page.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repositories per page (default 30, maximum 100).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 30,
+              "description": "Repositories per page (default 30, maximum 100).",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "An ETag of these settings. A match returns 304 without a body.",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "An ETag of these settings. A match returns 304 without a body.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MythosSettings"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get security report settings and recent activity",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/{host}/{project}/mythos/enable": {
+      "post": {
+        "description": "Requires a project administrator and the project security reports feature. Reports summarize existing findings only.",
+        "operationId": "projectMythosEnable",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MythosEnableInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Accept terms as an organization admin for all private repositories",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/{host}/{project}/mythos/repositories/{repo_id}": {
+      "put": {
+        "description": "Requires a project administrator and the project security reports feature. Reports summarize existing findings only.",
+        "operationId": "projectMythosSelect",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "pattern": "^repo_[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MythosSelectionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Include or exclude a private repository",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/{host}/{project}/mythos/repositories/{repo_id}/runs": {
+      "post": {
+        "description": "Requires a project administrator and the project security reports feature. Reports summarize existing findings only.",
+        "operationId": "projectMythosRun",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "pattern": "^repo_[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MythosRun"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "True when returning a previous run without publishing another Trail.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a remediation report from published findings",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/{host}/{project}/mythos/repositories/{repo_id}/schedule": {
+      "delete": {
+        "description": "Requires a project administrator and the project security reports feature. Reports summarize existing findings only.",
+        "operationId": "projectMythosRemoveSchedule",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "pattern": "^repo_[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a security report schedule",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "description": "Requires a project administrator and the project security reports feature. Reports summarize existing findings only.",
+        "operationId": "projectMythosSchedule",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "pattern": "^repo_[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MythosScheduleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set a UTC schedule owned by the caller",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/{host}/{project}/runner-status": {
       "get": {
         "description": "Whether runs in the project are currently refused, as core's runner admission would decide for the project. Reading it changes nothing, so it is safe to poll. Billing refusals report paused_by billing without the reason; billing_subject is who pays for the project's runs. A stop scoped to one repo group does not pause the project.",
@@ -72967,7 +75310,7 @@
         "type": "string",
         "description": "Served Insights contract version (semver), separate from build identity and stored-row provenance.",
         "examples": [
-          "1.1.1"
+          "1.1.2"
         ]
       },
       "SingleTrailMetrics": {
@@ -77273,6 +79616,16 @@
             "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's.",
             "type": "string"
           },
+          "output": {
+            "description": "Declared write report fields; absent for reviews and presets.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "paused_at": {
             "description": "When the agent was paused; null while is_enabled is true. Kept through archive and restore.",
             "format": "date-time",
@@ -77690,6 +80043,16 @@
             "maxLength": 128,
             "type": "string"
           },
+          "output": {
+            "description": "Custom write report fields. Omission on replace clears them; polarity is not allowed.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "permissions": {
             "description": "The desired permission set: [] or [trails:write]. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
             "items": {
@@ -77820,6 +80183,16 @@
           "name": {
             "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's.",
             "type": "string"
+          },
+          "output": {
+            "description": "Declared write report fields; absent for reviews and presets.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "provider": {
             "description": "Provider the agent's model runs on, saved when picked on purpose, such as sarvam. Null follows the cell's routing.",
@@ -78125,6 +80498,16 @@
           "name": {
             "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's.",
             "type": "string"
+          },
+          "output": {
+            "description": "Declared write report fields; absent for reviews and presets.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "paused_at": {
             "description": "When the agent was paused; null while is_enabled is true. Kept through archive and restore.",
@@ -78770,6 +81153,16 @@
             "maxLength": 128,
             "type": "string"
           },
+          "output": {
+            "description": "Custom write report fields. Omission on replace clears them; polarity is not allowed.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "permissions": {
             "description": "The desired permission set: [] or [trails:write]. A create defaults to []; a replace that omits it keeps the agent's. Changing it needs push on each selected repository, like saving a new version, and is recorded as permission_granted and permission_revoked events.",
             "items": {
@@ -79156,6 +81549,16 @@
           "name": {
             "description": "Display name, unique among the project's active agents (ignoring case). A preset agent's is its preset's.",
             "type": "string"
+          },
+          "output": {
+            "description": "Declared write report fields; absent for reviews and presets.",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowOutputField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "preset": {
             "allOf": [
@@ -85527,7 +87930,7 @@
         "additionalProperties": false,
         "properties": {
           "agent": {
-            "description": "The agent, as the session's agents list it in agent.",
+            "description": "The agent number in the session's agents or forked_agents.",
             "type": "string"
           },
           "running": {
@@ -85535,7 +87938,7 @@
             "type": "boolean"
           },
           "runs": {
-            "description": "The ids of the agent's runs, oldest first, as the session's agents list them.",
+            "description": "The ids of the agent's runs, oldest first. Empty for a fork without runs.",
             "items": {
               "type": "string"
             },
@@ -85545,7 +87948,7 @@
             ]
           },
           "title": {
-            "description": "What the agent was first asked to do: its first run's title; may be empty.",
+            "description": "The first run's title (may be empty), or the fork title before the first run.",
             "type": "string"
           }
         },
@@ -85999,6 +88402,51 @@
         ],
         "type": "object"
       },
+      "DurableSessionForkedAgentWire": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "description": "The agent number in this session, used to read its transcript.",
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the fork was published.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "last_inherited_entry_id": {
+            "description": "The last inherited Pi entry number, inclusive, without a transcript block suffix.",
+            "pattern": "^[1-9][0-9]{0,15}$",
+            "type": "string"
+          },
+          "model": {
+            "description": "Catalogue model at the fork point or the latest accepted agent message. Absent when unknown.",
+            "type": "string"
+          },
+          "source_agent": {
+            "description": "The source agent number. Absent for a fork from the main conversation.",
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "thinking": {
+            "description": "Thinking level for this agent model. Omitted for the model's own default or when settings are unknown.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The fork's title.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "title",
+          "created_at",
+          "last_inherited_entry_id"
+        ],
+        "type": "object"
+      },
       "DurableSessionImageWire": {
         "additionalProperties": false,
         "properties": {
@@ -86014,6 +88462,97 @@
         "required": [
           "media_type",
           "data"
+        ],
+        "type": "object"
+      },
+      "DurableSessionInheritedEntryWire": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_ms": {
+            "description": "Tool duration in milliseconds, when known.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "fork_entry_id": {
+            "description": "Destination fork selector, present only for eligible messages.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Stable destination display row ID, not a fork selector.",
+            "type": "string"
+          },
+          "image_count": {
+            "description": "Number of images in a prompt, without image data.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Tool name, or tool for an unlisted tool.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Outcome of the tool call.",
+            "enum": [
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Prompt or assistant text, capped at 16 KiB.",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "True when the entry text was shortened.",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "Kind of entry. Reports and compactions are markers only.",
+            "enum": [
+              "prompt",
+              "assistant",
+              "report",
+              "compaction",
+              "tool"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "DurableSessionInheritedTranscriptWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionInheritedTranscriptWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "entries": {
+            "description": "The inherited entries after cursor, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionInheritedEntryWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Pass as cursor for the next page. Absent on the last page.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries"
         ],
         "type": "object"
       },
@@ -86164,6 +88703,47 @@
         ],
         "type": "object"
       },
+      "DurableSessionOwnersWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionOwnersWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "incomplete": {
+            "description": "true when Core could not answer for your account or an organization on this page in time, so it is left out; asking again may add it. Absent when every payer on the page was answered.",
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "description": "Pass as cursor for the next page. Present only while another organization you are a member of remains to be checked; absent on the last page.",
+            "type": "string"
+          },
+          "org_ids": {
+            "description": "The organizations on this page whose payer Core answered can pay, in ascending order of ID. A page checks up to per_page organizations you are a member of, so it can list fewer, or none, and still have next_cursor.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "personal": {
+            "description": "Whether you can create a personal session: Core answered that your account can pay. false when it cannot, or when Core could not be asked (then incomplete is true).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "personal",
+          "org_ids"
+        ],
+        "type": "object"
+      },
       "DurableSessionPersonWire": {
         "additionalProperties": false,
         "properties": {
@@ -86180,12 +88760,24 @@
             "description": "Who added the person. Absent for the owner.",
             "type": "string"
           },
+          "avatar_url": {
+            "description": "Public avatar URL, when available on get with include=people.",
+            "type": "string"
+          },
+          "display_name": {
+            "description": "Public display name, when available on get with include=people.",
+            "type": "string"
+          },
           "role": {
             "description": "owner for a personal session's owner; member for everyone added.",
             "enum": [
               "owner",
               "member"
             ],
+            "type": "string"
+          },
+          "username": {
+            "description": "Claimed Entire username without @, when available on get with include=people.",
             "type": "string"
           }
         },
@@ -86486,9 +89078,21 @@
             "format": "int64",
             "type": "integer"
           },
+          "fork_entry_id": {
+            "description": "Explicit fork selector for a committed task or text on its first block only. Must equal the row id N-0, with N from 1 to 9007199254740991. Never derive it from the display id.",
+            "pattern": "^[1-9][0-9]{0,15}-0$",
+            "type": "string"
+          },
           "id": {
             "description": "The entry's stable id. A running tool call and live text are returned again under the same id by a read from poll_cursor: replace the entry you show.",
             "type": "string"
+          },
+          "image_count": {
+            "description": "Number of images in a committed task, without image data. Does not grant a fork selector.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
           },
           "live": {
             "description": "The text the agent is writing: only ever the last entry, while it runs; a read from poll_cursor returns it again, as it grows, until it is committed as an entry of its own.",
@@ -86508,7 +89112,7 @@
             "type": "string"
           },
           "text": {
-            "description": "A task's or text's words. Absent for a tool call.",
+            "description": "A task's or text's words. Absent for an image-only task or tool call.",
             "type": "string"
           },
           "truncated": {
@@ -86634,6 +89238,16 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "images": {
+            "description": "At most 2 images, together at most 700 KiB decoded, for a running model that takes images.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "prompt": {
             "description": "The message, at most 8000 characters.",
@@ -86774,8 +89388,16 @@
             },
             "type": "array"
           },
+          "edit_request_id": {
+            "description": "Binding for commit-edit; only on edit.",
+            "type": "string"
+          },
+          "edit_reserved": {
+            "description": "Held for editing; cannot be restored or taken.",
+            "type": "boolean"
+          },
           "images": {
-            "description": "Its images with their content. Only when its author takes it back.",
+            "description": "Its images with their content. Only on take or edit.",
             "items": {
               "$ref": "#/components/schemas/DurableSessionImageWire"
             },
@@ -86799,9 +89421,14 @@
           "thinking": {
             "description": "The thinking level it runs at; absent for the model's default.",
             "type": "string"
+          },
+          "version": {
+            "description": "Opaque version for editing or removal.",
+            "type": "string"
           }
         },
         "required": [
+          "version",
           "sandbox",
           "model"
         ],
@@ -86987,6 +89614,25 @@
           "created_by": {
             "description": "The account that created the session.",
             "type": "string"
+          },
+          "forked_agents": {
+            "description": "Published agent forks, oldest first, including agents without runs. Only on get with access ok, and only when nonempty.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionForkedAgentWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "has_inherited_history": {
+            "description": "True when this session has a published inherited transcript. Only on get with access ok.",
+            "type": "boolean"
+          },
+          "held_messages": {
+            "description": "How many of waiting_messages are held, waiting for their authors to restore or remove them; none is sent until then. Only on get, with access ok.",
+            "format": "int64",
+            "type": "integer"
           },
           "id": {
             "description": "The session's ULID.",
@@ -90980,6 +93626,297 @@
         ],
         "type": "object"
       },
+      "MythosEnableInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/MythosEnableInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accept": {
+            "type": "boolean"
+          },
+          "acceptance_epoch": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "terms_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "acceptance_epoch",
+          "terms_version",
+          "accept"
+        ],
+        "type": "object"
+      },
+      "MythosEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "repo_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actor_id",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "MythosRepository": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ineligible": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/MythosSchedule"
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "selected"
+        ],
+        "type": "object"
+      },
+      "MythosRun": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/MythosRun.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "repo_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suggested_changes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "trail_number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "repo_id",
+          "actor_id",
+          "trigger",
+          "status",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "MythosSchedule": {
+        "additionalProperties": false,
+        "properties": {
+          "cron": {
+            "type": "string"
+          },
+          "next_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "pause_reason": {
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "owner_id",
+          "cron",
+          "paused"
+        ],
+        "type": "object"
+      },
+      "MythosScheduleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/MythosScheduleInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cron": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cron"
+        ],
+        "type": "object"
+      },
+      "MythosSelectionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/MythosSelectionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "selected"
+        ],
+        "type": "object"
+      },
+      "MythosSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/MythosSettings.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "acceptance_epoch": {
+            "type": "string"
+          },
+          "accepted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "accepted_by": {
+            "type": "string"
+          },
+          "can_enable": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/MythosEvent"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Opaque cursor for the next repository page, omitted on the last page.",
+            "type": "string"
+          },
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/MythosRepository"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/MythosRun"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "terms_url": {
+            "type": "string"
+          },
+          "terms_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "acceptance_epoch",
+          "enabled",
+          "can_enable",
+          "terms_version",
+          "terms_url",
+          "repositories",
+          "runs",
+          "events"
+        ],
+        "type": "object"
+      },
       "Name": {
         "additionalProperties": false,
         "properties": {
@@ -94356,6 +97293,45 @@
         ],
         "type": "object"
       },
+      "RepositoryAgentEligibilityOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/RepositoryAgentEligibilityOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "eligible": {
+            "description": "Whether shared repository and current agent checks permit a new manual run for this caller.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Null exactly when eligible. Open refusal vocabulary: repository_not_selected, agent_paused, write_agents_not_available, repository_not_native, model_unavailable, agent_configuration_invalid, runners_disabled_by_operator; billing_* is the existing BillingRefusal.Code() family, including billing_trial_ended. Unknown future codes remain ineligible.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-open-enum": [
+              "repository_not_selected",
+              "agent_paused",
+              "write_agents_not_available",
+              "repository_not_native",
+              "model_unavailable",
+              "agent_configuration_invalid",
+              "runners_disabled_by_operator"
+            ]
+          }
+        },
+        "required": [
+          "eligible",
+          "reason"
+        ],
+        "type": "object"
+      },
       "RepositoryAgentRun": {
         "additionalProperties": false,
         "properties": {
@@ -96384,6 +99360,8 @@
               "harness_crashed",
               "model_unavailable",
               "write_result_unavailable",
+              "invalid_agent_result",
+              "branch_missing",
               "platform_error"
             ]
           },
@@ -96678,7 +99656,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "The fields a workflow step's run reports, as the run pinned them; the one with a polarity is its score, the signal. Absent when there are none.",
+            "description": "The review or write fields pinned by the run. A review field with polarity is its score, the signal; write fields have no polarity. Absent when there are none.",
             "items": {
               "$ref": "#/components/schemas/WorkflowOutputField"
             },
@@ -96695,7 +99673,7 @@
             "type": "string"
           },
           "output_mode": {
-            "description": "Null for a write run, which is given no output schema.",
+            "description": "Null for a legacy v1 write run, which is given no output schema.",
             "enum": [
               "claude_json_schema",
               "codex_output_schema",
@@ -96707,7 +99685,7 @@
             ]
           },
           "output_schema_sha256": {
-            "description": "SHA-256 of the exact output schema the harness was given (full schema in the snapshot); empty for a write run.",
+            "description": "SHA-256 of the exact output schema the harness was given (full schema in the snapshot); empty for a legacy v1 write run.",
             "type": "string"
           },
           "reviewed": {
@@ -97507,6 +100485,50 @@
         ],
         "type": "object"
       },
+      "RunWriteAgentResult": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "additionalProperties": {},
+            "description": "Normalized values of the pinned declared fields.",
+            "type": "object"
+          },
+          "outcome": {
+            "description": "Agent-declared completion or obstacle, distinct from the branch outcome.",
+            "enum": [
+              "committed",
+              "no_change",
+              "blocked"
+            ],
+            "type": "string"
+          },
+          "stop_code": {
+            "description": "Null only for committed; an open vocabulary of explicit stop reasons.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-open-enum": [
+              "already_satisfied",
+              "needs_permission",
+              "precondition_failed",
+              "upstream_unavailable",
+              "out_of_scope",
+              "other"
+            ]
+          },
+          "summary": {
+            "description": "Factual handoff summary.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "stop_code",
+          "summary"
+        ],
+        "type": "object"
+      },
       "RunWriteInput": {
         "additionalProperties": false,
         "properties": {
@@ -97525,6 +100547,16 @@
       "RunWriteResult": {
         "additionalProperties": false,
         "properties": {
+          "agent_result": {
+            "allOf": [
+              {
+                "description": "Validated agent report; null for v1 or salvage without an accepted report."
+              },
+              {
+                "$ref": "#/components/schemas/RunWriteAgentResult"
+              }
+            ]
+          },
           "head_sha": {
             "description": "The branch's tip when it was read; null when failed.",
             "type": [
@@ -97568,6 +100600,7 @@
           }
         },
         "required": [
+          "agent_result",
           "outcome",
           "start_sha",
           "head_sha",
@@ -98109,6 +101142,56 @@
           "humanRemoved",
           "totalCommitted",
           "agentPercentage"
+        ],
+        "type": "object"
+      },
+      "SessionBranchWire": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Branch name without refs/heads/.",
+            "type": "string"
+          },
+          "oid": {
+            "description": "Full server tip object ID at the time of the read.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "oid"
+        ],
+        "type": "object"
+      },
+      "SessionBranchesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/SessionBranchesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "branches": {
+            "description": "Server branches supported by the workspace on this page, at most 100.",
+            "items": {
+              "$ref": "#/components/schemas/SessionBranchWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Pass as cursor for the next page, even when branches is empty. Absent on the last page.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branches"
         ],
         "type": "object"
       },
@@ -104376,6 +107459,16 @@
             "description": "The steer's ULID.",
             "type": "string"
           },
+          "images": {
+            "description": "Media types and sizes only.",
+            "items": {
+              "$ref": "#/components/schemas/UserChatTurnImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "prompt": {
             "description": "What the account sent.",
             "type": "string"
@@ -104627,6 +107720,10 @@
                 "$ref": "#/components/schemas/DurableSessionTokenUsageWire"
               }
             ]
+          },
+          "waiting_message_id": {
+            "description": "The waiting message the turn was delivered from, sent by its author; absent for a turn sent directly.",
+            "type": "string"
           }
         },
         "required": [
@@ -104635,6 +107732,149 @@
           "prompt",
           "status",
           "created_at"
+        ],
+        "type": "object"
+      },
+      "WaitingCommitInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/WaitingCommitInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bindings": {
+            "description": "Unique reserved messages to replace, in draft order.",
+            "items": {
+              "$ref": "#/components/schemas/WaitingEditBinding"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": "array"
+          },
+          "connections": {
+            "description": "As for a send: the caller's own connections whose tools the message offers, at most 10; if omitted, the caller's default when it is sent.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "images": {
+            "description": "As for a send: at most 2 images, together at most 700 KiB decoded.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "next to steer the running reply, later to be sent after it.",
+            "enum": [
+              "next",
+              "later"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "description": "As for a send. If omitted, the session's model at the add, which the message keeps.",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The message, at most 8000 characters.",
+            "type": "string"
+          },
+          "sandbox": {
+            "description": "As for a send: the message uses the workspace.",
+            "type": "boolean"
+          },
+          "subagent_model": {
+            "description": "As for a send.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "thinking": {
+            "description": "As for a send; kept with the model.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bindings",
+          "kind",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "WaitingEditBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "edit_request_id": {
+            "description": "The own.edit_request_id returned by the current reservation.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The reserved waiting message's ULID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edit_request_id"
+        ],
+        "type": "object"
+      },
+      "WaitingEditDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/WaitingEditDraft.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "draft_chars": {
+            "description": "Unicode code points in the draft before appending the message and separator.",
+            "format": "int64",
+            "maximum": 8000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "draft_image_bytes": {
+            "description": "Total decoded bytes of images in the draft before appending this message.",
+            "format": "int64",
+            "maximum": 716800,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "draft_image_count": {
+            "description": "Images in the draft before appending this message.",
+            "format": "int64",
+            "maximum": 2,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expected_version": {
+            "description": "The own.version observed on the message to reserve.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_version",
+          "draft_chars",
+          "draft_image_count",
+          "draft_image_bytes"
         ],
         "type": "object"
       },
@@ -105138,6 +108378,7 @@
             ]
           },
           "name": {
+            "description": "Unique field name in the agent's declared output.",
             "type": "string"
           },
           "polarity": {
