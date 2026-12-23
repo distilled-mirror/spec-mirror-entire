@@ -7680,6 +7680,9 @@
           "canManageTrails": {
             "type": "boolean"
           },
+          "can_manage_security_reports": {
+            "type": "boolean"
+          },
           "can_manage_service_accounts": {
             "type": "boolean"
           }
