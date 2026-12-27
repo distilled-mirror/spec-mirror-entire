@@ -12253,6 +12253,277 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/context-windows": {
+      "get": {
+        "description": "Returns only your saved working windows for durable sessions, not other session members’ settings. Keys are exact Pi provider/model IDs. A limit never makes a model available.",
+        "operationId": "getDurableContextWindows",
+        "parameters": [
+          {
+            "description": "An ETag this answer had; a match answers 304 without a body.",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "An ETag this answer had; a match answers 304 without a body.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextWindows"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your working context windows",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/context-windows/update": {
+      "post": {
+        "description": "Set one working window for future turns or reset it to the model default. Use the revision from GET /durable/context-windows. Reload on a conflict. Only models with a known window can have a limit. This does not enable automatic compaction.",
+        "operationId": "setDurableContextWindow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContextWindowInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextWindows"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set or reset a working context window",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/machines": {
       "get": {
         "description": "The caller's machines that are not revoked, newest first, without their secrets.",
@@ -12619,7 +12890,7 @@
     },
     "/durable/machines/{machine_id}/inbox": {
       "post": {
-        "description": "Long-polls, for up to 25 seconds, with body {} (or {\"queue\":true} to also receive queue messages for pending owner turns), what waits for the sessions now on the caller's machine: tunnel prompts to create turns of, and turns to stop. Needs the machine's secret (403 machine_secret_invalid, machine_revoked), and holds only what waits for sessions the caller can write to now, as the permission service and Core answer at each call; when they cannot answer it fails with 503 and hands out nothing. Answers at once when something waits that it did not hand out in the last 5 seconds. Every answer holds everything that still waits, so a lost answer loses nothing; a turn_id already created must not be run again. Each call records the machine as seen (last_seen_at).",
+        "description": "Long-polls, for up to 25 seconds, with body {} (or {\"queue\":true} to also receive queue messages for pending owner turns), what waits for the sessions now on the caller's machine: tunnel prompts to create turns of, and turns to stop. Needs the machine's secret (403 machine_secret_invalid, machine_revoked), and holds only what waits for sessions the caller can write to now, as the permission service and Core answer at each call; when they cannot answer it fails with 503 and hands out nothing. Answers at once when something waits that it did not hand out in the last 5 seconds. Only polls with images:true receive items with images. Answers are batched to fit the desktop, and items may repeat; a turn_id already created must not be run again. Each call records the machine as seen (last_seen_at).",
         "operationId": "readDurableMachineInbox",
         "parameters": [
           {
@@ -12908,6 +13179,151 @@
           }
         ],
         "summary": "Acknowledge a local queue message",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/machines/{machine_id}/inbox/queue": {
+      "post": {
+        "description": "Submit the result of a command handed to this machine via queue_control. The first result stands. Requires the machine secret and live owner access.",
+        "operationId": "replyDurableMachineQueue",
+        "parameters": [
+          {
+            "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+            "in": "header",
+            "name": "X-Entire-Machine-Secret",
+            "schema": {
+              "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The responding machine's ULID.",
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "description": "The responding machine's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueReplyInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalInboxAckOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Answer a local queue command",
         "tags": [
           "durable-sessions"
         ]
@@ -13669,6 +14085,132 @@
       "x-upstream": "activity"
     },
     "/durable/sessions/{session_id}": {
+      "delete": {
+        "description": "Permanently deletes an archived personal session for everyone, including its turns and shared history. Only its owner with manage access can delete it. Product sessions are excluded. Returns 409 durable_session_not_archived unless the owner archived it, or 409 durable_session_busy while work is outstanding. Returns 204 after removal; cloud history and sandbox cleanup run asynchronously.",
+        "operationId": "deleteDurableSession",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Permanently delete an archived personal session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
       "get": {
         "description": "One durable session: its owner, scope and people, and the caller's access. A session without a live grant for the caller is not found, even for its owner. On an organization's session, everyone, its admins included, is on it only while they are a current member of the organization (owner, admin or member); access to one of its projects or repos alone is not enough. Anyone who is not an admin must also have been added to it or be in a team on its list. Every session requires a live grant. The personal owner and organization admins are exempt from scope checks; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns. It carries viewer, your own pin and archive state. With include=summary and access ok, the response also includes the title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position. With include=people, the existing people list includes available public profiles even when locked. A profile does not confirm access: a failed grant can leave a person listed. With access ok, a session that has background sub-agents lists them in agents. kind is cloud or local.",
         "operationId": "getDurableSession",
@@ -13809,6 +14351,489 @@
           }
         ],
         "summary": "One durable session",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/agent-chats/{agent}": {
+      "delete": {
+        "description": "Remove one idle cloud agent from the session without removing history or files. Only its sole author with write access can delete it. Pending work returns 409. Repeat after an uncertain result to recover the decision.",
+        "operationId": "deleteDurableSessionAgent",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The logical agent number, not a run ID.",
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "description": "The logical agent number, not a run ID.",
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete an idle cloud sub-agent",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/agent-chats/{agent}/commit-deletion": {
+      "post": {
+        "description": "The assigned machine appends an idle agent's Pi tombstone. Requires the current writer epoch, live session write and sole authorship. The roster changes atomically with the log.",
+        "operationId": "deleteLocalSessionAgent",
+        "parameters": [
+          {
+            "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+            "in": "header",
+            "name": "X-Entire-Machine-Secret",
+            "schema": {
+              "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The logical agent number.",
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "description": "The logical agent number.",
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalAgentDeleteInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalSessionLogAppendOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Commit a local agent deletion with its log append",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/agent-chats/{agent}/deletion-requests/{request_id}/decide": {
+      "post": {
+        "operationId": "decideDurableSessionAgentDeletion",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The logical agent number, not a run ID.",
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "description": "The logical agent number, not a run ID.",
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The request ID on the pending turn.",
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "description": "The request ID on the pending turn.",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentDecisionBody"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Respond to a request to delete a sub-agent",
         "tags": [
           "durable-sessions"
         ]
@@ -14196,6 +15221,163 @@
           }
         ],
         "summary": "Send a message to a forked session agent",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/agent-chats/{agent}/name": {
+      "put": {
+        "description": "Set the display name for one agent across all its runs in a cloud or local session. Requires session write access and authorship of the fork and every run (403 durable_session_agent_rename_denied otherwise). An empty name restores the original title. The name is visible to session readers and does not change task text or model input.",
+        "operationId": "setDurableSessionAgentName",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The agent number, not a run ID.",
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "description": "The agent number, not a run ID.",
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionAgentNameInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionAgentNameOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a session's sub-agent",
         "tags": [
           "durable-sessions"
         ]
@@ -14905,6 +16087,19 @@
         "description": "Summarizes the session's conversation now, whatever its compaction setting, and answers 202 with a pending turn of kind compaction and an empty prompt, as a send answers with its turn; read the turn at Location until it is terminal. It succeeds with Compacted., or with a reply saying there was nothing to compact; the session read then has context_since compaction until the next turn measures the context. The summary is made with the model of the latest turn that made a model call, which the turn names, on one model call admitted and paid as a send of that model is (403 with a billing_ code when the session's owner cannot pay, 503 when that cannot be checked or the agent cannot compact now). Idempotency-Key is required; a retry with the same key answers with the turn as it was accepted, with Idempotency-Replayed: true, whatever the agent can do now, and carries on an interrupted one, as a send's retry does; a key used for a message returns 409 idempotency_conflict. Only one turn can be pending per session (409 chat_turn_pending, and a send meanwhile gets the same). A compaction takes no steers (409 durable_session_steer_refused); canceling it leaves the conversation as it was. Requires the same access as sending (403 durable_session_locked). Like a message, it does not go ahead of waiting messages (409 durable_session_messages_waiting). A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "compactDurableSession",
         "parameters": [
+          {
+            "description": "Retry the current failed summary with a 1500-word target. Must match the latest turn’s summary_limit.",
+            "explode": false,
+            "in": "query",
+            "name": "shorter",
+            "schema": {
+              "description": "Retry the current failed summary with a 1500-word target. Must match the latest turn’s summary_limit.",
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
           {
             "description": "The session's ULID.",
             "in": "path",
@@ -15636,9 +16831,18 @@
     },
     "/durable/sessions/{session_id}/fork": {
       "post": {
-        "description": "Create an independent session or idle agent from one selected message, named by its entry in the agent's log. Idempotency-Key is scoped to the calling account and credential (same login family across refresh when present, otherwise the same bearer). Both destinations share the key while the fork record exists, with no time-based expiry. Retry with the same source and selector. An authorized replay of a published fork returns 201 and Idempotency-Replayed: true. Different input returns 409 idempotency_conflict. A local session forks to a new cloud session, with the model the request names (422 durable_session_model_required without one); its machine may be offline or revoked. It takes entry_id from a settled turn's prompt_fork_entry_id or reply_fork_entry_id. 409 durable_session_fork_log_unsupported means the cloud cannot read what this version of the desktop app wrote; a retry will not help.",
+        "description": "Create an independent session or idle agent from one selected message, named by its entry in the agent's log. Idempotency-Key is scoped to the calling account and credential (same login family across refresh when present, otherwise the same bearer). Both destinations share the key while the fork record exists, with no time-based expiry. Retry with the same source and selector. An authorized replay of a published fork returns 201 and Idempotency-Replayed: true. Different input returns 409 idempotency_conflict. A local session can fork on its own machine with machine_id and its secret, or to a new cloud session, with the model the request names (422 durable_session_model_required without one); its machine may be offline or revoked. A local agent source requires the owning desktop. To fork into an idle local agent, also send its fresh writer_epoch. Both local destinations accept at most 200 inherited rows, 64 KiB of display history and a 4 MiB seed (409 durable_session_fork_limit). Both require owner input pins. It takes entry_id from a settled turn's prompt_fork_entry_id or reply_fork_entry_id. 409 durable_session_fork_log_unsupported means the cloud cannot read what this version of the desktop app wrote; a retry will not help.",
         "operationId": "forkDurableSession",
         "parameters": [
+          {
+            "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+            "in": "header",
+            "name": "X-Entire-Machine-Secret",
+            "schema": {
+              "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "session_id",
@@ -16336,7 +17540,7 @@
     },
     "/durable/sessions/{session_id}/local-turns": {
       "post": {
-        "description": "Creates a turn in a local session, which the calling local harness then runs, and answers 200 with its status and the session generation it was created in. turn_id is also the idempotency key: a known one creates nothing and is answered as it stands, whatever else is sent but retry_of, which must be what the turn was created with, or absent if it had none (409 idempotency_conflict). Refused in this order: writer_superseded (409), when writer_epoch is not the session's latest, also for a known turn; turn_ended (409), when the turn was canceled before it was created or generation is below the session's, which a cancel raises; turn_pending (409), while another turn is pending. With retry_of, the prompt must be Retry, without images (422); a guest's prompt waiting to be admitted also answers turn_pending; and turn_not_retryable (409) refuses a turn that is not the session's latest, was not sent by the caller in this generation, or did not fail in a way a retry can follow, as when it was canceled. The answer's retry_request_id, also when repeated, is the turn_id of the turn retried. prompt is at most 32,000 characters (400), and images are as a message's (422 durable_session_images_invalid). The models are stored to be shown and not checked. Nothing is charged. The session's readers see the turn as any other. Requires what claiming requires. A turn_id starting tunnel- is a tunnel prompt's, from the machine's inbox: it takes exactly that prompt, without images or retry_of (409 idempotency_conflict otherwise), only while the prompt waits (409 turn_ended once withdrawn or expired; 404 turn_not_found for one that never was).",
+        "description": "Creates a turn in a local session, which the calling local harness then runs, and answers 200 with its status and the session generation it was created in. turn_id is also the idempotency key: a known one creates nothing and is answered as it stands, whatever else is sent but retry_of, which must be what the turn was created with, or absent if it had none (409 idempotency_conflict). Refused in this order: writer_superseded (409), when writer_epoch is not the session's latest, also for a known turn; turn_ended (409), when the turn was canceled before it was created or generation is below the session's, which a cancel raises; turn_pending (409), while another turn is pending. With retry_of, the prompt must be Retry, without images (422); a guest's prompt waiting to be admitted also answers turn_pending; and turn_not_retryable (409) refuses a turn that is not the session's latest, was not sent by the caller in this generation, or did not fail in a way a retry can follow, as when it was canceled. The answer's retry_request_id, also when repeated, is the turn_id of the turn retried. prompt is at most 32,000 characters (400), and images are as a message's (422 durable_session_images_invalid). The models are stored to be shown and not checked. Nothing is charged. The session's readers see the turn as any other. Requires what claiming requires. A turn_id starting tunnel- is a tunnel prompt's, from the machine's inbox: it takes exactly that prompt and its images, including on replay, without retry_of (409 idempotency_conflict otherwise), only while the prompt waits (409 turn_ended once withdrawn or expired; 404 turn_not_found for one that never was).",
         "operationId": "createDurableSessionLocalTurn",
         "parameters": [
           {
@@ -17704,7 +18908,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LocalSessionLogAppendInputBody"
+                "$ref": "#/components/schemas/LocalAppendBody"
               }
             }
           },
@@ -21234,7 +22438,7 @@
     },
     "/durable/sessions/{session_id}/tunnel-messages": {
       "post": {
-        "description": "Queues text on the pending local owner turn. Waits up to 8 seconds for desktop acceptance (201). Retry an uncertain 503 tunnel_queue_unconfirmed with the same Idempotency-Key, turn, kind and text for 24 hours. Never starts an idle turn. 409 turn_ended, machine_offline, machine_revoked, tunnel_queue_unavailable, queue_full or idempotency_conflict.",
+        "description": "Queues text and optional images on the pending local owner turn. Waits up to 8 seconds for desktop acceptance (201). Retry an uncertain 503 tunnel_queue_unconfirmed with the same Idempotency-Key, turn, kind, text and images for 24 hours. Never starts an idle turn. 409 turn_ended, machine_offline, machine_revoked, tunnel_images_unavailable, tunnel_queue_unavailable, queue_full or idempotency_conflict.",
         "operationId": "sendDurableSessionTunnelMessage",
         "parameters": [
           {
@@ -21392,7 +22596,7 @@
     },
     "/durable/sessions/{session_id}/tunnel-prompts": {
       "post": {
-        "description": "Sends a text prompt to a local session from any device, for its machine to run, and answers 201 with the turn_id it will run under and status waiting. Only the session's owner (403 for anyone else on it). The prompt waits, shown as the session's tunnel_prompt, until the machine, which polls its inbox, creates the turn; it expires if that has not happened within 60 seconds. The turn uses the latest turn's settings except for an explicitly chosen session model and thinking. Idempotency-Key is required: a retry with the same key and prompt answers 201 with Idempotency-Replayed: true and the send's status now (waiting, expired or started), another prompt 409 idempotency_conflict. 409 durable_session_not_local for a cloud session, machine_revoked when its machine is revoked, machine_offline when its machine has not been heard from for 60 seconds (nothing is queued), turn_pending while a turn runs or another tunnel prompt waits, durable_session_model_required when the session has had no turn yet. 422 for a blank prompt or one over 32,000 characters.",
+        "description": "Sends a prompt with optional images to a local session from any device, for its machine to run, and answers 201 with the turn_id it will run under and status waiting. Only the session's owner (403 for anyone else on it). The prompt waits, shown only to the owner as tunnel_prompt, until the machine, which polls its inbox, creates the turn; it expires if that has not happened within 60 seconds. The turn uses the latest turn's settings except for an explicitly chosen session model and thinking. Idempotency-Key is required: a retry with the same key, prompt and images answers 201 with Idempotency-Replayed: true and the send's status now (waiting, expired or started), another prompt 409 idempotency_conflict. 409 durable_session_not_local for a cloud session, machine_revoked when its machine is revoked, machine_offline when its machine has not been heard from for 60 seconds (nothing is queued), turn_pending while a turn runs or another tunnel prompt waits, durable_session_model_required when the session has had no turn yet. 409 tunnel_images_unavailable if the machine has not polled for images in the last minute. 422 for a blank prompt without images, a prompt over 32,000 characters or invalid images.",
         "operationId": "sendDurableSessionTunnelPrompt",
         "parameters": [
           {
@@ -21406,12 +22610,12 @@
             }
           },
           {
-            "description": "Required. The same key and prompt again answer the first send, in its current status; another prompt is refused (409 idempotency_conflict). Scoped to the account and the session.",
+            "description": "Required. The same key, prompt and images again answer the first send, in its current status; another prompt is refused (409 idempotency_conflict). Scoped to the account and the session.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
             "schema": {
-              "description": "Required. The same key and prompt again answer the first send, in its current status; another prompt is refused (409 idempotency_conflict). Scoped to the account and the session.",
+              "description": "Required. The same key, prompt and images again answer the first send, in its current status; another prompt is refused (409 idempotency_conflict). Scoped to the account and the session.",
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
@@ -21550,6 +22754,171 @@
           }
         ],
         "summary": "Send a prompt to a local session's machine",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/tunnel-queue": {
+      "post": {
+        "description": "Control the owner’s main queue on the currently assigned desktop. A request waits up to eight seconds. Reuse its UUID key only for an identical retry within a minute. A 503 tunnel_queue_unconfirmed means the change may have happened.",
+        "operationId": "controlDurableSessionTunnelQueue",
+        "parameters": [
+          {
+            "description": "The local session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The local session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A fresh UUID v4 for each command. Reuse it only for identical retries within one minute.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A fresh UUID v4 for each command. Reuse it only for identical retries within one minute.",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueControlInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueControlResult"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "description": "Prevent caching of private queue contents.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Control the local owner queue",
         "tags": [
           "durable-sessions"
         ]
@@ -72383,7 +73752,7 @@
     },
     "/{host}/{project}/mythos": {
       "get": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs include active ones. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs include active ones. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
         "operationId": "projectMythosSettings",
         "parameters": [
           {
@@ -72587,7 +73956,7 @@
     },
     "/{host}/{project}/mythos/enable": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
         "operationId": "projectMythosEnable",
         "parameters": [
           {
@@ -72749,7 +74118,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}": {
       "put": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
         "operationId": "projectMythosSelect",
         "parameters": [
           {
@@ -72920,7 +74289,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/runs": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
         "operationId": "projectMythosRun",
         "parameters": [
           {
@@ -73108,7 +74477,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/schedule": {
       "delete": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
         "operationId": "projectMythosRemoveSchedule",
         "parameters": [
           {
@@ -73266,7 +74635,7 @@
         ]
       },
       "put": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
         "operationId": "projectMythosSchedule",
         "parameters": [
           {
@@ -73437,7 +74806,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/schedule/pause": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
         "operationId": "projectMythosPauseSchedule",
         "parameters": [
           {
@@ -87955,6 +89324,32 @@
         ],
         "type": "object"
       },
+      "AgentDecisionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/AgentDecisionBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "decision": {
+            "description": "Keep the agent or explicitly approve this deletion request.",
+            "enum": [
+              "keep",
+              "delete"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
       "AgentDefinition": {
         "additionalProperties": false,
         "properties": {
@@ -88045,6 +89440,28 @@
           "instructions",
           "mode",
           "signal"
+        ],
+        "type": "object"
+      },
+      "AgentDeletion": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "description": "The logical agent number, not a run ID.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Optional reason supplied by the requesting model.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Opaque identifier of this deletion request.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "agent"
         ],
         "type": "object"
       },
@@ -93407,6 +94824,79 @@
         ],
         "type": "object"
       },
+      "ContextWindowInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ContextWindowInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "key": {
+            "description": "Pi provider/model, including the provider's full model ID.",
+            "maxLength": 200,
+            "minLength": 3,
+            "type": "string"
+          },
+          "reset": {
+            "description": "Remove the saved limit instead of setting one.",
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "The revision returned by the last read.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens": {
+            "description": "Working window in tokens, at most the model's advertised capacity. Omit when resetting.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "key"
+        ],
+        "type": "object"
+      },
+      "ContextWindows": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ContextWindows.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "revision": {
+            "description": "Changes with every successful update.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "windows": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "description": "Your token limits keyed by exact Pi provider/model. An absent model uses its advertised window.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "revision",
+          "windows"
+        ],
+        "type": "object"
+      },
       "ContributorAgentsItem": {
         "additionalProperties": false,
         "properties": {
@@ -96131,6 +97621,51 @@
         ],
         "type": "object"
       },
+      "DurableSessionAgentNameInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionAgentNameInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "display_name": {
+            "description": "Single-line display name, up to 50 UTF-16 units after trimming and NFC normalization. Empty restores the title.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "type": "object"
+      },
+      "DurableSessionAgentNameOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionAgentNameOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "display_name": {
+            "description": "The saved display name, empty for the original title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "type": "object"
+      },
       "DurableSessionAgentTranscriptWire": {
         "additionalProperties": false,
         "properties": {
@@ -96178,6 +97713,30 @@
         ],
         "type": "object"
       },
+      "DurableSessionAgentUsageWire": {
+        "additionalProperties": false,
+        "properties": {
+          "estimated_cost_usd": {
+            "description": "Estimated model cost in US dollars at Entire's default rates. Absent without complete pricing.",
+            "format": "double",
+            "type": "number"
+          },
+          "tokens": {
+            "allOf": [
+              {
+                "description": "The tokens of the agents' model calls, by kind."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionTokensWire"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tokens"
+        ],
+        "type": "object"
+      },
       "DurableSessionAgentWire": {
         "additionalProperties": false,
         "properties": {
@@ -96199,9 +97758,21 @@
             "format": "int64",
             "type": "integer"
           },
+          "can_delete": {
+            "description": "Whether you can request deletion of this agent when idle.",
+            "type": "boolean"
+          },
           "can_message": {
             "description": "Whether you can send the agent a message (POST /durable/sessions/{session_id}/waiting-messages with agent), running or not: you can write to the session and started every run of the agent, and its region takes agent messages. The same on each run of one agent. Always false in a local session.",
             "type": "boolean"
+          },
+          "can_rename": {
+            "description": "Whether you can rename this agent.",
+            "type": "boolean"
+          },
+          "display_name": {
+            "description": "The name the author chose for this agent. Absent to use its original title.",
+            "type": "string"
           },
           "finished_at": {
             "description": "When it ended. Absent while running.",
@@ -96624,8 +98195,12 @@
             "pattern": "^[1-9][0-9]{0,15}-0$",
             "type": "string"
           },
+          "machine_id": {
+            "description": "For either local destination: the source machine ID. Requires its secret and excludes model and thinking. Omit for a cloud session.",
+            "type": "string"
+          },
           "model": {
-            "description": "Required to fork a local session, refused otherwise: the new session's model, one GET /durable/models lists. A local session's own model is not carried over. A retry must repeat it.",
+            "description": "Required for local to cloud only: the new session's model, one GET /durable/models lists. A local session's own model is not carried over. A retry must repeat it.",
             "type": "string"
           },
           "thinking": {
@@ -96638,6 +98213,11 @@
             "enum": [
               "entry"
             ],
+            "type": "string"
+          },
+          "writer_epoch": {
+            "description": "For a local agent destination only: the owning desktop's fresh writer claim as decimal digits. A new claim may be used on retry.",
+            "pattern": "^[1-9][0-9]{0,15}$",
             "type": "string"
           }
         },
@@ -96682,13 +98262,25 @@
             "pattern": "^[1-9][0-9]{0,14}$",
             "type": "string"
           },
+          "can_delete": {
+            "description": "Whether you can request deletion of this agent when idle.",
+            "type": "boolean"
+          },
           "can_message": {
             "description": "As in agents: whether you can send the agent a message.",
+            "type": "boolean"
+          },
+          "can_rename": {
+            "description": "Whether you can rename this agent.",
             "type": "boolean"
           },
           "created_at": {
             "description": "When the fork was published.",
             "format": "date-time",
+            "type": "string"
+          },
+          "display_name": {
+            "description": "The name the author chose for this agent. Absent to use its original title.",
             "type": "string"
           },
           "last_inherited_entry_id": {
@@ -96944,6 +98536,15 @@
       "DurableSessionModelWire": {
         "additionalProperties": false,
         "properties": {
+          "context_key": {
+            "description": "Exact Pi provider/model key for working window settings.",
+            "type": "string"
+          },
+          "context_window": {
+            "description": "Advertised capacity in tokens, absent if unknown.",
+            "format": "int64",
+            "type": "integer"
+          },
           "default": {
             "description": "Always false: no model is a default; a send names its model or runs its session's.",
             "type": "boolean"
@@ -97254,7 +98855,7 @@
             "type": "string"
           },
           "thinking": {
-            "description": "A thinking level the model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking otherwise); omit for the model's default.",
+            "description": "A thinking level the model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking otherwise); omit to inherit the parent effort where supported.",
             "maxLength": 32,
             "type": "string"
           }
@@ -97285,7 +98886,7 @@
             "type": "integer"
           },
           "thinking": {
-            "description": "A thinking level the model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking otherwise); omit for the model's default.",
+            "description": "A thinking level the model takes, or with an inherited model one some listed model takes (422 durable_session_thinking_unsupported with field thinking otherwise); omit to inherit the parent effort where supported.",
             "maxLength": 32,
             "type": "string"
           }
@@ -97317,7 +98918,7 @@
             "type": "integer"
           },
           "thinking": {
-            "description": "The thinking level of those sub-agents, one their model takes; absent for the model's default.",
+            "description": "The thinking level of those sub-agents, one their model takes; absent to inherit the parent effort where supported.",
             "type": "string"
           }
         },
@@ -97329,6 +98930,10 @@
       "DurableSessionSummaryWire": {
         "additionalProperties": false,
         "properties": {
+          "approval_required": {
+            "description": "Only present and true for the personal session owner when the pending turn has a live sub-agent deletion request awaiting their decision.",
+            "type": "boolean"
+          },
           "last_activity_at": {
             "description": "The latest turn's last attempt or completion, which for imported turns is before created_at, or the creation time for an empty session.",
             "format": "date-time",
@@ -97751,6 +99356,16 @@
             "format": "date-time",
             "type": "string"
           },
+          "images": {
+            "description": "Image types and sizes only, in send order.",
+            "items": {
+              "$ref": "#/components/schemas/UserChatTurnImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "prompt": {
             "description": "What the owner sent.",
             "type": "string"
@@ -97787,6 +99402,10 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "agent_deletion_requests": {
+            "description": "The sender supports deciding deletion requests from the main agent. Does not grant permission to delete.",
+            "type": "boolean"
           },
           "connections": {
             "description": "The caller's connections whose tools the turn offers, at most 10; an empty list offers none. If omitted, all of the caller's connections whose last check is ok and that they did not switch off for this session (PUT /durable/sessions/{session_id}/connections/me), the 10 newest, when this region offers connection tools, and none otherwise. Only the sender's own connections are ever used, whoever owns the session: an id that is not one of yours is refused (422 connection_not_found), and a list naming any where connection tools are not available gets 503 connections_unavailable. The tools run with your tokens, and their results reach the reply everyone in the session reads. An explicit list is part of the request Idempotency-Key covers.",
@@ -97921,20 +99540,25 @@
       "DurableSessionUsageWire": {
         "additionalProperties": false,
         "properties": {
+          "estimated_cost_usd": {
+            "description": "Estimated model cost in US dollars at Entire's default rates. Excludes agents counted separately. Absent without complete pricing.",
+            "format": "double",
+            "type": "number"
+          },
           "subagents": {
             "allOf": [
               {
-                "description": "The tokens of its background agents' model calls. Absent while none is recorded."
+                "description": "Usage of background agents on cloud sessions and sub-agents on local sessions. Absent if no agent calls were recorded. A call with unreadable usage can leave zero tokens and no estimate."
               },
               {
-                "$ref": "#/components/schemas/DurableSessionTokenUsageWire"
+                "$ref": "#/components/schemas/DurableSessionAgentUsageWire"
               }
             ]
           },
           "tokens": {
             "allOf": [
               {
-                "description": "The tokens of the session's own messages' model calls, reports of its agents and foreground sub-agents included, by kind."
+                "description": "The tokens of the session's own model calls, including foreground sub-agents on cloud sessions."
               },
               {
                 "$ref": "#/components/schemas/DurableSessionTokensWire"
@@ -97986,6 +99610,10 @@
             "description": "The sub-agent to message, by its number in the session's agents or forked_agents: one the caller started. If omitted, the session's main agent. With it, model is required, and sandbox, connections and subagent_model are refused: the message runs with the tools the agent's newest run had.",
             "pattern": "^[1-9][0-9]{0,14}$",
             "type": "string"
+          },
+          "agent_deletion_requests": {
+            "description": "The sender supports deciding deletion requests from the main agent. Does not grant permission to delete.",
+            "type": "boolean"
           },
           "connections": {
             "description": "As for a send: the caller's own connections whose tools the message offers, at most 10; if omitted, the caller's default when it is sent.",
@@ -98410,7 +100038,7 @@
           "tunnel_prompt": {
             "allOf": [
               {
-                "description": "A local session's prompt its owner sent from another device (POST .../tunnel-prompts), until its machine has made it a turn or it is withdrawn; an expired one shows until the next send, or for 10 minutes. Absent otherwise."
+                "description": "Owner only. A local session's prompt its owner sent from another device (POST .../tunnel-prompts), until its machine has made it a turn or it is withdrawn; an expired one shows until the next send, or for 10 minutes. Absent otherwise."
               },
               {
                 "$ref": "#/components/schemas/DurableSessionTunnelPromptWire"
@@ -101281,6 +102909,49 @@
         ],
         "type": "object"
       },
+      "LocalAgentDeleteInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/LocalAgentDeleteInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "after_seq": {
+            "description": "The last acknowledged seq before this command.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "batches": {
+            "description": "Empty only for prepare_turn. Otherwise 1 to 500 consecutive log batches including the agent tombstone.",
+            "items": {
+              "$ref": "#/components/schemas/LocalLogWrite"
+            },
+            "type": "array"
+          },
+          "prepare_turn": {
+            "description": "Only with an empty batches array. Fence concurrent renames for this local owner turn without deleting or appending.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "writer_epoch": {
+            "description": "The epoch this local harness's claim answered.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "writer_epoch",
+          "after_seq",
+          "batches"
+        ],
+        "type": "object"
+      },
       "LocalAgentTranscriptWire": {
         "additionalProperties": false,
         "properties": {
@@ -101328,6 +102999,43 @@
           "request",
           "entry",
           "seq"
+        ],
+        "type": "object"
+      },
+      "LocalAppendBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/LocalAppendBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "after_seq": {
+            "description": "The first batch's seq minus 1.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "batches": {
+            "description": "1 to 500 batches with consecutive seqs, each 1 byte to 8 MiB, and under 16 MiB as a JSON string.",
+            "items": {
+              "$ref": "#/components/schemas/LocalLogWrite"
+            },
+            "type": "array"
+          },
+          "writer_epoch": {
+            "description": "The epoch this local harness's claim answered.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "writer_epoch",
+          "after_seq",
+          "batches"
         ],
         "type": "object"
       },
@@ -101670,8 +103378,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "images": {
+            "description": "Opt in to prompts and queue messages with images.",
+            "type": "boolean"
+          },
           "queue": {
             "description": "Opt in to durable local queue messages.",
+            "type": "boolean"
+          },
+          "queue_control": {
+            "description": "Accept a one-shot owner queue command.",
             "type": "boolean"
           }
         },
@@ -101680,6 +103396,16 @@
       "LocalInboxMessageWire": {
         "additionalProperties": false,
         "properties": {
+          "images": {
+            "description": "The images sent with this message, in order.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "kind": {
             "description": "The requested queue placement.",
             "enum": [
@@ -101758,7 +103484,7 @@
             ]
           },
           "prompts": {
-            "description": "Tunnel prompts that wait for sessions now on this machine that the caller can write to. Each is in every answer until its turn exists, it is withdrawn, or 60 seconds after it was sent.",
+            "description": "Tunnel prompts that wait for sessions now on this machine that the caller can write to. Each may repeat until its turn exists, it is withdrawn, or 60 seconds after it was sent.",
             "items": {
               "$ref": "#/components/schemas/LocalInboxPromptWire"
             },
@@ -101767,8 +103493,18 @@
               "null"
             ]
           },
+          "queue_commands": {
+            "description": "At most one owner command; reply via inbox/queue.",
+            "items": {
+              "$ref": "#/components/schemas/QueueInboxCommand"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "stops": {
-            "description": "Pending turns of sessions now on this machine, that the caller can write to, that their owner asked to stop. Each is in every answer until the turn ends.",
+            "description": "Pending turns of sessions now on this machine, that the caller can write to, that their owner asked to stop. Each may repeat until the turn ends.",
             "items": {
               "$ref": "#/components/schemas/LocalInboxStopWire"
             },
@@ -101787,6 +103523,16 @@
       "LocalInboxPromptWire": {
         "additionalProperties": false,
         "properties": {
+          "images": {
+            "description": "The images sent with this prompt, in order.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "model": {
             "allOf": [
               {
@@ -101816,7 +103562,7 @@
             ]
           },
           "turn_id": {
-            "description": "The turn_id to create the turn with (POST /durable/sessions/{session_id}/local-turns), with exactly this prompt and no images.",
+            "description": "The turn_id to create the turn with (POST /durable/sessions/{session_id}/local-turns), with exactly this prompt and its images.",
             "type": "string"
           }
         },
@@ -101843,6 +103589,28 @@
         "required": [
           "session_id",
           "turn_id"
+        ],
+        "type": "object"
+      },
+      "LocalLogWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "description": "The commit's JSON, as an opaque string: stored and returned exactly as sent, never parsed.",
+            "type": "string"
+          },
+          "seq": {
+            "description": "The commit's place in the log, from 1 without gaps.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "usage": {
+            "description": "Optional native Pi calls for this sequence. Token counts only; no prices or content. Not stored in the log."
+          }
+        },
+        "required": [
+          "seq",
+          "batch"
         ],
         "type": "object"
       },
@@ -101916,10 +103684,18 @@
             "readOnly": true,
             "type": "string"
           },
+          "agent_deletion_requests": {
+            "description": "The cell checks the requesting turn when committing a local deletion.",
+            "type": "boolean"
+          },
           "generation": {
             "description": "The session's stop generation, from 0; canceling a turn raises it.",
             "format": "int64",
             "type": "integer"
+          },
+          "local_usage": {
+            "description": "Log appends may include per-sequence native usage.",
+            "type": "boolean"
           },
           "log_head": {
             "description": "The last seq the session's log held at the claim, 0 when empty. Read the log up to it to resume.",
@@ -101940,43 +103716,6 @@
           "writer_epoch",
           "generation",
           "log_head"
-        ],
-        "type": "object"
-      },
-      "LocalSessionLogAppendInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "/api/v1/schemas/LocalSessionLogAppendInputBody.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "after_seq": {
-            "description": "The first batch's seq minus 1.",
-            "format": "int64",
-            "type": "integer"
-          },
-          "batches": {
-            "description": "1 to 500 batches with consecutive seqs, each 1 byte to 8 MiB, and under 16 MiB as a JSON string.",
-            "items": {
-              "$ref": "#/components/schemas/DurableSessionLogBatchWire"
-            },
-            "type": "array"
-          },
-          "writer_epoch": {
-            "description": "The epoch this local harness's claim answered.",
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "writer_epoch",
-          "after_seq",
-          "batches"
         ],
         "type": "object"
       },
@@ -102029,6 +103768,13 @@
             "description": "The last seq the log holds, 0 when empty.",
             "format": "int64",
             "type": "integer"
+          },
+          "renamed_agents": {
+            "description": "On an empty page at the head: agents renamed in the current owner turn. These cannot be deleted by a request from that turn.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -102131,6 +103877,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "images": {
+            "description": "At most 2 images, 700 KiB together.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "kind": {
             "description": "Steer the current reply or wait for the next turn.",
             "enum": [
@@ -102140,7 +103896,7 @@
             "type": "string"
           },
           "prompt": {
-            "description": "Nonblank text, at most 32,000 characters.",
+            "description": "At most 32,000 characters. May be blank with images.",
             "type": "string"
           },
           "turn_id": {
@@ -102198,8 +103954,18 @@
             "readOnly": true,
             "type": "string"
           },
+          "images": {
+            "description": "At most 2 images, 700 KiB together.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "prompt": {
-            "description": "Text only, nonblank, at most 32,000 characters.",
+            "description": "At most 32,000 characters. May be blank with images.",
             "type": "string"
           }
         },
@@ -102460,6 +104226,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "compact": {
+            "description": "Start native manual compaction instead of sending a prompt.",
+            "type": "boolean"
+          },
           "connection_tools": {
             "description": "The local harness can list and call the owner's enabled MCP tools through this machine.",
             "type": "boolean"
@@ -102497,6 +104267,13 @@
             "description": "The ULID of the failed turn this one retries, the id the session's turns list. It must be the session's latest turn, sent by the caller and not canceled. The retry is a new turn_id with the prompt Retry and no images.",
             "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
             "type": "string"
+          },
+          "shorter": {
+            "description": "Retry this failed summary task on a compact turn.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
           },
           "subagent_model": {
             "allOf": [
@@ -102539,6 +104316,19 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "compaction": {
+            "description": "Automatic compaction policy at admission.",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "type": "string"
+          },
+          "context_window": {
+            "description": "Owner’s working limit for this turn, in tokens. Never exceed the local model’s advertised window.",
+            "format": "int64",
+            "type": "integer"
           },
           "generation": {
             "description": "The session generation the turn was created in.",
@@ -102639,6 +104429,10 @@
               "null"
             ]
           },
+          "compacted": {
+            "description": "Manual compaction placed a summary.",
+            "type": "boolean"
+          },
           "context": {
             "allOf": [
               {
@@ -102700,6 +104494,13 @@
               "array",
               "null"
             ]
+          },
+          "summary_limit": {
+            "description": "Root summary task that hit its output limit.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
           },
           "tools": {
             "description": "The tools the agent called, in call order: names and outcomes only. The first 200 are kept.",
@@ -102765,6 +104566,14 @@
           "partial": {
             "description": "The reply so far. Its newest 16 KiB are kept.",
             "type": "string"
+          },
+          "reply_offsets": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "description": "UTF-8 byte ends before placed steers in partial, keyed by machine steer_id.",
+            "type": "object"
           },
           "state": {
             "description": "running; waiting while the harness could not reach the API to store the log; paused when the harness is stopping.",
@@ -106318,7 +108127,8 @@
             "enum": [
               "bug",
               "feature",
-              "task"
+              "task",
+              "security"
             ],
             "type": "string"
           }
@@ -106735,7 +108545,8 @@
             "enum": [
               "bug",
               "feature",
-              "task"
+              "task",
+              "security"
             ],
             "type": "string"
           }
@@ -106851,6 +108662,468 @@
         },
         "required": [
           "public_sharing_enabled"
+        ],
+        "type": "object"
+      },
+      "QueueControlBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "edit_request_id": {
+            "description": "The reservation returned by edit for this message.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "description": "The queued message being replaced.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edit_request_id"
+        ],
+        "type": "object"
+      },
+      "QueueControlInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/QueueControlInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "description": "List pending messages, request available models after list advertises them, edit, remove or restore a message, or replace reserved messages.",
+            "enum": [
+              "list",
+              "models",
+              "edit",
+              "remove",
+              "restore",
+              "replace"
+            ],
+            "type": "string"
+          },
+          "bindings": {
+            "description": "The distinct messages reserved for a single replacement. Required for replace only.",
+            "items": {
+              "$ref": "#/components/schemas/QueueControlBinding"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "images": {
+            "description": "Images for the replacement, in order. At most two, 700 KiB together.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "When to deliver the replacement: next during the reply or later as a new turn.",
+            "enum": [
+              "next",
+              "later"
+            ],
+            "type": "string"
+          },
+          "machine_id": {
+            "description": "The session's current machine ULID. A command cannot follow a move.",
+            "type": "string"
+          },
+          "message_id": {
+            "description": "The message to edit, remove or restore, as returned by list.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The replacement text. Required for replace; may be blank only with images.",
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "version": {
+            "description": "The expected message version for edit, remove or restore. A stale version cannot change the message.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "machine_id",
+          "action"
+        ],
+        "type": "object"
+      },
+      "QueueControlModel": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The exact provider/model ID accepted by the session model setting.",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^/\\x00]+/[^\\x00]+$",
+            "type": "string"
+          },
+          "images": {
+            "description": "Whether the model accepts images.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The model's display name.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "publisher": {
+            "description": "The model publisher's display name.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "thinking_levels": {
+            "description": "Supported thinking levels, each 1 to 32 characters. Empty if none.",
+            "items": {
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "publisher",
+          "thinking_levels",
+          "images"
+        ],
+        "type": "object"
+      },
+      "QueueControlResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/QueueControlResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "content": {
+            "allOf": [
+              {
+                "description": "The reserved message and its images, returned only on a successful edit."
+              },
+              {
+                "$ref": "#/components/schemas/QueueEditContent"
+              }
+            ]
+          },
+          "models": {
+            "description": "Available models on this machine, required only on a successful models command. An empty array means none are available.",
+            "items": {
+              "$ref": "#/components/schemas/QueueControlModel"
+            },
+            "maxItems": 8192,
+            "type": "array"
+          },
+          "models_available": {
+            "description": "Only on a successful list. True if the machine supports the models command, even when the queue is empty.",
+            "type": "boolean"
+          },
+          "outcome": {
+            "description": "Only ok confirms success. Otherwise the message is gone, delivered or changed, or the machine refused the command.",
+            "enum": [
+              "ok",
+              "gone",
+              "delivered",
+              "changed",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "rows": {
+            "description": "Pending messages on a successful list. An omitted list means the queue is empty.",
+            "items": {
+              "$ref": "#/components/schemas/QueueControlRow"
+            },
+            "maxItems": 32,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "QueueControlRow": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When the machine queued the message.",
+            "format": "date-time",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "held_reason": {
+            "description": "Why the machine paused delivery, when known.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "id": {
+            "description": "The message identifier on the machine.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "image_count": {
+            "description": "Number of attached images. Edit the message to retrieve them.",
+            "format": "int64",
+            "maximum": 2,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "description": "Whether the message steers the current reply or starts a later turn.",
+            "enum": [
+              "next",
+              "later"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The queued text, which may be empty for an image-only message.",
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "state": {
+            "description": "The delivery or editing state on the machine.",
+            "enum": [
+              "waiting",
+              "held",
+              "editing",
+              "sent"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "The opaque version to send when changing this message.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "kind",
+          "state",
+          "prompt",
+          "image_count",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "QueueEditContent": {
+        "additionalProperties": false,
+        "properties": {
+          "edit_request_id": {
+            "description": "The reservation for replace. Also the new message version for restore.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "images": {
+            "description": "The original images in attachment order.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "prompt": {
+            "description": "The original message text to load into the draft.",
+            "maxLength": 32000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "edit_request_id"
+        ],
+        "type": "object"
+      },
+      "QueueInboxCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "List pending messages, request available models after list advertises them, edit, remove or restore a message, or replace reserved messages.",
+            "enum": [
+              "list",
+              "models",
+              "edit",
+              "remove",
+              "restore",
+              "replace"
+            ],
+            "type": "string"
+          },
+          "bindings": {
+            "description": "The distinct messages reserved for a single replacement. Required for replace only.",
+            "items": {
+              "$ref": "#/components/schemas/QueueControlBinding"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "images": {
+            "description": "Images for the replacement, in order. At most two, 700 KiB together.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "When to deliver the replacement: next during the reply or later as a new turn.",
+            "enum": [
+              "next",
+              "later"
+            ],
+            "type": "string"
+          },
+          "message_id": {
+            "description": "The message to edit, remove or restore, as returned by list.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The replacement text. Required for replace; may be blank only with images.",
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "request_id": {
+            "description": "The command identifier to return in the machine reply.",
+            "type": "string"
+          },
+          "session_id": {
+            "description": "The local session whose queue to control.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The expected message version for edit, remove or restore. A stale version cannot change the message.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "action"
+        ],
+        "type": "object"
+      },
+      "QueueReplyInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/QueueReplyInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "content": {
+            "allOf": [
+              {
+                "description": "The reserved message and its images, returned only on a successful edit."
+              },
+              {
+                "$ref": "#/components/schemas/QueueEditContent"
+              }
+            ]
+          },
+          "models": {
+            "description": "Available models on this machine, required only on a successful models command. An empty array means none are available.",
+            "items": {
+              "$ref": "#/components/schemas/QueueControlModel"
+            },
+            "maxItems": 8192,
+            "type": "array"
+          },
+          "models_available": {
+            "description": "Only on a successful list. True if the machine supports the models command, even when the queue is empty.",
+            "type": "boolean"
+          },
+          "outcome": {
+            "description": "Only ok confirms success. Otherwise the message is gone, delivered or changed, or the machine refused the command.",
+            "enum": [
+              "ok",
+              "gone",
+              "delivered",
+              "changed",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "request_id": {
+            "description": "The request identifier from the inbox command. The first reply stands.",
+            "pattern": "^qc-[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "rows": {
+            "description": "Pending messages on a successful list. An omitted list means the queue is empty.",
+            "items": {
+              "$ref": "#/components/schemas/QueueControlRow"
+            },
+            "maxItems": 32,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "session_id": {
+            "description": "The session identifier from the inbox command.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "outcome"
         ],
         "type": "object"
       },
@@ -119132,6 +121405,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "agent_deletion_requests": {
+            "description": "Only on the pending turn, for its author: live requests to delete individual agents.",
+            "items": {
+              "$ref": "#/components/schemas/AgentDeletion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "agent_ids": {
             "description": "On a report turn, the ids of the agents it reports, as the session's agents lists them.",
             "items": {
@@ -119167,7 +121450,7 @@
             "type": "string"
           },
           "error_code": {
-            "description": "Why no reply was produced: model_error, empty_reply, call_limit, time_limit, sandbox_expired, sandbox_start_failed, session_stopped, canceled or interrupted. Local turns may also report local_model_unavailable, local_tools_unavailable, local_log_error, local_provider_auth, local_provider_limit, local_context_full, local_provider_timeout or local_provider_connection. Only interrupted turns may resume with the same Idempotency-Key. A turn that reached time_limit, 24 hours after it was sent, or in a local session 7 days after its machine was last heard from or when the session moved to another, is never resumed: send it as a new message to start over. Dismiss an expired workspace before requesting a fresh one.",
+            "description": "Why no reply was produced: model_error, empty_reply, call_limit, time_limit, sandbox_expired, sandbox_start_failed, session_stopped, canceled or interrupted. Local turns may also report local_model_unavailable, local_tools_unavailable, local_log_full, local_log_error, local_provider_auth, local_provider_limit, local_context_full, local_provider_timeout or local_provider_connection. A local_log_full turn cannot be retried: start a new session. Only interrupted turns may resume with the same Idempotency-Key. A turn that reached time_limit, 24 hours after it was sent, or in a local session 7 days after its machine was last heard from or when the session moved to another, is never resumed: send it as a new message to start over. Dismiss an expired workspace before requesting a fresh one.",
             "type": "string"
           },
           "error_repo": {
@@ -119216,7 +121499,7 @@
             "type": "string"
           },
           "partial_reply": {
-            "description": "Only on reading one turn while it is pending: the newest 16 KiB of the reply text the agent is writing, if any, without thinking or tool calls. Never present on a turn an automation runs. It is read live, never stored, may be replaced by the final reply, and is absent whenever it cannot be read. In a local session it is what the machine last sent.",
+            "description": "On a pending individual turn or transcript: the newest 16 KiB of the reply text the agent is writing, if any, without thinking or tool calls. Never present on a turn an automation runs. The final reply may replace it. Absent when unavailable. In a local session it is what the machine last sent.",
             "type": "string"
           },
           "prompt": {
@@ -119239,6 +121522,14 @@
           "reply_fork_entry_id": {
             "description": "The same for the reply. Present only when status is succeeded.",
             "type": "string"
+          },
+          "reply_offsets": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "description": "UTF-8 byte ends before placed steers in this partial_reply, excluding the separating blank line, keyed by visible steer ID. Zero places a steer before the visible window.",
+            "type": "object"
           },
           "retryable": {
             "description": "The cloud model failed before calling tools. This records the failure, not current permission to retry.",
@@ -119268,8 +121559,13 @@
             "type": "string"
           },
           "subagent_thinking": {
-            "description": "The thinking level the turn's sub-agents run with: the session's sub-agent setting's when their model takes it, else the turn's own thinking when they run its model; absent for the model's default.",
+            "description": "The thinking level the turn's sub-agents run with: the session's sub-agent setting's when their model takes it, else the turn's effort adapted to their model, unless the message overrides that model; absent for the model's default.",
             "type": "string"
+          },
+          "summary_limit": {
+            "description": "Pi summary task that hit its output limit. Only the newest turn can offer Compact shorter.",
+            "format": "int64",
+            "type": "integer"
           },
           "thinking": {
             "description": "The thinking level the send chose for model; absent for the model's default. A report turn takes its starting turn's.",
@@ -119329,6 +121625,10 @@
             "description": "The sub-agent to message, by its number in the session's agents or forked_agents: one the caller started. If omitted, the session's main agent. With it, model is required, and sandbox, connections and subagent_model are refused: the message runs with the tools the agent's newest run had.",
             "pattern": "^[1-9][0-9]{0,14}$",
             "type": "string"
+          },
+          "agent_deletion_requests": {
+            "description": "The sender supports deciding deletion requests from the main agent. Does not grant permission to delete.",
+            "type": "boolean"
           },
           "bindings": {
             "description": "Unique reserved messages to replace, in draft order.",
