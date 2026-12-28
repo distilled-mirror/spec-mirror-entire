@@ -11991,6 +11991,136 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/connections/{connection_id}/allowed-tools/{tool}": {
+      "delete": {
+        "description": "Removes a tool from the connection's allowed_tools, so your agents ask again before they use it, also for a call you allowed that was not made yet. A tool that is not in allowed_tools answers 204 too.",
+        "operationId": "removeDurableConnectionAllowedTool",
+        "parameters": [
+          {
+            "description": "The connection's ULID.",
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "description": "The connection's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The tool, as allowed_tools names it.",
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "description": "The tool, as allowed_tools names it.",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ask again before a tool runs",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/connections/{connection_id}/authorize": {
       "post": {
         "description": "Starts signing the connection in at its server's OAuth authorization server, for a server that requires sign-in. The server is asked without a token, and its protected-resource and authorization-server metadata are read; the authorization server must name itself as the issuer and support PKCE S256. The client identifies itself with this region's client metadata document where the authorization server takes one, else by dynamic registration (422 connection_oauth_unsupported when neither works, when the server needs no sign-in, or when it lacks PKCE S256; 502 connection_oauth_discovery_failed when its metadata cannot be read or registration fails). Returns the authorization URL to open in the person's browser, valid for 10 minutes; the authorization server returns them to this region's one configured callback page, which passes code, state and iss to POST /durable/connections/oauth/complete. An account has at most 5 sign-ins in progress; starting another drops the oldest. Counts against the account's check limit (429 connection_checks_rate_limited). 503 connection_oauth_unavailable where sign-in is not configured.",
@@ -18186,7 +18316,7 @@
     },
     "/durable/sessions/{session_id}/local-turns/{turn_id}/connection-tools": {
       "post": {
-        "description": "Returns one fixed snapshot (up to 128 tools, no pagination) of the owner’s connections selected at creation or calls one by its listed name. Requires the session's current machine, writer epoch and running owner turn. Never available for a guest turn. Connection credentials stay in the API. A call may have side effects: do not repeat it after a lost response.",
+        "description": "Returns one fixed snapshot (up to 512 tools, no pagination; those past the first 128 in more_tools) of the owner’s connections selected at creation or calls one by its listed name. Requires the session's current machine, writer epoch and running owner turn. Never available for a guest turn. Connection credentials stay in the API. A call of a tool that its server does not label read-only answers with approval instead of making it, until the owner allows it; op approval reads what became of that request. A call may have side effects: do not repeat it after a lost response.",
         "operationId": "localTurnConnectionTools",
         "parameters": [
           {
@@ -22265,6 +22395,312 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/tool-approvals": {
+      "get": {
+        "description": "The connection tool calls of your agents in this session that wait for you, or that you allowed and they have yet to make, oldest first. Only the author of a message sees and decides its requests, not the session's owner. A request can be answered for 24 hours, also once the reply has ended, and ends when the reply is stopped or the connection's token changes.",
+        "operationId": "listDurableToolApprovals",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor from the previous page; omitted for the oldest requests.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor from the previous page; omitted for the oldest requests.",
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Requests per page (default 30, max 100).",
+            "explode": false,
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "description": "Requests per page (default 30, max 100).",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolApprovalsOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your agents' tool calls that wait for you",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/tool-approvals/{request_id}/decide": {
+      "post": {
+        "description": "Decides one of your requests. once allows the call it describes, one time, within the hour; always also allows the tool from now on, in all your sessions and when you are not there, until you remove it from the connection. deny refuses the call. A late answer does not start the agent again: send a message. Repeating a decision succeeds; another one, or one on a request that has ended, answers 409 durable_tool_approval_settled.",
+        "operationId": "decideDurableToolApproval",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The request's ULID.",
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "description": "The request's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolApprovalDecisionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Allow or deny a tool call",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/transcript": {
       "get": {
         "description": "The session's main conversation from the agent's own log, paged by turn, newest turns first; no other order and no filter is supported. A page holds its turns and their entries: prompts, the agent's text and its tool calls by name, status and duration. Matched cloud tools may include bounded detail (arguments, text output and a successful edit's recorded diff). An inherited tool may include detail only for a verified, completed run whose human prompt still has an author. Join an entry to its turn by turn_id, and a steer by steer_id. After the oldest turn, next_cursor goes on into the history the session inherited from a fork, whose entries name no turn. For a prompt with inherited_images: true, use its id as entry_id in /inherited-entries/{entry_id}/images/{index}. An inherited prompt names its author only when that is the caller, or the session's owner or one of its people, and one whose author's account was deleted has only its id, type and deleted: true. A long page holds fewer turns than per_page. Text and tool calls are those the turns route returns, whole, and each comes once: what has an entry is left off its turn. Where the log does not match what a turn stores, its reply or its tools stay on the turn and have no entries. A message the agent never received has no entry, and neither has any turn of a local session or an automation: those stay on the turn, as does a pending turn's reply, in partial_reply and tools. Whoever may read the session's turns may read it; a locked caller gets 403 durable_session_locked. 503 when the log cannot be read now; a cursor this route did not return gets 400.",
@@ -23380,7 +23816,7 @@
     },
     "/durable/sessions/{session_id}/turns/{turn_id}/cancel": {
       "post": {
-        "description": "Cancels turn_id, one of the session's turns (404 otherwise), if it is still pending and answers 200 with the turn: failed with error_code canceled. No further model call is admitted for it and the agent is asked to stop its run; the conversation so far is kept, and the next message can be sent at once. A turn that uses the workspace cannot be canceled (409 durable_session_turn_uses_workspace). A canceled turn keeps no tools list. A turn that has already finished is returned unchanged. A product's session is stopped through the product instead (409 durable_session_product_bound). Requires the same access as sending (403 durable_session_locked). A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Cancels turn_id, one of the session's turns (404 otherwise), if it is still pending and answers 200 with the turn: failed with error_code canceled. No further model call is admitted for it and the agent is asked to stop its run; the conversation so far is kept, and the next message can be sent at once. A turn that waits for its new workspace (model_phase preparing_workspace) can be canceled: that workspace is discarded, and the next message that asks for one gets a fresh one. Once its workspace is ready, a turn that uses it cannot be canceled (409 durable_session_turn_uses_workspace). A canceled turn keeps no tools list. A turn that has already finished is returned unchanged. A product's session is stopped through the product instead (409 durable_session_product_bound). Requires the same access as sending (403 durable_session_locked). A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "cancelDurableSessionTurn",
         "parameters": [
           {
@@ -73752,7 +74188,7 @@
     },
     "/{host}/{project}/mythos": {
       "get": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs include active ones. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs include active ones. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
         "operationId": "projectMythosSettings",
         "parameters": [
           {
@@ -73954,9 +74390,171 @@
       },
       "x-upstream": "activity"
     },
+    "/{host}/{project}/mythos/deep-access": {
+      "post": {
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. Accepts the terms in terms_version and acceptance_epoch from settings and records the request. Deep reports stay unavailable until an operator approves the Project; see deep_access. Repeating a request changes nothing. 409 means that the terms or the owner changed: refresh settings.",
+        "operationId": "projectMythosDeepAccess",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MythosEnableInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Request Deep reports for the Project as an organization admin",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/{host}/{project}/mythos/enable": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. This is no request for Deep reports, and normal ones do not need it.",
         "operationId": "projectMythosEnable",
         "parameters": [
           {
@@ -74109,7 +74707,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Accept terms as an organization admin for all private repositories",
+        "summary": "Accept report terms as an organization admin for all private repositories",
         "tags": [
           "projects"
         ]
@@ -74118,7 +74716,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}": {
       "put": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
         "operationId": "projectMythosSelect",
         "parameters": [
           {
@@ -74287,9 +74885,197 @@
       },
       "x-upstream": "activity"
     },
+    "/{host}/{project}/mythos/repositories/{repo_id}/deep-runs": {
+      "post": {
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. 403 report_deep_unavailable unless deep_access is enabled. It is never queued as a normal report instead. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
+        "operationId": "projectMythosDeepRun",
+        "parameters": [
+          {
+            "description": "Known target project ULID; verified against the canonical project reference",
+            "explode": false,
+            "in": "query",
+            "name": "project_id",
+            "schema": {
+              "description": "Known target project ULID; verified against the canonical project reference",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "enum": [
+                "et",
+                "gh"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "maxLength": 39,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "repo_id",
+            "required": true,
+            "schema": {
+              "pattern": "^repo_[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository or kind of report returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository or kind of report returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MythosRun"
+                }
+              }
+            },
+            "description": "Accepted",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "True when returning a previous run without queueing another.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Queue a Deep security review of the default branch",
+        "tags": [
+          "projects"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/{host}/{project}/mythos/repositories/{repo_id}/runs": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
         "operationId": "projectMythosRun",
         "parameters": [
           {
@@ -74335,12 +75121,12 @@
             }
           },
           {
-            "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
+            "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository or kind of report returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
             "schema": {
-              "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
+              "description": "Required. Reuse this key for retries of one manual run. Keys are scoped to the login token family (otherwise the individual bearer), caller, organization and Project and retained for at least 90 days. The same key for another repository or kind of report returns 409. Retries return the original result with Idempotency-Replayed: true, subject to current access.",
               "maxLength": 255,
               "minLength": 1,
               "type": "string"
@@ -74477,7 +75263,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/schedule": {
       "delete": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
         "operationId": "projectMythosRemoveSchedule",
         "parameters": [
           {
@@ -74635,7 +75421,7 @@
         ]
       },
       "put": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. 403 report_deep_unavailable if mode is deep and deep_access is not enabled. It is never saved as a normal schedule instead.",
         "operationId": "projectMythosSchedule",
         "parameters": [
           {
@@ -74806,7 +75592,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/schedule/pause": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification.",
+        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
         "operationId": "projectMythosPauseSchedule",
         "parameters": [
           {
@@ -97314,6 +98100,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "allowed_tools": {
+            "description": "The tools you always allow your agents, by the server's own names; absent for none. Any other that is not read-only asks first.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "auth": {
             "allOf": [
               {
@@ -97958,13 +98754,19 @@
           "name": {
             "description": "The label the person chose.",
             "type": "string"
+          },
+          "offered_tools": {
+            "description": "How many of its check.tool_count tools such a message is expected to offer. Lower when the connections before it in this list use up the message's 512 tools or 10 connections; 0 when it is off or its last check is not ok.",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "id",
           "name",
           "check",
-          "enabled"
+          "enabled",
+          "offered_tools"
         ],
         "type": "object"
       },
@@ -98931,7 +99733,7 @@
         "additionalProperties": false,
         "properties": {
           "approval_required": {
-            "description": "Only present and true for the personal session owner when the pending turn has a live sub-agent deletion request awaiting their decision.",
+            "description": "Only present and true when something in the session waits for your decision: a sub-agent deletion request, for the personal session owner, or a tool call of an agent of yours.",
             "type": "boolean"
           },
           "last_activity_at": {
@@ -102018,6 +102820,31 @@
         ],
         "type": "object"
       },
+      "LimitedConnectionWire": {
+        "additionalProperties": false,
+        "properties": {
+          "dropped_tools": {
+            "description": "How many were left out: a name or schema the model cannot take, or past the turn's 512 tools.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The connection's name when the message was sent.",
+            "type": "string"
+          },
+          "tool_count": {
+            "description": "How many of its tools the turn offers.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "tool_count",
+          "dropped_tools"
+        ],
+        "type": "object"
+      },
       "LiveBackgroundTask": {
         "additionalProperties": true,
         "properties": {
@@ -103062,11 +103889,17 @@
             "type": "string"
           },
           "op": {
-            "description": "List the turn's tools, or call one once.",
+            "description": "List the turn's tools, call one once, or read what became of the approval a call waits on.",
             "enum": [
               "list",
-              "call"
+              "call",
+              "approval"
             ],
+            "type": "string"
+          },
+          "request_id": {
+            "description": "For approval: the request_id a refused call answered with.",
+            "maxLength": 64,
             "type": "string"
           },
           "writer_epoch": {
@@ -103094,16 +103927,56 @@
             "readOnly": true,
             "type": "string"
           },
+          "approval": {
+            "allOf": [
+              {
+                "description": "Only for a call that was not made because the owner has to allow it first; text says so too. Once allowed, the same call is made by calling again."
+              },
+              {
+                "$ref": "#/components/schemas/ToolApprovalNeedWire"
+              }
+            ]
+          },
           "is_error": {
             "description": "Whether the tool call failed, only for call.",
             "type": "boolean"
+          },
+          "limited": {
+            "description": "The connections with tools left out of the turn, only for list; absent for none.",
+            "items": {
+              "$ref": "#/components/schemas/LimitedConnectionWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "more_tools": {
+            "description": "The tool definitions past the first 128, for a harness that loads tools as its agent searches for them; absent for none.",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionToolWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "What became of the approval, only for approval; expired also when the request is unknown.",
+            "enum": [
+              "pending",
+              "allowed",
+              "denied",
+              "expired"
+            ],
+            "type": "string"
           },
           "text": {
             "description": "The tool result or failure, only for call.",
             "type": "string"
           },
           "tools": {
-            "description": "The turn's tool definitions, only for list.",
+            "description": "The turn's tool definitions, at most 128, only for list.",
             "items": {
               "$ref": "#/components/schemas/ConnectionToolWire"
             },
@@ -106919,13 +107792,31 @@
             "format": "date-time",
             "type": "string"
           },
+          "estimated_cost_usd": {
+            "description": "What the run's model calls cost in US dollars at Entire's default rates when they were made, on any status. While the run is active, the cost so far. Absent without complete pricing.",
+            "format": "double",
+            "type": "number"
+          },
           "first_report": {
             "type": "boolean"
           },
           "id": {
             "type": "string"
           },
+          "mode": {
+            "description": "The kind of report. Absent for normal.",
+            "enum": [
+              "normal",
+              "deep"
+            ],
+            "type": "string"
+          },
+          "partial": {
+            "description": "The review reached its time, token or call limit (reason) before it was done. The run succeeded with what was reported until then, so it does not cover the whole repository. Absent otherwise.",
+            "type": "boolean"
+          },
           "reason": {
+            "description": "Why a run failed, was denied or, with partial, was cut off.",
             "type": "string"
           },
           "repo_id": {
@@ -106933,6 +107824,11 @@
           },
           "status": {
             "type": "string"
+          },
+          "total_tokens": {
+            "description": "Input, output, cache read and cache write tokens of the run's model calls together. Absent when none are recorded.",
+            "format": "int64",
+            "type": "integer"
           },
           "trails": {
             "$ref": "#/components/schemas/MythosTrailCounts"
@@ -106955,6 +107851,14 @@
         "additionalProperties": false,
         "properties": {
           "cron": {
+            "type": "string"
+          },
+          "mode": {
+            "description": "The kind of report the schedule runs. Absent for normal.",
+            "enum": [
+              "normal",
+              "deep"
+            ],
             "type": "string"
           },
           "next_at": {
@@ -106999,9 +107903,21 @@
             "readOnly": true,
             "type": "string"
           },
+          "create_only": {
+            "description": "Refuse to replace an existing schedule with 409, except by an identical active one.",
+            "type": "boolean"
+          },
           "cron": {
             "maxLength": 128,
             "minLength": 1,
+            "type": "string"
+          },
+          "mode": {
+            "description": "The kind of report the schedule runs. Omitted, a new schedule is normal and an existing deep one is refused with 409. An existing schedule changes to the mode sent.",
+            "enum": [
+              "normal",
+              "deep"
+            ],
             "type": "string"
           },
           "resume_revision": {
@@ -107058,7 +107974,17 @@
             "type": "string"
           },
           "can_enable": {
+            "description": "The caller can request Deep reports for the Project.",
             "type": "boolean"
+          },
+          "deep_access": {
+            "description": "Whether the Project has Deep reports: locked until an organization admin requests them, requested until they are approved and available, then enabled. Accepting report terms alone is no request.",
+            "enum": [
+              "locked",
+              "requested",
+              "enabled"
+            ],
+            "type": "string"
           },
           "dismissed_trails": {
             "description": "Security Trails of the Project in the closed phase; absent until reports are enabled.",
@@ -107066,6 +107992,7 @@
             "type": "integer"
           },
           "enabled": {
+            "description": "Normal reports are available. They need no acceptance of terms.",
             "type": "boolean"
           },
           "events": {
@@ -116865,6 +117792,126 @@
         "additionalProperties": false,
         "type": "object"
       },
+      "ToolApprovalDecisionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ToolApprovalDecisionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "decision": {
+            "description": "once allows this one call; always also allows the tool from now on, in all your sessions; deny refuses this call.",
+            "enum": [
+              "once",
+              "always",
+              "deny"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "ToolApprovalNeedWire": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "description": "The request to ask about with op approval.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "ToolApprovalWire": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "description": "The whole arguments as indented JSON, for display as plain text only: an agent wrote them. Characters that hide or reorder text are escaped. Absent once allowed.",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the agent asked.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "When the request, or the allowed call, lapses.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The request's ULID.",
+            "type": "string"
+          },
+          "server": {
+            "description": "The connection's name, as its owner chose it.",
+            "type": "string"
+          },
+          "status": {
+            "description": "pending until you decide; allowed while the agent has yet to make the call.",
+            "enum": [
+              "pending",
+              "allowed"
+            ],
+            "type": "string"
+          },
+          "tool": {
+            "description": "The tool, by the server's own name for it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "server",
+          "tool",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "ToolApprovalsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ToolApprovalsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "approvals": {
+            "description": "A page of your open requests in this session, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/ToolApprovalWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Pass as cursor for the next page. Present only when more requests follow.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvals"
+        ],
+        "type": "object"
+      },
       "ToolCall": {
         "additionalProperties": false,
         "properties": {
@@ -121333,7 +122380,7 @@
         "additionalProperties": false,
         "properties": {
           "dropped_tools": {
-            "description": "How many of its tools were left out: a name the model cannot take, or past the turn's 128 tools.",
+            "description": "How many of its tools were left out: a name the model cannot take, or past the turn's 512 tools.",
             "format": "int64",
             "type": "integer"
           },
@@ -121489,8 +122536,9 @@
             "type": "string"
           },
           "model_phase": {
-            "description": "Live model activity on an individual pending turn. Absent when unknown.",
+            "description": "Live activity on an individual pending turn: preparing_workspace while a cloud turn waits for its new workspace, before the model starts and while the turn can still be canceled; the others are the model's. The turns list never carries it, and a transcript only a local session's. Absent when unknown.",
             "enum": [
+              "preparing_workspace",
               "model_wait",
               "model_retry",
               "compacting",
