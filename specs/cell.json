@@ -5703,7 +5703,7 @@
           "insights"
         ],
         "summary": "Metrics for one merged or open trail",
-        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff or, when background\nsnapshots are enabled, served from the Trail's latest snapshot, which\ncan lag recent work. Merged Trails not yet computed return\nprovisional true with merged_at set to the Trail's merge time,\ncomputed at that merged_at cutoff, the same cutoff the stored metrics\nwill use. Provisional Trails with no matching checkpoints return 200\nwith empty models and phases arrays.\nProvisional responses may change as work is ingested. An open Trail's\noptional size is an estimate from the same background snapshot as its\nagent tokens: the captured head against its base branch, from their merge\nbase. Both can lag recent work. Open reads never compute size live;\nsize is absent before sizing succeeds or settles, and in regions with\nbackground snapshots disabled. A just-merged Trail may still be sized\nduring the request from its merged head against its merge base. The exact\nsize replaces it once processed. Missing ranges, unavailable commits or\nservices, and optional sizing timeouts omit size without failing the\nrequest. trail-metrics peer comparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
+        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff or, when background\nsnapshots are enabled, served from the Trail's latest snapshot, which\ncan lag recent work. Merged Trails not yet computed return\nprovisional true with merged_at set to the Trail's merge time,\ncomputed from its branch at that merged_at cutoff. Stored metrics count\nthe checkpoints Entire lists for the Trail instead, so the totals can\ndiffer. Provisional Trails with no matching checkpoints return 200\nwith empty models and phases arrays.\nProvisional responses may change as work is ingested. An open Trail's\noptional size is an estimate from the same background snapshot as its\nagent tokens: the captured head against its base branch, from their merge\nbase. Both can lag recent work. Open reads never compute size live;\nsize is absent before sizing succeeds or settles, and in regions with\nbackground snapshots disabled. A just-merged Trail may still be sized\nduring the request from its merged head against its merge base. The exact\nsize replaces it once processed. Missing ranges, unavailable commits or\nservices, and optional sizing timeouts omit size without failing the\nrequest. trail-metrics peer comparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -5835,7 +5835,7 @@
           "insights"
         ],
         "summary": "Token use of one merged or open trail, as a tree of nodes",
-        "description": "Returns one TrailBreakdown object. In v1 every top-level node has kind\nsession and basis exact. New kinds may appear: clients render a node of\nan unknown kind by its totals under a generic label and never drop it.\nbasis is exact or estimated. children is empty in v1; where a later\nversion fills it, children sum to their parent for every token field,\nbut not for calls.\n\nWhen computed from the same ingested data, the top-level nodes sum\nexactly to the same Trail's metrics totals, for calls and for every\ntoken field. A Claude Code call repeated by resumed or forked sessions\ncounts once, under one session, the lowest session ID, so a resumed\nsession can look cheaper than it was. A session whose calls are all\ncounted under another session has no node, so there can be fewer nodes\nthan the metrics sessions count.\n\nA merged Trail's breakdown is computed from its stored checkpoint set,\nread at the record's own extractor version. A checkpoint of one of its\nsessions landing later, on any branch, can change the split before the\nrequeued computation stores new totals: until then the response is\nprovisional true with merged_at set, and its sums can differ from the\nstored metrics. An open Trail is provisional true with merged_at null,\ncomputed from ingested checkpoints at one request-time UTC cutoff, and\nmay change as work is ingested. It is always computed live, so when the\nTrail's metrics come from a background snapshot, the breakdown can\ninclude work the snapshot does not yet reflect.\n\nAuthorization and method handling are the same as for the single-trail\nmetrics operation. Unlike it, a merged Trail with no stored record\nanswers 404 insights/not-found, as do closed-unmerged, unknown or\nunreadable Trails; a repo with no active installation answers 404\ninsights/plugin-not-installed.\n",
+        "description": "Returns one TrailBreakdown object. In v1 every top-level node has kind\nsession and basis exact. New kinds may appear: clients render a node of\nan unknown kind by its totals under a generic label and never drop it.\nbasis is exact or estimated. children is empty in v1; where a later\nversion fills it, children sum to their parent for every token field,\nbut not for calls.\n\nWhen computed from the same ingested data, the top-level nodes sum\nexactly to the same Trail's metrics totals, for calls and for every\ntoken field. A Claude Code call repeated by resumed or forked sessions\ncounts once, under one session, the lowest session ID, so a resumed\nsession can look cheaper than it was. A session whose calls are all\ncounted under another session has no node, so there can be fewer nodes\nthan the metrics sessions count.\n\nA merged Trail's breakdown is computed from its stored checkpoint set,\nread at the record's own extractor version. A checkpoint on that set\nprocessed after the total was computed, or one of its sessions landing\nlater, on any branch, can change the split before the requeued\ncomputation stores new totals: until then the response is\nprovisional true with merged_at set, and its sums can differ from the\nstored metrics. An open Trail is provisional true with merged_at null,\ncomputed from ingested checkpoints at one request-time UTC cutoff, and\nmay change as work is ingested. It is always computed live, so when the\nTrail's metrics come from a background snapshot, the breakdown can\ninclude work the snapshot does not yet reflect.\n\nAuthorization and method handling are the same as for the single-trail\nmetrics operation. Unlike it, a merged Trail with no stored record\nanswers 404 insights/not-found, as do closed-unmerged, unknown or\nunreadable Trails; a repo with no active installation answers 404\ninsights/plugin-not-installed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -5874,7 +5874,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The trail's breakdown. Open Trails have provisional true and merged_at null; a merged Trail awaiting recomputation after a late checkpoint has provisional true and merged_at set. nodes is empty when the Trail has no agent work.",
+            "description": "The trail's breakdown. Open Trails have provisional true and merged_at null; a merged Trail awaiting recomputation, after a listed or late checkpoint arrived, has provisional true and merged_at set. nodes is empty when the Trail has no agent work.",
             "headers": {
               "X-Agent-Insights-Version": {
                 "$ref": "#/components/headers/AgentInsightsVersion"
@@ -5967,7 +5967,7 @@
           "insights"
         ],
         "summary": "The most expensive turns of one trail for a set of phases",
-        "description": "Returns one TrailTurns object: the limit most expensive turns among\nthe trail's calls that have a share in any of the given phases,\nordered by tokens descending, then by call time, session ID and call\nID; and totals for the whole phase set, so a client can show how many\nturns and tokens are not listed. A turn is one model call, identified\nby session_id and call_id; turn_index is the ordinal of the human\nprompt it followed (0 before the first).\n\nThe calls are the same ones the trail's metrics count: a merged\nTrail's stored checkpoint set, read at the record's own extractor\nversion, or an open Trail's live branch at one request-time UTC\ncutoff, provisional true with merged_at null, which may change as work\nis ingested. An open Trail's turns are always computed live, so when\nits metrics come from a background snapshot, the turns can include\nwork the snapshot does not yet reflect. A checkpoint of one of a\nmerged Trail's sessions landing later, on any branch, can change\nwhich calls count before the requeued computation stores new totals:\nuntil then the response is provisional true with merged_at set, and\nits totals can differ from the stored metrics. A call split across\nphases counts only\nits share: each token count is the call's multiplied by the summed\nweight of its phases in the set. totals.tokens is the sum of the\nset's per-phase totals as the metrics operation rounds them, so for\nthe same ingested data it equals the sum of the same Trail's phases\nentries for those phases. Each listed turn is rounded on its own, so\nthe listed turns can differ from the totals by a few tokens when\ncalls are split across phases. The phase set is raw phase names;\ngrouping phases into activities is the client's. A phase no call has\nmatches nothing; a set that matches no call answers 200 with empty\nturns and zero totals.\n\nphase is required and may be repeated; limit may be given once. A\nbracketed name is invalid_request; other unlisted parameters are\nignored. Authorization, method handling and the 404 cases are the\nsame as for the trail breakdown operation.\n",
+        "description": "Returns one TrailTurns object: the limit most expensive turns among\nthe trail's calls that have a share in any of the given phases,\nordered by tokens descending, then by call time, session ID and call\nID; and totals for the whole phase set, so a client can show how many\nturns and tokens are not listed. A turn is one model call, identified\nby session_id and call_id; turn_index is the ordinal of the human\nprompt it followed (0 before the first).\n\nThe calls are the same ones the trail's metrics count: a merged\nTrail's stored checkpoint set, read at the record's own extractor\nversion, or an open Trail's live branch at one request-time UTC\ncutoff, provisional true with merged_at null, which may change as work\nis ingested. An open Trail's turns are always computed live, so when\nits metrics come from a background snapshot, the turns can include\nwork the snapshot does not yet reflect. A checkpoint of a merged\nTrail's stored set processed after the total was computed, or one of\nits sessions landing later, on any branch, can change which calls\ncount before the requeued computation stores new totals: until then the response is provisional true with merged_at set, and\nits totals can differ from the stored metrics. A call split across\nphases counts only\nits share: each token count is the call's multiplied by the summed\nweight of its phases in the set. totals.tokens is the sum of the\nset's per-phase totals as the metrics operation rounds them, so for\nthe same ingested data it equals the sum of the same Trail's phases\nentries for those phases. Each listed turn is rounded on its own, so\nthe listed turns can differ from the totals by a few tokens when\ncalls are split across phases. The phase set is raw phase names;\ngrouping phases into activities is the client's. A phase no call has\nmatches nothing; a set that matches no call answers 200 with empty\nturns and zero totals.\n\nphase is required and may be repeated; limit may be given once. A\nbracketed name is invalid_request; other unlisted parameters are\nignored. Authorization, method handling and the 404 cases are the\nsame as for the trail breakdown operation.\n",
         "security": [
           {
             "bearerAuth": []
@@ -6028,7 +6028,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The trail's most expensive turns in the phase set and the set's totals. Open Trails have provisional true and merged_at null; a merged Trail awaiting recomputation after a late checkpoint has provisional true and merged_at set.",
+            "description": "The trail's most expensive turns in the phase set and the set's totals. Open Trails have provisional true and merged_at null; a merged Trail awaiting recomputation, after a listed or late checkpoint arrived, has provisional true and merged_at set.",
             "headers": {
               "X-Agent-Insights-Version": {
                 "$ref": "#/components/headers/AgentInsightsVersion"
@@ -6160,7 +6160,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The trail's tokens by activity and tool. Open Trails have provisional true and merged_at null; a merged Trail awaiting recomputation after a late checkpoint has provisional true and merged_at set.",
+            "description": "The trail's tokens by activity and tool. Open Trails have provisional true and merged_at null; a merged Trail awaiting recomputation, after a listed or late checkpoint arrived, has provisional true and merged_at set.",
             "headers": {
               "X-Agent-Insights-Version": {
                 "$ref": "#/components/headers/AgentInsightsVersion"
@@ -17001,152 +17001,6 @@
           }
         ],
         "summary": "Fork a session through a message",
-        "tags": [
-          "durable-sessions"
-        ]
-      },
-      "x-upstream": "activity"
-    },
-    "/durable/sessions/{session_id}/git-push": {
-      "put": {
-        "description": "Lets the agent push with Git when it answers the owner's messages, or stops it, and answers 200 with the setting. It is off until the session's personal owner turns it on, in a fork too. Turning it on needs push access to every repository in the session (403 durable_session_git_push_refused) and at least one (409 durable_session_git_push_no_repositories). It covers those repositories for 30 days, after which it is off: turn it off and on again for one added later. It reaches only messages the owner sends afterwards: not a running turn, one retried or a message already waiting. Turning it off applies at once, to a running turn too, but does not undo a push. Repeating either changes nothing. Only the personal owner may change it (403 otherwise); organization sessions never have it. A local session refuses it (409 durable_session_runs_locally), as does one a product started (409 durable_session_product_bound). 503 durable_session_git_push_unavailable answers turning it on where pushing is not offered or the permission could not be recorded, and turning it off when the permission could not be withdrawn yet: the session no longer pushes then, the withdrawal is tried again, and the request can be repeated.",
-        "operationId": "setDurableSessionGitPush",
-        "parameters": [
-          {
-            "description": "The session's ULID.",
-            "in": "path",
-            "name": "session_id",
-            "required": true,
-            "schema": {
-              "description": "The session's ULID.",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DurableSessionGitPushInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DurableSessionGitPushOutputBody"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDocument"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "oauth2": []
-          },
-          {
-            "oidc": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Let a personal session's agent push with Git",
         "tags": [
           "durable-sessions"
         ]
@@ -37950,7 +37804,7 @@
     },
     "/repos/{repo_id}/changes/{number}/checkpoints": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nLists the checkpoints of a Change: those with a verified link to a commit in the Change's commit range, as on the Change timeline, in ascending checkpoint_id order; no other sort order and no filter is supported. Unverified link claims are not read. Follow next_cursor until it is absent to get every checkpoint; anything that would leave the list incomplete is an error, never a short page. A 200 omits a checkpoint whose verified link exists but that has no stored checkpoint row yet: ask again later for one you expect. A checkpoint whose row exists is listed whatever its payload state, including pending, partial or failed, so a listed id does not promise a readable payload. The guarantee holds for a Change that does not change while you page: every page reads the Change's range again, so a push, rebase or new link between pages can be missed; start again from the first page. Retry 409 change_commits_incomplete, 502 and 503. Do not retry 400, 403, 404, 422, 409 change_commit_range_unavailable or 409 change_too_large unless the request or the Change has changed. A 500 may be retried but is not expected.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Also requires pull on a separate checkpoint-storage repository when configured; denial on that repository returns 404. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nLists the checkpoints of a Change: those with a verified link to a commit in the Change's commit range, as on the Change timeline, in ascending checkpoint_id order; no other sort order and no filter is supported. Unverified link claims are not read. Follow next_cursor until it is absent to get every checkpoint; a commit range that cannot be read completely is an error, never a short page. A 200 omits a checkpoint whose verified link exists but that has no stored checkpoint row yet: ask again later for one you expect. A checkpoint whose row exists is listed whatever its payload state, including pending, partial or failed, so a listed id does not promise a readable payload. Every page reads the Change's range again: if the commits differ from the previous page's, the answer is 409 change_commits_incomplete. A checkpoint linked between pages can still be missed. On 409 change_commits_incomplete start again from the first page, without the cursor. Retry 502 and 503. Do not retry 400, 403, 404, 422, 409 change_commit_range_unavailable or 409 change_too_large unless the request or the Change has changed. A 500 may be retried but is not expected.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Also requires pull on a separate checkpoint-storage repository when configured; denial on that repository returns 404. Trails must be enabled. Send requests to the repository’s primary API region.",
         "operationId": "changeCheckpointsByRepoID",
         "parameters": [
           {
@@ -76711,7 +76565,7 @@
     },
     "/{host}/{project}/runs/{id}/snapshot": {
       "get": {
-        "description": "Returns the immutable snapshot the run was admitted with: every pinned spec verbatim, the resolved target, rendered prompt, runtime and provenance. It is never re-derived from current configuration, and holds no credential. For a caller without configuration access it holds what the run records of itself, not the agent's configuration: a pinned agent's repository_ids, if present, hold only the run's repository, its instructions and the rendered prompt are left out, and the Environment is its id and version alone. Project read access, or pull on any repository the project owns, admits the caller; anyone else reads the project as not found. Requires pull on the run's repository; events and diagnostic are returned only with push on it or canManageAgents, and billing_subject only to project readers. Served only by the project's primary processing cell.",
+        "description": "Returns the immutable snapshot the run was admitted with: every pinned spec verbatim, the resolved target, rendered prompt, runtime and provenance. It is never re-derived from current configuration, and holds no credential. For a caller without configuration access it holds what the run records of itself, not the agent's configuration: a pinned agent's repository_ids, if present, hold only the run's repository, its instructions and the rendered prompt are left out, and the Environment is its id and version alone. For a caller who cannot view the project or manage its Trails, a review of a Security Trail's Change leaves out the Trail's title and description and the rendered prompt. They are left out for every caller if the Security Trail has since moved to another project, or the Trail no longer exists. Project read access, or pull on any repository the project owns, admits the caller; anyone else reads the project as not found. Requires pull on the run's repository; events and diagnostic are returned only with push on it or canManageAgents, and billing_subject only to project readers. Served only by the project's primary processing cell.",
         "operationId": "projectRunSnapshotGet",
         "parameters": [
           {
@@ -85346,7 +85200,7 @@
         "type": "string",
         "description": "Served Insights contract version (semver), separate from build identity and stored-row provenance.",
         "examples": [
-          "1.1.2"
+          "1.1.3"
         ]
       },
       "SingleTrailMetrics": {
@@ -99172,50 +99026,6 @@
         ],
         "type": "object"
       },
-      "DurableSessionGitPushInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "/api/v1/schemas/DurableSessionGitPushInputBody.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "enabled": {
-            "description": "True to let the agent push with Git when it answers your later messages; false to stop it now.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "type": "object"
-      },
-      "DurableSessionGitPushOutputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "/api/v1/schemas/DurableSessionGitPushOutputBody.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "enabled": {
-            "description": "Whether the agent may push with Git when it answers your later messages.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "type": "object"
-      },
       "DurableSessionImageWire": {
         "additionalProperties": false,
         "properties": {
@@ -100859,10 +100669,6 @@
               "array",
               "null"
             ]
-          },
-          "git_push_enabled": {
-            "description": "Whether the agent may push with Git when it answers your messages; PUT /durable/sessions/{session_id}/git-push changes it. Only on get, for the personal owner of a cloud session that can offer it; absent otherwise.",
-            "type": "boolean"
           },
           "held_messages": {
             "description": "How many of waiting_messages are held, waiting for their authors to restore or remove them; none is sent until then. Only on get, with access ok.",
