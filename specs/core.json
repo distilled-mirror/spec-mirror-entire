@@ -7597,6 +7597,26 @@
       "ProfileLayout": {
         "additionalProperties": true,
         "properties": {
+          "contribution_interval": {
+            "description": "Time per point for bars and line, default week. If unknown, omit the whole layout on edits to preserve it.",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
+          "contribution_style": {
+            "description": "Chart style, default heatmap. hours means time of day. If unknown, omit the whole layout on edits to preserve it.",
+            "enum": [
+              "heatmap",
+              "bars",
+              "line",
+              "hours"
+            ],
+            "type": "string",
+            "x-open-enum": true
+          },
           "full_readme": {
             "description": "Whether the README widget shows the whole file.",
             "type": "boolean"

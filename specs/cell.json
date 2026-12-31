@@ -13446,7 +13446,7 @@
     },
     "/durable/sessions": {
       "get": {
-        "description": "The durable sessions in this region the caller is on: personal sessions they own or were added to, and sessions of organizations they administer, or that they were added to, or are in a team on, while they are a current member of the organization (owner, admin or member). Access to one of the organization's projects or repos alone never puts anyone on its sessions. Ordered by creation time, newest first; no other sort order is supported. pinned and archived filter by your own pin and archive state: pinned=false&archived=false lists your recent sessions, archived=true your archived ones and pinned=true your pinned ones, which you order by viewer.pin_position. Each session carries viewer, your own pin and archive state. With include=summary, sessions with access ok also show their title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position; locked sessions never do. This does not change the order. A session the caller has lost access to part of the scope of is listed with access locked, unless they own it or administer its organization. Follow next_cursor for older sessions. It is absent on the last page. Locked sessions count toward the page size.",
+        "description": "The durable sessions in this region the caller is on: personal sessions they own or were added to, and organization sessions they participate in directly or through a team while they remain a member of the organization. Organization owners and admins have no implicit access. Access to one of the organization's projects or repos alone never puts anyone on its sessions. Ordered by creation time, newest first; no other sort order is supported. pinned and archived filter by your own pin and archive state: pinned=false&archived=false lists your recent sessions, archived=true your archived ones and pinned=true your pinned ones, which you order by viewer.pin_position. Each session carries viewer, your own pin and archive state. With include=summary, sessions with access ok also show their title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position; locked sessions never do. This does not change the order. Missing access to any part of the scope means access locked for everyone except a personal session's owner. Follow next_cursor for older sessions. It is absent on the last page. Locked sessions count toward the page size.",
         "operationId": "listDurableSessions",
         "parameters": [
           {
@@ -13623,7 +13623,7 @@
         ]
       },
       "post": {
-        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location. The session's ID is issued by Core, which also grants its owner access; when Core refuses the caller's sign-in the answer is 403 durable_session_grant_refused, and when it cannot be reached 503, with nothing created and the same Idempotency-Key still usable. subagents sets the session's sub-agent setting at revision 1, validated as PUT /durable/sessions/{session_id}/subagents validates it; a retry must repeat it. model and thinking set the session's model, which a message or notification naming no model runs until a person's message names another; they are checked as a message's (422 durable_session_model_required for thinking without model), and a retry must repeat them. kind local makes a session whose agent runs on the caller's own machine, never in Entire's cloud: it can only be a personal session without a scope (422 durable_session_local_unsupported with field owner or scope). It names the machine it runs on in machine_id, one of the caller's, with that machine's secret in X-Entire-Machine-Secret (403 machine_secret_invalid for any other machine or secret, 403 machine_revoked). The kind and the machine never change, and a retry must repeat both.",
+        "description": "Creates a durable session. owner.type user makes a personal session owned by the caller, created in the caller's home region (409 wrong_cell elsewhere). owner.type org makes a session of that organization, which the caller must be a member of (404 otherwise), created in the organization's region (409 wrong_cell elsewhere); it starts with only its creator. scope lists at most 20 projects and repos the session may reach, a project by its ULID and a repo by its global id, repo_ followed by a ULID; the caller must have access to each (403 durable_session_scope_no_access otherwise). Idempotency-Key is required: a retry with the same key, owner and scope creates nothing and returns the session the first attempt created, as it is now, with Idempotency-Replayed: true, or 404 if the caller is no longer on it; the same key with a different owner or scope returns 409 idempotency_conflict. Every attempt is checked as a new create would be. Returns 201 with the session and its Location. The session's ID is issued by Core, which also grants its creator access; when Core refuses the caller's sign-in the answer is 403 durable_session_grant_refused, and when it cannot be reached 503, with nothing created and the same Idempotency-Key still usable. subagents sets the session's sub-agent setting at revision 1, validated as PUT /durable/sessions/{session_id}/subagents validates it; a retry must repeat it. model and thinking set the session's model, which a message or notification naming no model runs until a person's message names another; they are checked as a message's (422 durable_session_model_required for thinking without model), and a retry must repeat them. kind local makes a session whose agent runs on the caller's own machine, never in Entire's cloud: it can only be a personal session without a scope (422 durable_session_local_unsupported with field owner or scope). It names the machine it runs on in machine_id, one of the caller's, with that machine's secret in X-Entire-Machine-Secret (403 machine_secret_invalid for any other machine or secret, 403 machine_revoked). The kind and the machine never change, and a retry must repeat both.",
         "operationId": "createDurableSession",
         "parameters": [
           {
@@ -13939,7 +13939,7 @@
     },
     "/durable/sessions/spawn": {
       "post": {
-        "description": "Create a session once per owner, product and key. The caller must be the personal owner or an organization admin. Retries with the original scope return the same session in its current state, including when stopped. Spawn never wakes a session. model and thinking set the session's model, as on create, so its notifications can name none; they are not part of what a retry must repeat, and a retry naming them gives them to a session that has no model yet, leaving one it has.",
+        "description": "Create a session once per owner, product and key. Creation requires the personal owner or an organization admin. On retry, an organization admin must also have a live session grant directly or through a team and access to the whole scope. Retries with the original scope return the same session in its current state, including when stopped. Spawn never wakes a session. model and thinking set the session's model, as on create, so its notifications can name none; they are not part of what a retry must repeat, and a retry naming them gives them to a session that has no model yet, leaving one it has.",
         "operationId": "spawnDurableSession",
         "requestBody": {
           "content": {
@@ -14212,7 +14212,7 @@
         ]
       },
       "get": {
-        "description": "One durable session: its owner, scope and people, and the caller's access. A session without a live grant for the caller is not found, even for its owner. On an organization's session, everyone, its admins included, is on it only while they are a current member of the organization (owner, admin or member); access to one of its projects or repos alone is not enough. Anyone who is not an admin must also have been added to it or be in a team on its list. Every session requires a live grant. The personal owner and organization admins are exempt from scope checks; anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns. It carries viewer, your own pin and archive state. With include=summary and access ok, the response also includes the title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position. With include=people, the existing people list includes available public profiles even when locked. A profile does not confirm access: a failed grant can leave a person listed. With access ok, a session that has background sub-agents lists them in agents. kind is cloud or local.",
+        "description": "One durable session: its owner, scope and people, and the caller's access. A session without a live grant for the caller is not found, even for its owner. On an organization's session, even organization owners and admins must be current organization members and participate directly or through a team. Every such participant with access to the whole scope can share the session, change its model, fork to a new session or an idle agent, and dismiss the workspace. Only a personal session's owner is exempt from the scope check for reading turns. Anyone else who lacks access to part of the scope sees access locked, still with 200, and its turns answer 403 durable_session_locked until that access returns. It carries viewer, your own pin and archive state. With include=summary and access ok, the response also includes the title (the custom title, else the first prompt), last activity, whether work is in progress and whether a turn finished after your read position. With include=people, the existing people list includes available public profiles even when locked. A profile does not confirm access: a failed grant can leave a person listed. With access ok, a session that has background sub-agents lists them in agents. kind is cloud or local.",
         "operationId": "getDurableSession",
         "parameters": [
           {
@@ -14499,7 +14499,7 @@
     },
     "/durable/sessions/{session_id}/agent-chats/{agent}/commit-deletion": {
       "post": {
-        "description": "The assigned machine appends an idle agent's Pi tombstone. Requires the current writer epoch, live session write and sole authorship. The roster changes atomically with the log.",
+        "description": "The assigned machine appends an idle agent's Pi tombstone. Requires the current writer epoch, live session write and sole authorship. The roster changes atomically with the log. 413 log_full, and large_log, are as for an append to the log.",
         "operationId": "deleteLocalSessionAgent",
         "parameters": [
           {
@@ -14509,6 +14509,16 @@
             "schema": {
               "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
               "type": "string"
+            }
+          },
+          {
+            "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+            "explode": false,
+            "in": "query",
+            "name": "large_log",
+            "schema": {
+              "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+              "type": "boolean"
             }
           },
           {
@@ -15927,6 +15937,152 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/change-wakeups": {
+      "put": {
+        "description": "Turns the session's change wake-ups off or on, and answers 200 with the setting. A person's own cloud session starts with them on. They let the session push to its branches while nobody is present: its agent can answer a notification by pushing a fix, as the session's owner, to any branch the session pushed before, wherever the owner can push then. While they are on, Entire watches the Changes of the branches the session's agent pushed with its push tool, at most its 8 most recently pushed and each for 7 days after its last push or until its Change is merged or closed. When something is newly true of such a Change at its current head (a required check failed, it has a merge conflict, automated review settled with open findings, or it can be merged), the session gets one turn of kind change_wake while it is idle, sent as its owner, telling the agent so: at most one every 10 minutes, about at most 4 Changes, each thing at most once per Change and head, and at most 5 turns about one Change until a person sends a message in the session. That turn costs what a message costs and starts no sub-agents. It can push while Core holds the owner's permission for the session, which each message of the owner's, and turning wake-ups on, renews for 30 days; creating a session does not give it, and without it the turn runs and cannot push. A Change whose repository the owner can no longer pull is left out. Turning them off ends that permission. Turning them on again tells nothing that was already true: only what happens afterwards, and after a later push. Only the owner of a personal cloud session can change it (403 durable_session_change_wakeups_owner_only for anyone else on it); an organization's, a local or a product's session cannot have them (422 durable_session_change_wakeups_unsupported). revision must be the session's change_wakeups.revision, which the change raises by one; any other answers 409 durable_session_change_wakeups_changed, except a repeat of the change that made the current setting, which answers 200 with it.",
+        "operationId": "setDurableSessionChangeWakeups",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionChangeWakeupsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionChangeWakeupsWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Turn a durable session's change wake-ups on or off",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/claim": {
       "post": {
         "description": "Makes the calling local harness the only one that may append to a local session's log, and answers its writer_epoch, the session's stop generation and the log's head. Claim whenever a local harness starts work on a session, also on the same machine: every new claim_id raises the epoch, and appends with an earlier one answer 409 writer_superseded. Send a claim again with the same claim_id after a lost answer: a claim_id the session has seen gets its first answer and changes nothing, even after a later claim. Then read the log up to log_head to resume. The session's machine must be the caller's own, with its secret in X-Entire-Machine-Secret (403 machine_secret_invalid, 403 machine_revoked); write access to the session alone does not let anyone claim it. A harness_version that is no longer supported answers 422 local_harness_version_unsupported and claims nothing. A session that runs in Entire's cloud answers 409 durable_session_not_local.",
@@ -16831,7 +16987,7 @@
     },
     "/durable/sessions/{session_id}/fork": {
       "post": {
-        "description": "Create an independent session or idle agent from one selected message, named by its entry in the agent's log. Idempotency-Key is scoped to the calling account and credential (same login family across refresh when present, otherwise the same bearer). Both destinations share the key while the fork record exists, with no time-based expiry. Retry with the same source and selector. A long fork goes on for up to five minutes after 409 or 429 durable_session_fork_in_progress: retry with the same key after Retry-After to get its result. An authorized replay of a published fork returns 201 and Idempotency-Replayed: true. Different input returns 409 idempotency_conflict. A local session can fork on its own machine with machine_id and its secret, or to a new cloud session, with the model the request names (422 durable_session_model_required without one); its machine may be offline or revoked. A local agent source requires the owning desktop. To fork into an idle local agent, also send its fresh writer_epoch. Both local destinations accept at most 200 inherited rows, 64 KiB of display history and a 4 MiB seed (409 durable_session_fork_limit). Both require owner input pins. It takes entry_id from a settled turn's prompt_fork_entry_id or reply_fork_entry_id. 409 durable_session_fork_log_unsupported means the cloud cannot read what this version of the desktop app wrote; a retry will not help.",
+        "description": "Create an independent session or idle agent from one selected message, named by its entry in the agent's log. Idempotency-Key is scoped to the calling account and credential (same login family across refresh when present, otherwise the same bearer). The personal owner or an organization session participant must have access to every scoped project and repository. Both destinations share the key while the fork record exists, with no time-based expiry. Retry with the same source and selector. A long fork goes on for up to five minutes after 409 or 429 durable_session_fork_in_progress: retry with the same key after Retry-After to get its result. An authorized replay of a published fork returns 201 and Idempotency-Replayed: true. Different input returns 409 idempotency_conflict. A local session can fork on its own machine with machine_id and its secret, or to a new cloud session, with the model the request names (422 durable_session_model_required without one); its machine may be offline or revoked. A local agent source requires the owning desktop. To fork into an idle local agent, also send its fresh writer_epoch. A fork into a local agent that would take the log past 512 MiB needs large_log. Both local destinations accept at most 200 inherited rows, 64 KiB of display history and a 4 MiB seed (409 durable_session_fork_limit). Both require owner input pins. It takes entry_id from a settled turn's prompt_fork_entry_id or reply_fork_entry_id. 409 durable_session_fork_log_unsupported means the cloud cannot read what this version of the desktop app wrote; a retry will not help.",
         "operationId": "forkDurableSession",
         "parameters": [
           {
@@ -16841,6 +16997,16 @@
             "schema": {
               "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
               "type": "string"
+            }
+          },
+          {
+            "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+            "explode": false,
+            "in": "query",
+            "name": "large_log",
+            "schema": {
+              "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+              "type": "boolean"
             }
           },
           {
@@ -17198,6 +17364,159 @@
           }
         ],
         "summary": "Read an image of an inherited prompt",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/instructions": {
+      "put": {
+        "description": "Replaces the session's instructions, text its people write for every agent in it, and answers 200 with it. On a personal session only its owner can (403 for a guest); on an organization's session any participant can (403 durable_session_locked for one who lacks access to part of the scope). A product's session refuses it (409 durable_session_product_bound): its product alone chooses its instructions. A local session refuses it (409 durable_session_runs_locally): its agent runs on the owner's machine and does not get them. The agent reads the text after Entire's own instructions, in a section that says the people in the session wrote it. Every turn that starts after the change runs with it, including a report of background agents and a waiting message sent later, and so do the sub-agents such a turn starts and messages sent directly to a sub-agent. A turn already running, also when it is resumed or retried under its key, keeps what it started with. revision must be the session's instructions_revision, which the change raises by one; any other answers 409 durable_session_instructions_changed, except a repeat of the change that made the current text, which answers 200 with it. Text over 16,000 characters, with a NUL character or not valid UTF-8 answers 422 durable_session_instructions_invalid. Blank text removes the instructions. A fork into a new session copies them.",
+        "operationId": "setDurableSessionInstructions",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionInstructionsInputBody"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionInstructionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set a durable session's instructions",
         "tags": [
           "durable-sessions"
         ]
@@ -18707,7 +19026,7 @@
     },
     "/durable/sessions/{session_id}/log": {
       "get": {
-        "description": "Reads a local session's log in order, for its local harness to resume from; head is the last seq the log holds. A page can hold fewer batches than max_batches and is always under 16 MiB of JSON, with at least one batch if there is any after after_seq: read on after its last seq until head. Requires what claiming requires, but no claim.",
+        "description": "Reads a local session's log in order, for its local harness to resume from; head is the last seq the log holds. A page can hold fewer batches than max_batches and is always under 16 MiB of JSON, with at least one batch if there is any after after_seq: read on after its last seq until head. Without large_log a log of more than 512 MiB answers 422 local_harness_version_unsupported: the desktop app is too old for it. Requires what claiming requires, but no claim.",
         "operationId": "readDurableSessionLog",
         "parameters": [
           {
@@ -18717,6 +19036,16 @@
             "schema": {
               "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
               "type": "string"
+            }
+          },
+          {
+            "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+            "explode": false,
+            "in": "query",
+            "name": "large_log",
+            "schema": {
+              "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+              "type": "boolean"
             }
           },
           {
@@ -18881,7 +19210,7 @@
         ]
       },
       "post": {
-        "description": "Appends Pi commits to a local session's log and answers 200 with ack, the last seq the log then holds. All of them are stored or none. The request body is at most 16 MiB, and a batch at most 8 MiB and under 16 MiB as a JSON string (413 request_too_large). seqs that are not consecutive from after_seq + 1 answer 400. Send the same append again after a lost answer: batches already stored with the same content are a success. The 409 refusals carry ack, the log's last seq, and are checked in this order: writer_superseded, when writer_epoch is not the session's latest, also for batches that are stored; log_gap, when after_seq is past the log's end, to send again from ack + 1; log_conflict, when a seq is stored with other content. 413 log_full, with ack, means the session's log has reached its size limit. Requires what claiming requires.",
+        "description": "Appends Pi commits to a local session's log and answers 200 with ack, the last seq the log then holds. All of them are stored or none. The request body is at most 16 MiB, and a batch at most 8 MiB and under 16 MiB as a JSON string (413 request_too_large). seqs that are not consecutive from after_seq + 1 answer 400. Send the same append again after a lost answer: batches already stored with the same content are a success. The 409 refusals carry ack, the log's last seq, and are checked in this order: writer_superseded, when writer_epoch is not the session's latest, also for batches that are stored; log_gap, when after_seq is past the log's end, to send again from ack + 1; log_conflict, when a seq is stored with other content. 413 log_full, with ack, means the session's log has reached its size limit, which is at most 512 MiB without large_log. Requires what claiming requires.",
         "operationId": "appendDurableSessionLog",
         "parameters": [
           {
@@ -18891,6 +19220,16 @@
             "schema": {
               "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
               "type": "string"
+            }
+          },
+          {
+            "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+            "explode": false,
+            "in": "query",
+            "name": "large_log",
+            "schema": {
+              "description": "The local harness opens a log of more than 512 MiB without holding it in memory. Without it such a log is not read, and no append makes one.",
+              "type": "boolean"
             }
           },
           {
@@ -19337,7 +19676,7 @@
     },
     "/durable/sessions/{session_id}/model": {
       "put": {
-        "description": "The personal owner or an organization admin with write access sets the session's model and thinking for future messages. Existing turns and queued messages keep their settings. A message naming another model runs it without replacing the choice. Use model_revision from the session read; on 409 durable_session_model_changed read the session again.",
+        "description": "The personal owner or any organization session participant with access to the whole scope sets the session's model and thinking for future messages. Existing turns and queued messages keep their settings. A message naming another model runs it without replacing the choice. Use model_revision from the session read; on 409 durable_session_model_changed read the session again.",
         "operationId": "setDurableSessionModel",
         "parameters": [
           {
@@ -19483,7 +19822,7 @@
     },
     "/durable/sessions/{session_id}/notify": {
       "post": {
-        "description": "The owner or an organization admin sends the next numbered event. Returns 202 and the turn location. Retry with the same event ID, sequence and payload after a lost response or busy session. An interrupted notification blocks later turns until the original author retries it, the workspace binding is invalidated or the session is stopped. A retry can replace an incomplete initial checkout, never one that was ready. Out-of-order or stopped sessions return 409. Notifications do not implicitly resume a stopped session. model and thinking are checked as a message's; without model the notification runs the session's model and, without thinking either, its thinking (422 durable_session_model_required with field set to model while it has none, before anything is stored). A notification does not change the session's model. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "The personal owner or an organization admin with a live session grant (direct or through a team) and access to the whole scope sends the next numbered event. Returns 202 and the turn location. Retry with the same event ID, sequence and payload after a lost response or busy session. An interrupted notification blocks later turns until the original author retries it, the workspace binding is invalidated or the session is stopped. A retry can replace an incomplete initial checkout, never one that was ready. Out-of-order or stopped sessions return 409. Notifications do not implicitly resume a stopped session. model and thinking are checked as a message's; without model the notification runs the session's model and, without thinking either, its thinking (422 durable_session_model_required with field set to model while it has none, before anything is stored). A notification does not change the session's model. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "notifyDurableSession",
         "parameters": [
           {
@@ -19640,7 +19979,7 @@
     },
     "/durable/sessions/{session_id}/people/{account_id}": {
       "delete": {
-        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Anyone else on the session who lacks access to part of the scope is refused with 403 durable_session_locked; the owner and the organization's admins are not. An organization admin keeps access to its sessions whether or not they were added. Access is revoked before the person leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the person then stays listed, and the request can be sent again.",
+        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Organization participants who lack access to part of the scope get 403 durable_session_locked. A removed person keeps access only through another live grant. Access is revoked before the person leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the person then stays listed, and the request can be sent again.",
         "operationId": "removeDurableSessionPerson",
         "parameters": [
           {
@@ -19776,7 +20115,7 @@
         ]
       },
       "put": {
-        "description": "Adds a person to a durable session; repeating the request checks eligibility again and can restore a pending grant. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be a current member of the organization (owner, admin or member; access to one of its projects or repos alone is not enough) (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The person is listed before their access is granted; 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be granted: the person may then be listed without access, and sending the same request again grants it after the same checks. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
+        "description": "Adds a person to a durable session; repeating the request checks eligibility again and can restore a pending grant. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; a personal owner who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be a current member of the organization (owner, admin or member; access to one of its projects or repos alone is not enough) (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The person is listed before their access is granted; 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be granted: the person may then be listed without access, and sending the same request again grants it after the same checks. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
         "operationId": "addDurableSessionPerson",
         "parameters": [
           {
@@ -20368,7 +20707,7 @@
     },
     "/durable/sessions/{session_id}/resume": {
       "post": {
-        "description": "The owner or an organization admin reactivates a spawned session at the next sequence after stop. Access and billing admission are checked again. The conversation remains intact and the next sandbox turn starts with a fresh workspace. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "The personal owner or an organization admin with a live session grant (direct or through a team) and access to the whole scope reactivates a spawned session at the next sequence after stop. Access and billing admission are checked again. The conversation remains intact and the next sandbox turn starts with a fresh workspace. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "resumeDurableSession",
         "parameters": [
           {
@@ -20519,7 +20858,7 @@
     },
     "/durable/sessions/{session_id}/sandbox": {
       "delete": {
-        "description": "Discards the workspace without deleting the conversation. Only the personal session's owner or an administrator of the owning organization can dismiss it, even after losing access to its scoped projects or repos. Requires the workspace's ETag in If-Match so a stale retry cannot discard a replacement workspace. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Discards the workspace without deleting the conversation. On a personal session only its owner can dismiss it, even after losing access to scoped projects or repos. On an organization's session any direct or team participant with access to the whole scope can dismiss it. Requires the workspace's ETag in If-Match so a stale retry cannot discard a replacement workspace. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "dismissDurableSessionSandbox",
         "parameters": [
           {
@@ -21111,7 +21450,7 @@
     },
     "/durable/sessions/{session_id}/sandbox/resume": {
       "post": {
-        "description": "Restarts compute from the saved workspace filesystem, not the previous processes. Requires access to previously checked-out repos (403 sandbox_access_denied). The caller must still have access to the whole scope even as personal owner or organization admin; the session's payer must be able to pay. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Restarts compute from the saved workspace filesystem, not the previous processes. Requires access to previously checked-out repos (403 sandbox_access_denied). The caller must still have access to the whole scope even as the personal owner; the session's payer must be able to pay. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "resumeDurableSessionSandbox",
         "parameters": [
           {
@@ -21255,7 +21594,7 @@
     },
     "/durable/sessions/{session_id}/sandbox/start": {
       "post": {
-        "description": "Starts the session's workspace without provisioning a second workspace on retry. The caller must have access to the whole scope even as personal owner or organization admin; the session's payer must be able to pay. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Starts the session's workspace without provisioning a second workspace on retry. The caller must have access to the whole scope even as the personal owner; the session's payer must be able to pay. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "startDurableSessionSandbox",
         "parameters": [
           {
@@ -21399,7 +21738,7 @@
     },
     "/durable/sessions/{session_id}/scope": {
       "put": {
-        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, its admins and anyone no longer a member of the organization are not counted. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary: added repos are cloned with Git, and unchanged repos keep their edits. A workspace that cannot reach the Git host, or one an earlier author who cannot pull an added repo worked in, takes no added repos (409 sandbox_fresh_required); dismiss it first. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. An empty repository is cloned as an empty folder on its default branch. A repository the workspace cannot clone, because it is gone or the session cannot read it, fails the update and leaves the workspace as it was (503, whose repo member is that repository's scope id). Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, only current organization members count. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary: added repos are cloned with Git, and unchanged repos keep their edits. A workspace that cannot reach the Git host, or one an earlier author who cannot pull an added repo worked in, takes no added repos (409 sandbox_fresh_required); dismiss it first. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. An empty repository is cloned as an empty folder on its default branch. A repository the workspace cannot clone, because it is gone or the session cannot read it, fails the update and leaves the workspace as it was (503, whose repo member is that repository's scope id). Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "replaceDurableSessionScope",
         "parameters": [
           {
@@ -21918,7 +22257,7 @@
     },
     "/durable/sessions/{session_id}/stop": {
       "post": {
-        "description": "The owner or an organization admin stops a spawned session, cancels pending work and discards its sandbox including uncommitted edits. A stop may skip undelivered sequence numbers. No new work is accepted until explicit resume. History is retained. If stop_pending is true the harness cancellation is retried in the background. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "The personal owner or an organization admin with a live session grant (direct or through a team) and access to the whole scope stops a spawned session, cancels pending work and discards its sandbox including uncommitted edits. A stop may skip undelivered sequence numbers. No new work is accepted until explicit resume. History is retained. If stop_pending is true the harness cancellation is retried in the background. A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "stopDurableSession",
         "parameters": [
           {
@@ -22215,7 +22554,7 @@
     },
     "/durable/sessions/{session_id}/teams/{team_id}": {
       "delete": {
-        "description": "Removes a team from a durable session and answers 204, also when it was not on it. Anyone whose access is ok can remove one; a caller who lacks access to part of the scope is refused with 403 durable_session_locked, unless they administer the organization. Its members keep access only through another live grant. Access is revoked before the team leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the team then stays listed, and the request can be sent again.",
+        "description": "Removes a team from a durable session and answers 204, also when it was not on it. Anyone whose access is ok can remove one; a caller who lacks access to part of the scope is refused with 403 durable_session_locked. Its members keep access only through another live grant. Access is revoked before the team leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the team then stays listed, and the request can be sent again.",
         "operationId": "removeDurableSessionTeam",
         "parameters": [
           {
@@ -22351,7 +22690,7 @@
         ]
       },
       "put": {
-        "description": "Adds a team of the organization that owns the session to it; the team's members who are current members of the organization then have access, each locked out while they lack part of the scope. Repeating the request checks eligibility again and can restore a pending grant. A personal session cannot have teams (422). Anyone whose access is ok can add one. The caller must have access to everything in the scope (403 durable_session_scope_no_access; an owner or admin who lacks part of it narrows the scope first), and must be able to see the team (404 otherwise). Only a team of the organization that owns the session can be added: Core checks this before anything is listed, and any other team answers 404 team not found. The team's members are not checked against the scope when it is added. A session holds at most 20 teams (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The team is listed before its access is granted; 409 durable_session_access_changed and 503 leave it listed without access until the same request is sent again, as for a person. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
+        "description": "Adds a team of the organization that owns the session to it; the team's members who are current members of the organization then have access, each locked out while they lack part of the scope. Repeating the request checks eligibility again and can restore a pending grant. A personal session cannot have teams (422). Anyone whose access is ok can add one. The caller must have access to everything in the scope (403 durable_session_scope_no_access), and must be able to see the team (404 otherwise). Only a team of the organization that owns the session can be added: Core checks this before anything is listed, and any other team answers 404 team not found. The team's members are not checked against the scope when it is added. A session holds at most 20 teams (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The team is listed before its access is granted; 409 durable_session_access_changed and 503 leave it listed without access until the same request is sent again, as for a person. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
         "operationId": "addDurableSessionTeam",
         "parameters": [
           {
@@ -22504,7 +22843,7 @@
     },
     "/durable/sessions/{session_id}/title": {
       "put": {
-        "description": "Sets the session's custom title, which everyone on it sees as summary.title in place of the first prompt, and answers 204. Whitespace runs are collapsed; the result must have 1 to 120 characters and no control characters (422). On a personal session only its owner can; on an organization's session its admins and anyone added with access to manage it can (403 otherwise). Requires access ok (403 durable_session_locked).",
+        "description": "Sets the session's custom title, which everyone on it sees as summary.title in place of the first prompt, and answers 204. Whitespace runs are collapsed; the result must have 1 to 120 characters and no control characters (422). On a personal session only its owner can; on an organization's session any participant can (403 otherwise). Requires access ok (403 durable_session_locked).",
         "operationId": "setDurableSessionTitle",
         "parameters": [
           {
@@ -23293,7 +23632,7 @@
     },
     "/durable/sessions/{session_id}/turns": {
       "get": {
-        "description": "A durable session's turns by everyone in it; each names its author_id. Ordered by creation time, newest first; no other sort order and no filter is supported. Requires access ok: 403 durable_session_locked while the caller lacks access to part of the scope, unless they own the session or administer its organization.",
+        "description": "A durable session's turns by everyone in it; each names its author_id. Ordered by creation time, newest first; no other sort order and no filter is supported. Requires access ok: 403 durable_session_locked while the caller lacks access to part of the scope, unless the session is personal and the caller owns it.",
         "operationId": "listDurableSessionTurns",
         "parameters": [
           {
@@ -27289,6 +27628,16 @@
         "description": "Your activity dashboard for the streak and contribution heatmaps. Days and streaks are bucketed in the timezone you pass; streaks span the last 365 days regardless of the selected timeframe and are state-agnostic, so a later-orphaned day still counts.",
         "operationId": "getMyActivity",
         "parameters": [
+          {
+            "description": "Also return 52 weeks of local commit counts, independent of timeframe",
+            "explode": false,
+            "in": "query",
+            "name": "include_commit_calendar",
+            "schema": {
+              "description": "Also return 52 weeks of local commit counts, independent of timeframe",
+              "type": "boolean"
+            }
+          },
           {
             "description": "IANA timezone identifier (e.g. Europe/Berlin). Required.",
             "explode": false,
@@ -74118,7 +74467,7 @@
     },
     "/{host}/{project}/mythos": {
       "get": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs include active ones. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. Repositories are ordered by public repository ID ascending. No filters or custom sorting are supported. Runs include active ones. Runs and events are limited to the latest 50 each for the Project, then restricted to repositories on this page. Project-wide events appear on the first page.",
         "operationId": "projectMythosSettings",
         "parameters": [
           {
@@ -74322,7 +74671,7 @@
     },
     "/{host}/{project}/mythos/deep-access": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. Accepts the terms in terms_version and acceptance_epoch from settings and records the request. Deep reports stay unavailable until an operator approves the Project; see deep_access. Repeating a request changes nothing. 409 means that the terms or the owner changed: refresh settings.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. Accepts the terms in terms_version and acceptance_epoch from settings and records the request. Deep reports stay unavailable until an operator approves the Project; see deep_access. Repeating a request changes nothing. 409 means that the terms or the owner changed: refresh settings.",
         "operationId": "projectMythosDeepAccess",
         "parameters": [
           {
@@ -74484,7 +74833,7 @@
     },
     "/{host}/{project}/mythos/enable": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. This is no request for Deep reports, and normal ones do not need it.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. This is no request for Deep reports, and normal ones do not need it.",
         "operationId": "projectMythosEnable",
         "parameters": [
           {
@@ -74646,7 +74995,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}": {
       "put": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
         "operationId": "projectMythosSelect",
         "parameters": [
           {
@@ -74817,7 +75166,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/deep-runs": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. 403 report_deep_unavailable unless deep_access is enabled. It is never queued as a normal report instead. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. 403 report_deep_unavailable unless deep_access is enabled. It is never queued as a normal report instead. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
         "operationId": "projectMythosDeepRun",
         "parameters": [
           {
@@ -75005,7 +75354,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/runs": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. The run is returned as queued; poll the settings for its result. 409 report_run_active means the repository already has a queued or running report. 429 report_daily_limit means the Project or organization has no reports left for this UTC day.",
         "operationId": "projectMythosRun",
         "parameters": [
           {
@@ -75193,7 +75542,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/schedule": {
       "delete": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
         "operationId": "projectMythosRemoveSchedule",
         "parameters": [
           {
@@ -75351,7 +75700,7 @@
         ]
       },
       "put": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. 403 report_deep_unavailable if mode is deep and deep_access is not enabled. It is never saved as a normal schedule instead.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region. 403 report_deep_unavailable if mode is deep and deep_access is not enabled. It is never saved as a normal schedule instead.",
         "operationId": "projectMythosSchedule",
         "parameters": [
           {
@@ -75522,7 +75871,7 @@
     },
     "/{host}/{project}/mythos/repositories/{repo_id}/schedule/pause": {
       "post": {
-        "description": "Requires a project administrator and the project security reports feature. A report is a read-only review of a repository's default branch. It opens one Trail per problem it finds. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
+        "description": "Requires a project administrator and the project security reports feature. The reviewer reads a private repository's default branch. Each reported problem opens a Security Trail. When the run owner has Push, an applicable fix can also open a linked Change visible to repository readers. 403 reports_suspended means that reports are suspended for the organization, the Project or the caller. Location verification requires a signed request with exactly one project_id matching the Project. 403 reports_location_restricted means the request did not pass location verification. 403 reports_region_ineligible means that reports are not available in the organization's or the caller's region.",
         "operationId": "projectMythosPauseSchedule",
         "parameters": [
           {
@@ -76565,7 +76914,7 @@
     },
     "/{host}/{project}/runs/{id}/snapshot": {
       "get": {
-        "description": "Returns the immutable snapshot the run was admitted with: every pinned spec verbatim, the resolved target, rendered prompt, runtime and provenance. It is never re-derived from current configuration, and holds no credential. For a caller without configuration access it holds what the run records of itself, not the agent's configuration: a pinned agent's repository_ids, if present, hold only the run's repository, its instructions and the rendered prompt are left out, and the Environment is its id and version alone. For a caller who cannot view the project or manage its Trails, a review of a Security Trail's Change leaves out the Trail's title and description and the rendered prompt. They are left out for every caller if the Security Trail has since moved to another project, or the Trail no longer exists. Project read access, or pull on any repository the project owns, admits the caller; anyone else reads the project as not found. Requires pull on the run's repository; events and diagnostic are returned only with push on it or canManageAgents, and billing_subject only to project readers. Served only by the project's primary processing cell.",
+        "description": "Returns the immutable snapshot the run was admitted with: every pinned spec verbatim, the resolved target, rendered prompt, runtime and provenance. It is never re-derived from current configuration, and holds no credential. For a caller without configuration access it holds what the run records of itself, not the agent's configuration: a pinned agent's repository_ids, if present, hold only the run's repository, its instructions and the rendered prompt are left out, and the Environment is its id and version alone. A review of a Security Trail's Change leaves out the Trail's title and description and the rendered prompt, unless the caller is the Trail's author or can push to a repository in its scope. They are left out for every caller if the Security Trail has since moved to another project, or the Trail no longer exists. Project read access, or pull on any repository the project owns, admits the caller; anyone else reads the project as not found. Requires pull on the run's repository; events and diagnostic are returned only with push on it or canManageAgents, and billing_subject only to project readers. Served only by the project's primary processing cell.",
         "operationId": "projectRunSnapshotGet",
         "parameters": [
           {
@@ -76712,7 +77061,7 @@
     },
     "/{host}/{project}/trails": {
       "post": {
-        "description": "Repo writers need push (an automation: push or write_trails) on every repository in a nonempty project scope. Automations cannot set assignees. Unscoped creation and initial Changes require project management. Initial Changes require Idempotency-Key; database writes are atomic, Git refs are not.",
+        "description": "Repo writers need push (an automation: push or write_trails) on every repository in a nonempty project scope. Automations cannot set assignees. Unscoped creation and initial Changes require project management. Initial Changes require Idempotency-Key; database writes are atomic, Git refs are not. A security Trail needs push on every repository in a nonempty scope, also from project managers and automations. Without push, a signed-in person may submit one to a single public repository, with only a title and an intent. It starts unassigned and gives no edit access. For these reports Idempotency-Key is optional, scoped to the credential and project for 24 hours. Retrying the same report returns the original creation with Idempotency-Replayed: true; different content returns 409 idempotency_conflict.",
         "operationId": "projectTrailsCreate",
         "parameters": [
           {
@@ -76750,11 +77099,11 @@
             }
           },
           {
-            "description": "Required when changes is non-empty; reuse for retries (24-hour retention)",
+            "description": "Required for initial Changes; optional for a private report. Retry with the same credential, key and body within 24 hours.",
             "in": "header",
             "name": "Idempotency-Key",
             "schema": {
-              "description": "Required when changes is non-empty; reuse for retries (24-hour retention)",
+              "description": "Required for initial Changes; optional for a private report. Retry with the same credential, key and body within 24 hours.",
               "maxLength": 255,
               "type": "string"
             }
@@ -76783,6 +77132,12 @@
             "headers": {
               "ETag": {
                 "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true on replay of a private report, absent otherwise",
                   "type": "string"
                 }
               },
@@ -98542,6 +98897,63 @@
         ],
         "type": "object"
       },
+      "DurableSessionChangeWakeupsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionChangeWakeupsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "true to turn change wake-ups on, which also lets the session push to the branches it pushed before while nobody is present; false to turn both off.",
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "The revision this change replaces, as the session read last returned it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionChangeWakeupsWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionChangeWakeupsWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Whether the session's agent is told, while the session is idle, what happened on the Changes of branches it pushed. While true, the session can push to those branches while nobody is present.",
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "Raised by each change; a change names the revision it replaces.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "revision"
+        ],
+        "type": "object"
+      },
       "DurableSessionCompactionWire": {
         "additionalProperties": false,
         "properties": {
@@ -99041,6 +99453,63 @@
         "required": [
           "media_type",
           "data"
+        ],
+        "type": "object"
+      },
+      "DurableSessionInstructionsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionInstructionsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "instructions": {
+            "description": "The whole new text, at most 16,000 characters, without NUL characters. Blank text removes the instructions.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The instructions_revision this text replaces.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instructions",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionInstructionsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionInstructionsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "instructions": {
+            "description": "The session's instructions, empty for none.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The new instructions_revision.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instructions",
+          "revision"
         ],
         "type": "object"
       },
@@ -99942,6 +100411,10 @@
             "description": "Fork selector, present only for eligible messages.",
             "type": "string"
           },
+          "history_omitted": {
+            "description": "On a compaction row: from here on the model is not given the older messages that a fork copied into this session, and they were not summarized. The transcript has them all.",
+            "type": "boolean"
+          },
           "id": {
             "description": "Stable display row ID, not a fork selector.",
             "type": "string"
@@ -100620,9 +101093,23 @@
               "null"
             ]
           },
+          "can_set_instructions": {
+            "description": "True on get when the caller can change the session's instructions.",
+            "type": "boolean"
+          },
           "can_set_model": {
             "description": "True on read when the caller can change the session's model and thinking.",
             "type": "boolean"
+          },
+          "change_wakeups": {
+            "allOf": [
+              {
+                "description": "Whether the session's agent is told, in a turn of kind change_wake while the session is idle, what happened on the Changes of branches it pushed: a required check failed, a merge conflict, automated review that settled with open findings, or that it can be merged. While on, the session can also push to the branches it pushed before while nobody is present: a person's session as its owner, an organization's as itself. A cloud session starts with it on, a fork too, and PUT /durable/sessions/{session_id}/change-wakeups turns it off or on: for a person's session its owner, for an organization's whoever has can_set_instructions, with their own login. A local, a product's or an automation's session always has it off."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionChangeWakeupsWire"
+              }
+            ]
           },
           "compaction": {
             "allOf": [
@@ -100679,6 +101166,15 @@
             "description": "The session's ULID.",
             "type": "string"
           },
+          "instructions": {
+            "description": "What the people in this session wrote for every agent in it. In a cloud session, every turn that starts after a change runs with it, after Entire's own instructions, and so do the sub-agents it starts and messages sent directly to a sub-agent; a turn already running keeps what it started with. A local session's agent, which runs on its owner's machine, does not get it. Only on get, with access ok, and only when set; a list never carries it.",
+            "type": "string"
+          },
+          "instructions_revision": {
+            "description": "The revision of instructions, for PUT /durable/sessions/{session_id}/instructions.",
+            "format": "int64",
+            "type": "integer"
+          },
           "kind": {
             "description": "cloud when Entire runs the session's agent; local when it runs on the owner's own machine, which no route here can send to or control: a local session is read, renamed, shared, pinned, archived and marked read here.",
             "enum": [
@@ -100717,7 +101213,7 @@
             ]
           },
           "people": {
-            "description": "A personal session's owner first, then everyone added. Org admins who were not added are not listed but always have access.",
+            "description": "Directly added people, preceded by the owner on a personal session. Team grants are listed separately.",
             "items": {
               "$ref": "#/components/schemas/DurableSessionPersonWire"
             },
@@ -100837,7 +101333,9 @@
           "teams",
           "access",
           "subagents",
-          "model_revision"
+          "model_revision",
+          "change_wakeups",
+          "instructions_revision"
         ],
         "type": "object"
       },
@@ -102548,6 +103046,10 @@
         "additionalProperties": false,
         "properties": {
           "canManageTrails": {
+            "type": "boolean"
+          },
+          "canReportSecurity": {
+            "description": "The public repository accepts a security report from this caller. Writers create ordinary writer-managed Security Trails. Present, and true, only on GET /trails with repoId; when absent, assume false.",
             "type": "boolean"
           }
         },
@@ -105707,6 +106209,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "commit_calendar": {
+            "allOf": [
+              {
+                "description": "Daily commit counts over the current local Monday-based week and 51 previous weeks, only when requested"
+              },
+              {
+                "$ref": "#/components/schemas/MeCommitCalendar"
+              }
+            ]
+          },
           "daily_contributions": {
             "items": {
               "$ref": "#/components/schemas/MeDailyContribution"
@@ -106048,6 +106560,30 @@
         ],
         "type": "object"
       },
+      "MeCommitCalendar": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "Local days with indexed commits, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/MeCommitDay"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "today": {
+            "description": "Last covered date in the requested timezone, YYYY-MM-DD",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "days"
+        ],
+        "type": "object"
+      },
       "MeCommitCheckpoint": {
         "additionalProperties": false,
         "properties": {
@@ -106088,6 +106624,25 @@
           "agents",
           "session_count",
           "total_steps"
+        ],
+        "type": "object"
+      },
+      "MeCommitDay": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "description": "Local calendar date, YYYY-MM-DD",
+            "type": "string"
+          },
+          "value": {
+            "description": "Commits on this date, always positive",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "value"
         ],
         "type": "object"
       },
@@ -106694,6 +107249,56 @@
         ],
         "type": "object"
       },
+      "MeRecapModel": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "description": "Model id as the agent reported it.",
+            "type": "string"
+          },
+          "tokens": {
+            "description": "Input plus output tokens, without cache tokens.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "MeRecapModels": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Your 20 most used models by tokens, most first. Mixed checkpoints use recorded session models when the checkpoint is stored in the code repository and the counts reconcile. Separate checkpoint stores and unsplit records use the checkpoint model.",
+            "items": {
+              "$ref": "#/components/schemas/MeRecapModel"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "otherTokens": {
+            "description": "Tokens of your models beyond the ones in items.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unknownTokens": {
+            "description": "Tokens with no recorded model.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "otherTokens",
+          "unknownTokens"
+        ],
+        "type": "object"
+      },
       "MeRecapOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -106722,6 +107327,16 @@
             "type": [
               "array",
               "null"
+            ]
+          },
+          "models": {
+            "allOf": [
+              {
+                "description": "Your own tokens by model. Never includes other contributors."
+              },
+              {
+                "$ref": "#/components/schemas/MeRecapModels"
+              }
             ]
           },
           "repo": {
@@ -106762,6 +107377,7 @@
           "since",
           "until",
           "agents",
+          "models",
           "summary",
           "contributors",
           "daily",
@@ -107671,7 +108287,7 @@
         "additionalProperties": false,
         "properties": {
           "dismissed_trails": {
-            "description": "Security Trails in this repository's effective scope in the closed phase; omitted when unavailable.",
+            "description": "Security Trails in this repository's effective scope that the caller may read in the closed phase; omitted when unavailable.",
             "format": "int64",
             "type": "integer"
           },
@@ -107686,7 +108302,7 @@
             "type": "boolean"
           },
           "merged_trails": {
-            "description": "Security Trails in this repository's effective scope in the complete phase; omitted when unavailable.",
+            "description": "Security Trails in this repository's effective scope that the caller may read in the complete phase; omitted when unavailable.",
             "format": "int64",
             "type": "integer"
           },
@@ -107938,7 +108554,7 @@
             "type": "string"
           },
           "dismissed_trails": {
-            "description": "Security Trails of the Project in the closed phase; absent until reports are enabled.",
+            "description": "Security Trails of the Project that the caller may read in the closed phase; absent until reports are enabled.",
             "format": "int64",
             "type": "integer"
           },
@@ -107956,12 +108572,12 @@
             ]
           },
           "in_progress": {
-            "description": "Security Trails of the Project in the building phase; absent until reports are enabled.",
+            "description": "Security Trails of the Project that the caller may read in the building phase; absent until reports are enabled.",
             "format": "int64",
             "type": "integer"
           },
           "merged_trails": {
-            "description": "Security Trails of the Project in the complete phase; absent until reports are enabled.",
+            "description": "Security Trails of the Project that the caller may read in the complete phase; absent until reports are enabled.",
             "format": "int64",
             "type": "integer"
           },
@@ -107972,7 +108588,7 @@
           "open_trails": {
             "allOf": [
               {
-                "description": "Open security Trails of the Project by severity; absent until reports are enabled."
+                "description": "Open security Trails of the Project that the caller may read, by severity; absent until reports are enabled."
               },
               {
                 "$ref": "#/components/schemas/MythosTrailCounts"
@@ -122440,10 +123056,11 @@
             ]
           },
           "kind": {
-            "description": "agent_report for a turn that reports background agents that finished, which their author sends and the agent answers; compaction for a person's Compact now, which summarizes the session's conversation with model; absent for a message. Their prompt is empty.",
+            "description": "agent_report for a turn that reports background agents that finished, which their author sends and the agent answers; compaction for a person's Compact now, which summarizes the session's conversation with model; change_wake for a change wake-up, an automatic notification to the agent about Changes of branches the session pushed, sent as the session's owner, or in an organization's session as the person whose message last had the session push the branch, while the session's change_wakeups is on, which the agent answers without sub-agents, and may push for as change_wakeups says; absent for a message. Their prompt is empty.",
             "enum": [
               "agent_report",
-              "compaction"
+              "compaction",
+              "change_wake"
             ],
             "type": "string"
           },
