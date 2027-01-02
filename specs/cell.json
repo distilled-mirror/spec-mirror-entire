@@ -5703,7 +5703,7 @@
           "insights"
         ],
         "summary": "Metrics for one merged or open trail",
-        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff or, when background\nsnapshots are enabled, served from the Trail's latest snapshot, which\ncan lag recent work. Merged Trails not yet computed return\nprovisional true with merged_at set to the Trail's merge time,\ncomputed from its branch at that merged_at cutoff. Stored metrics count\nthe checkpoints Entire lists for the Trail instead, so the totals can\ndiffer. Provisional Trails with no matching checkpoints return 200\nwith empty models and phases arrays.\nProvisional responses may change as work is ingested. An open Trail's\noptional size is an estimate from the same background snapshot as its\nagent tokens: the captured head against its base branch, from their merge\nbase. Both can lag recent work. Open reads never compute size live;\nsize is absent before sizing succeeds or settles, and in regions with\nbackground snapshots disabled. A just-merged Trail may still be sized\nduring the request from its merged head against its merge base. The exact\nsize replaces it once processed. Missing ranges, unavailable commits or\nservices, and optional sizing timeouts omit size without failing the\nrequest. trail-metrics peer comparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
+        "description": "Returns one TrailMetrics object directly, not a page, using the same\ncomputed data as trail-metrics, including phase tokens when available.\nOnly the path's project, repo and trail number are considered; query\nparameters are ignored; callers cannot supply a branch.\n\nStored merged metrics return provisional false, unchanged. When no\nstored record exists, entire-api supplies the Trail state and branch.\nOpen Trails return provisional true with merged_at null, computed from\ningested checkpoints at one request-time UTC cutoff or, when background\nsnapshots are enabled, served from the Trail's latest snapshot, which\ncan lag recent work. Merged Trails not yet computed return\nprovisional true with merged_at set to the Trail's merge time,\ncomputed from its branch at that merged_at cutoff. Stored metrics instead\ncount only the checkpoints that belong to the Trail, so the totals can\ndiffer. Provisional Trails with no matching checkpoints return 200\nwith empty models and phases arrays.\nProvisional responses may change as work is ingested. An open Trail's\noptional size is an estimate from the same background snapshot as its\nagent tokens: the captured head against its base branch, from their merge\nbase. Both can lag recent work. Open reads never compute size live;\nsize is absent before sizing succeeds or settles, and in regions with\nbackground snapshots disabled. A just-merged Trail may still be sized\nduring the request from its merged head against its merge base. The exact\nsize replaces it once processed. Missing ranges, unavailable commits or\nservices, and optional sizing timeouts omit size without failing the\nrequest. trail-metrics peer comparison uses only stored exact sizes.\nSuccessful provisional responses always include review and runner_usage.\nRunner reads use the active core installation and authoritative repo/Trail ID,\nenumerate all review/monitor waves, and include reported usage in every status.\nRuns created at or before runner_usage.run_created_at_lte are eligible:\nrequest-start UTC for open Trails, merged_at for provisional merged Trails.\nThis inclusive creation bound is NOT a frozen usage snapshot; counters are\nobserved as pages are fetched and may increase during enumeration.\nReads are limited to 100 pages, 10,000 raw run records (including duplicates)\nand 10 seconds, respecting client cancellation. Failed usage reads,\nmalformed run identity/time, repeated pagination tokens and exceeded budgets\nanswer sanitized 503 service_unavailable, never partial-success zero.\n\nClosed-unmerged, unknown or unreadable Trails (including upstream 403),\nand merged Trails with no merged_at, answer 404 insights/not-found.\nA transient Trail lookup failure or unconfigured lookup answers sanitized\n503 service_unavailable, without upstream details. This is distinct from the 404\ninsights/plugin-not-installed for a repo with no active installation.\nA project_id that is not a ULID gets the same 403 as a project the\ncaller cannot view. Methods other than GET answer 405\nmethod_not_allowed.\n",
         "security": [
           {
             "bearerAuth": []
@@ -12890,7 +12890,7 @@
     },
     "/durable/machines/{machine_id}/inbox": {
       "post": {
-        "description": "Long-polls, for up to 25 seconds, with body {} (or {\"queue\":true} to also receive queue messages for pending owner turns), what waits for the sessions now on the caller's machine: tunnel prompts to create turns of, and turns to stop. Needs the machine's secret (403 machine_secret_invalid, machine_revoked), and holds only what waits for sessions the caller can write to now, as the permission service and Core answer at each call; when they cannot answer it fails with 503 and hands out nothing. Answers at once when something waits that it did not hand out in the last 5 seconds. Only polls with images:true receive items with images. Answers are batched to fit the desktop, and items may repeat; a turn_id already created must not be run again. Each call records the machine as seen (last_seen_at), and with session_instructions and change_wakeups, or their absence, whether its desktop app applies session instructions and takes change wake-ups. Only polls with change_wakeups=true are handed change_wakes: each is a turn_id to create a turn with, in an idle session, for 60 seconds. One that is not created counts as nothing. With remote_prompts:false it hands out stops only, and prompts, messages and queue commands to the machine are refused, and no change wake-up is offered to it, until a poll without it.",
+        "description": "Long-polls, for up to 25 seconds, with body {} (or {\"queue\":true} to also receive queue messages for pending owner turns), what waits for the sessions now on the caller's machine: tunnel prompts to create turns of, and turns to stop. Needs the machine's secret (403 machine_secret_invalid, machine_revoked), and holds only what waits for sessions the caller can write to now, as the permission service and Core answer at each call; when they cannot answer it fails with 503 and hands out nothing. Answers at once when something waits that it did not hand out in the last 5 seconds. Only polls with images:true receive items with images. Answers are batched to fit the desktop, and items may repeat; a turn_id already created must not be run again. Each call records the machine as seen (last_seen_at), and with session_instructions and change_wakeups, or their absence, whether its desktop app applies session instructions and takes change wake-ups. Only polls with change_wakeups=true are handed change_wakes: each is a turn_id to create a turn with, in an idle session, for 60 seconds. One that is not created counts as nothing. With remote_prompts:false it hands out stops only, and prompts from other devices and guests, messages and queue commands to the machine are refused, and no change wake-up is offered to it, until a poll without it.",
         "operationId": "readDurableMachineInbox",
         "parameters": [
           {
@@ -12919,6 +12919,16 @@
             "name": "change_wakeups",
             "schema": {
               "description": "The desktop app and its local harness take change wake-ups. Only such a poll is handed any, and only then can they be turned on for the machine's sessions.",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "The desktop app takes screenshots of its sessions' previews. Only such a poll is handed preview_commands, and only then can the owner ask for one.",
+            "explode": false,
+            "in": "query",
+            "name": "preview_capture",
+            "schema": {
+              "description": "The desktop app takes screenshots of its sessions' previews. Only such a poll is handed preview_commands, and only then can the owner ask for one.",
               "type": "boolean"
             }
           },
@@ -13199,6 +13209,151 @@
           }
         ],
         "summary": "Acknowledge a local queue message",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/machines/{machine_id}/inbox/preview": {
+      "post": {
+        "description": "Answers a command handed to this machine via preview_commands, with the screenshot when it was taken. Requires the machine secret and live owner access. The first reply stands, for a minute from the request, also when nobody waits for it any more. 404 for an unknown command, or one of a session that has moved. A screenshot of a preview that another has replaced is dropped. 422 preview_screenshot_invalid when it is no PNG or JPEG of at most 1 MiB.",
+        "operationId": "replyDurableMachinePreview",
+        "parameters": [
+          {
+            "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+            "in": "header",
+            "name": "X-Entire-Machine-Secret",
+            "schema": {
+              "description": "Required: the secret of the session's machine, as its registration answered it. A missing one is refused like a wrong one (403 machine_secret_invalid).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The responding machine's ULID.",
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "description": "The responding machine's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewReplyInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalInboxAckOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Answer a local preview command",
         "tags": [
           "durable-sessions"
         ]
@@ -14106,7 +14261,7 @@
     },
     "/durable/sessions/{session_id}": {
       "delete": {
-        "description": "Permanently deletes an archived personal session for everyone, including its turns and shared history. Only its owner with manage access can delete it. Product sessions are excluded. Returns 409 durable_session_not_archived unless the owner archived it, or 409 durable_session_busy while work is outstanding. Returns 204 after removal; cloud history and sandbox cleanup run asynchronously.",
+        "description": "Permanently deletes an archived personal session for everyone, including its turns and shared history. Only its owner with manage access can delete it. Product sessions are excluded. Returns 409 durable_session_not_archived unless the owner archived it, or 409 durable_session_busy while work is outstanding. Returns 204 after removal; cloud history and sandbox cleanup run asynchronously. The first session of a workstream, which has the workstream's id, is deleted last: 409 workstream_has_sessions while there are others. Deleting the last session deletes the workstream.",
         "operationId": "deleteDurableSession",
         "parameters": [
           {
@@ -16103,6 +16258,159 @@
       },
       "x-upstream": "activity"
     },
+    "/durable/sessions/{session_id}/checkout-scope": {
+      "put": {
+        "description": "Chooses which repos of the session's scope its own workspace checks out, and answers 200 with the session. It changes nobody's access: everyone in the session needs access to its whole scope all the same. Whoever can change the scope can, and needs access to every repo named (403 durable_session_scope_no_access); one outside the scope answers 422 checkout_scope_not_in_scope. An attached workspace is updated in place, with the answers of PUT /durable/sessions/{session_id}/scope. 404 for an owner without workstreams, and 409 workstream_unsupported for a local or a product's session.",
+        "operationId": "replaceDurableSessionCheckoutScope",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DurableSessionCheckoutInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Choose the repositories a session's workspace checks out",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
     "/durable/sessions/{session_id}/claim": {
       "post": {
         "description": "Makes the calling local harness the only one that may append to a local session's log, and answers its writer_epoch, the session's stop generation and the log's head. Claim whenever a local harness starts work on a session, also on the same machine: every new claim_id raises the epoch, and appends with an earlier one answer 409 writer_superseded. Send a claim again with the same claim_id after a lost answer: a claim_id the session has seen gets its first answer and changes nothing, even after a later claim. Then read the log up to log_head to resume. The session's machine must be the caller's own, with its secret in X-Entire-Machine-Secret (403 machine_secret_invalid, 403 machine_revoked); write access to the session alone does not let anyone claim it. A harness_version that is no longer supported answers 422 local_harness_version_unsupported and claims nothing, and so does a claim without session_instructions of a session that has instructions, which its agents would not get. A claim with it answers session_instructions true. A session that runs in Entire's cloud answers 409 durable_session_not_local.",
@@ -17402,7 +17710,7 @@
     },
     "/durable/sessions/{session_id}/instructions": {
       "put": {
-        "description": "Replaces the session's instructions, text its people write for every agent in it, and answers 200 with it. On a personal session only its owner can (403 for a guest); on an organization's session any participant can (403 durable_session_locked for one who lacks access to part of the scope). A product's session refuses it (409 durable_session_product_bound): its product alone chooses its instructions. A local session takes them only from its owner's own login, not from a plugin or an installation (403), and only while the desktop app on its machine applies them (409 durable_session_instructions_unsupported otherwise, or machine_revoked); blank text is taken whatever the app. The agent reads the text after Entire's own instructions, in a section that says the people in the session wrote it. Every turn that starts after the change runs with it, including a local session's, a report of background agents and a waiting message sent later, and so do the sub-agents such a turn starts and messages sent directly to a sub-agent. A turn already running, also when it is resumed or retried under its key, keeps what it started with. revision must be the session's instructions_revision, which the change raises by one; any other answers 409 durable_session_instructions_changed, except a repeat of the change that made the current text, which answers 200 with it. Text over 16,000 characters, with a NUL character or not valid UTF-8 answers 422 durable_session_instructions_invalid. Blank text removes the instructions. A fork into a new session copies them.",
+        "description": "Replaces the session's instructions, text its people write for every agent in it, and answers 200 with it. On a personal session only its owner can (403 for a guest); on an organization's session any participant can (403 durable_session_locked for one who lacks access to part of the scope). A product's session refuses it (409 durable_session_product_bound): its product alone chooses its instructions. A local session takes them only from its owner's own login, not from a plugin or an installation (403), and only while the desktop app on its machine applies them (409 durable_session_instructions_unsupported otherwise, or machine_revoked); blank text is taken whatever the app. The agent reads the text after Entire's own instructions, in a section that says the people in the session wrote it. Every turn that starts after the change runs with it, including a local session's, a report of background agents and a waiting message sent later, and so do the sub-agents such a turn starts and messages sent directly to a sub-agent. A turn already running, also when it is resumed or retried under its key, keeps what it started with. revision must be the session's instructions_revision, which the change raises by one; any other answers 409 durable_session_instructions_changed, except a repeat of the change that made the current text, which answers 200 with it. Text over 16,000 characters, with a NUL character or not valid UTF-8 answers 422 durable_session_instructions_invalid. Blank text removes the instructions. A fork into a new session copies them. The session's workstream can have instructions of its own for all of its sessions (PUT /durable/workstreams/{workstream_id}/instructions); the agent reads those first.",
         "operationId": "setDurableSessionInstructions",
         "parameters": [
           {
@@ -17707,6 +18015,7 @@
     },
     "/durable/sessions/{session_id}/local-prompts": {
       "post": {
+        "description": "Sends a guest prompt to an approved desktop and waits for turn admission. A new send answers 409 machine_remote_prompts_off while the machine refuses prompts from other devices and guests.",
         "operationId": "submitLocalGuestPrompt",
         "parameters": [
           {
@@ -17872,6 +18181,7 @@
     },
     "/durable/sessions/{session_id}/local-prompts/poll": {
       "post": {
+        "description": "Polls for an approved guest's prompt. Returns no prompt while the machine's remote_prompts is false. Approval and prompt expiry are unchanged.",
         "operationId": "pollLocalGuestPrompt",
         "parameters": [
           {
@@ -18206,6 +18516,7 @@
     },
     "/durable/sessions/{session_id}/local-turns/guest": {
       "post": {
+        "description": "Starts a turn for a live guest prompt. Answers 409 machine_remote_prompts_off if the machine's switch is off, even after hand-out.",
         "operationId": "createLocalGuestTurn",
         "parameters": [
           {
@@ -18870,7 +19181,7 @@
     },
     "/durable/sessions/{session_id}/local-turns/{turn_id}/finish": {
       "post": {
-        "description": "Ends a local session's pending turn with its outcome, a reply or a failure, and answers 204. The log must be stored up to log_seq (409 log_behind), so nobody sees a reply whose session cannot be resumed. It is taken however long after the last heartbeat. Repeating it after a lost answer succeeds; another outcome of an ended turn answers 409 turn_ended. The session's readers see a failure's error_code: empty_reply for an empty answer, call_limit for the model call limit, a local_* code for recognized local failures, otherwise model_error. steers and agents report what else the turn did; a steer past the turn's 10 answers 409 steer_limit, and a known steer_id with another prompt or images 409 idempotency_conflict, each storing nothing. The request body is at most 16 MiB. 409 writer_superseded, 404 turn_not_found. Requires what claiming requires.",
+        "description": "Ends a local session's pending turn with its outcome, a reply or a failure, and answers 204. The log must be stored up to log_seq (409 log_behind), so nobody sees a reply whose session cannot be resumed. It is taken however long after the last heartbeat. Repeating it after a lost answer succeeds; another outcome of an ended turn answers 409 turn_ended. The session's readers see a failure's error_code: empty_reply for an empty answer, call_limit for the model call limit, a local_* code for recognized local failures, otherwise model_error. shown_images, once a claim answered it, are the images the turn showed, for the owner alone: an invalid one refuses the finish (422 durable_session_images_invalid), one the session has no room for is left out, and a repeated finish changes none. steers and agents report what else the turn did; a steer past the turn's 10 answers 409 steer_limit, and a known steer_id with another prompt or images 409 idempotency_conflict, each storing nothing. The request body is at most 16 MiB. 409 writer_superseded, 404 turn_not_found. Requires what claiming requires.",
         "operationId": "finishDurableSessionLocalTurn",
         "parameters": [
           {
@@ -20765,7 +21076,7 @@
     },
     "/durable/sessions/{session_id}/people/{account_id}": {
       "delete": {
-        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Organization participants who lack access to part of the scope get 403 durable_session_locked. A removed person keeps access only through another live grant. Access is revoked before the person leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the person then stays listed, and the request can be sent again.",
+        "description": "Removes a person from a durable session and answers 204, also when they were not on it. On a personal session only its owner removes people (403 for anyone else) and cannot be removed (409); on an organization's session anyone whose access is ok removes anyone. Organization participants who lack access to part of the scope get 403 durable_session_locked. A removed person keeps access only through another live grant. Access is revoked before the person leaves the list: 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be revoked; the person then stays listed, and the request can be sent again. The list is that of the session's workstream: the person is removed from every session there, with the messages they left waiting in any.",
         "operationId": "removeDurableSessionPerson",
         "parameters": [
           {
@@ -20901,7 +21212,7 @@
         ]
       },
       "put": {
-        "description": "Adds a person to a durable session; repeating the request checks eligibility again and can restore a pending grant. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; a personal owner who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be a current member of the organization (owner, admin or member; access to one of its projects or repos alone is not enough) (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The person is listed before their access is granted; 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be granted: the person may then be listed without access, and sending the same request again grants it after the same checks. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
+        "description": "Adds a person to a durable session; repeating the request checks eligibility again and can restore a pending grant. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to everything in the scope (403 durable_session_scope_no_access; a personal owner who lacks part of it narrows the scope first). The person must have access to everything in the scope (409 durable_session_person_lacks_scope) and, on an organization's session, be a current member of the organization (owner, admin or member; access to one of its projects or repos alone is not enough) (409 durable_session_person_not_in_org). A session holds at most 50 added people (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The person is listed before their access is granted; 409 durable_session_access_changed means someone else changed who has access meanwhile, and 503 that access could not be granted: the person may then be listed without access, and sending the same request again grants it after the same checks. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted. The list is that of the session's workstream: the person is then on every session there.",
         "operationId": "addDurableSessionPerson",
         "parameters": [
           {
@@ -21485,6 +21796,361 @@
           }
         ],
         "summary": "Pin a durable session for yourself",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/preview/refresh": {
+      "post": {
+        "description": "Asks the machine of a local session for a new screenshot of the preview that runs there, and waits for it, up to 26 seconds: allow 30. Only the session's owner (403 for anyone else, 404 without access, 409 durable_session_not_local for a cloud session), also while a turn runs. Nothing else asks for one. Refused, in this order: 409 machine_revoked, machine_remote_prompts_off while the machine takes nothing from other devices, machine_offline when it was not heard from for 60 seconds, preview_refresh_unsupported when its desktop app takes none, preview_not_running for another preview than the one that is ready, and 429 preview_refresh_limited, with Retry-After, within 10 seconds of the last one asked for and while that is under way: until the machine answers, or for a minute if it never does. 409 preview_refresh_unavailable when the machine did not pick it up within 8 seconds, or is not the session's now: nothing happened. 503 preview_refresh_unconfirmed when it did but has not answered: the screenshot can still come, and the session then changes. Otherwise 200: check outcome, as only ok brought a new screenshot. Reuse the key only to retry the same request within a minute; another use answers 409 idempotency_conflict.",
+        "operationId": "refreshDurableSessionPreview",
+        "parameters": [
+          {
+            "description": "The local session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The local session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A fresh UUID v4 for each refresh. Reuse it only for identical retries within one minute.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A fresh UUID v4 for each refresh. Reuse it only for identical retries within one minute.",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRefreshInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewRefreshOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Take a new screenshot of a local session's preview",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/preview/screenshots/{version}": {
+      "get": {
+        "description": "The latest screenshot of a local session's preview, by the version the session's preview names. Only the session's owner may read it, also while the machine is offline and after the preview ended; anyone else gets 404, a locked caller 403 durable_session_locked. A version never changes: an If-None-Match with its ETag gets 304, after the access check. 404 when a newer one has replaced it: read the session again. 503 when it cannot be read now.",
+        "operationId": "getDurableSessionPreviewScreenshot",
+        "parameters": [
+          {
+            "description": "The image's ETag. A match after authorization returns 304 without a body.",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "The image's ETag. A match after authorization returns 304 without a body.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The version of the preview's screenshot.",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "The version of the preview's screenshot.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The image's bytes.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read the screenshot of a local session's preview",
         "tags": [
           "durable-sessions"
         ]
@@ -22524,7 +23190,7 @@
     },
     "/durable/sessions/{session_id}/scope": {
       "put": {
-        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, only current organization members count. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary: added repos are cloned with Git, and unchanged repos keep their edits. A workspace that cannot reach the Git host, or one an earlier author who cannot pull an added repo worked in, takes no added repos (409 sandbox_fresh_required); dismiss it first. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. An empty repository is cloned as an empty folder on its default branch. A repository the workspace cannot clone, because it is gone or the session cannot read it, fails the update and leaves the workspace as it was (503, whose repo member is that repository's scope id). Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again. A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Replaces a durable session's whole scope; a repo is named by its global id, repo_ followed by a ULID. On a personal session only its owner can; on an organization's session anyone whose access is ok can. The caller must have access to every item (403 durable_session_scope_no_access), and every person in the session to every item being added (409 durable_session_scope_excludes_person, naming them); on an organization's session, only current organization members count. People on the session only through a team are not checked; any who cannot reach an added item are locked out until they can. An attached workspace is updated in place, briefly resuming paused compute if necessary: added repos are cloned with Git, and unchanged repos keep their edits. A workspace that cannot reach the Git host, or one an earlier author who cannot pull an added repo worked in, takes no added repos (409 sandbox_fresh_required); dismiss it first. Because copies can survive outside the removed directory, using the same workspace still requires pull access to removed repositories. An empty repository is cloned as an empty folder on its default branch. A repository the workspace cannot clone, because it is gone or the session cannot read it, fails the update and leaves the workspace as it was (503, whose repo member is that repository's scope id). Local work in a removed repo or a conflicting checkout path blocks the update (409 sandbox_dirty). Resolve it first. Retry an interrupted update with the same scope (409 sandbox_scope_pending for a different update). Dismiss an expired workspace first (409 sandbox_expired). 409 durable_session_changed means the people or the scope changed meanwhile; read the session and send it again. A local session refuses this (409 durable_session_runs_locally). The scope is that of the session's workstream, so this changes it for every session there, with the same checks. An added repo joins this session's own workspace (checkout_scope) and no other's. A removed one is first taken out of each other session's workspace, which can fail as above for any of them; the scope then stays, and the same request goes on from there.",
         "operationId": "replaceDurableSessionScope",
         "parameters": [
           {
@@ -23476,7 +24142,7 @@
         ]
       },
       "put": {
-        "description": "Adds a team of the organization that owns the session to it; the team's members who are current members of the organization then have access, each locked out while they lack part of the scope. Repeating the request checks eligibility again and can restore a pending grant. A personal session cannot have teams (422). Anyone whose access is ok can add one. The caller must have access to everything in the scope (403 durable_session_scope_no_access), and must be able to see the team (404 otherwise). Only a team of the organization that owns the session can be added: Core checks this before anything is listed, and any other team answers 404 team not found. The team's members are not checked against the scope when it is added. A session holds at most 20 teams (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The team is listed before its access is granted; 409 durable_session_access_changed and 503 leave it listed without access until the same request is sent again, as for a person. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted.",
+        "description": "Adds a team of the organization that owns the session to it; the team's members who are current members of the organization then have access, each locked out while they lack part of the scope. Repeating the request checks eligibility again and can restore a pending grant. A personal session cannot have teams (422). Anyone whose access is ok can add one. The caller must have access to everything in the scope (403 durable_session_scope_no_access), and must be able to see the team (404 otherwise). Only a team of the organization that owns the session can be added: Core checks this before anything is listed, and any other team answers 404 team not found. The team's members are not checked against the scope when it is added. A session holds at most 20 teams (409 durable_session_full). 409 durable_session_changed means the scope changed meanwhile; send it again. The team is listed before its access is granted; 409 durable_session_access_changed and 503 leave it listed without access until the same request is sent again, as for a person. 403 durable_session_grant_refused means Core rejected the change. Remove any pending entry if it is no longer wanted. The list is that of the session's workstream: the team is then on every session there.",
         "operationId": "addDurableSessionTeam",
         "parameters": [
           {
@@ -24087,7 +24753,7 @@
     },
     "/durable/sessions/{session_id}/tunnel-prompts": {
       "post": {
-        "description": "Sends a prompt with optional images to a local session from any device, for its machine to run, and answers 201 with the turn_id it will run under and status waiting. Only the session's owner (403 for anyone else on it). The prompt waits, shown only to the owner as tunnel_prompt, until the machine, which polls its inbox, creates the turn; it expires if that has not happened within 60 seconds. The turn uses the latest turn's settings except for an explicitly chosen session model and thinking. Idempotency-Key is required: a retry with the same key, prompt and images answers 201 with Idempotency-Replayed: true and the send's status now (waiting, expired or started), another prompt 409 idempotency_conflict. 409 durable_session_not_local for a cloud session, machine_revoked when its machine is revoked, machine_remote_prompts_off while the machine takes nothing from other devices, machine_offline when its machine has not been heard from for 60 seconds (nothing is queued), durable_session_instructions_unsupported when the session has instructions and the desktop app there does not apply them, turn_pending while a turn runs or another tunnel prompt waits, durable_session_model_required when the session has had no turn yet. 409 tunnel_images_unavailable if the machine has not polled for images in the last minute. 422 for a blank prompt without images, a prompt over 32,000 characters or invalid images.",
+        "description": "Sends a prompt with optional images to a local session from any device, for its machine to run, and answers 201 with the turn_id it will run under and status waiting. Only the session's owner (403 for anyone else on it). The prompt waits, shown only to the owner as tunnel_prompt, until the machine, which polls its inbox, creates the turn; it expires if that has not happened within 60 seconds. The turn uses the latest turn's settings except for an explicitly chosen session model and thinking. Idempotency-Key is required: a retry with the same key, prompt and images answers 201 with Idempotency-Replayed: true and the send's status now (waiting, expired or started), another prompt 409 idempotency_conflict. 409 durable_session_not_local for a cloud session, machine_revoked when its machine is revoked, machine_remote_prompts_off while the machine takes no prompts from other devices and guests, machine_offline when its machine has not been heard from for 60 seconds (nothing is queued), durable_session_instructions_unsupported when the session has instructions and the desktop app there does not apply them, turn_pending while a turn runs or another tunnel prompt waits, durable_session_model_required when the session has had no turn yet. 409 tunnel_images_unavailable if the machine has not polled for images in the last minute. 422 for a blank prompt without images, a prompt over 32,000 characters or invalid images.",
         "operationId": "sendDurableSessionTunnelPrompt",
         "parameters": [
           {
@@ -24253,7 +24919,7 @@
     },
     "/durable/sessions/{session_id}/tunnel-queue": {
       "post": {
-        "description": "Control the owner’s main queue on the currently assigned desktop. A request waits up to eight seconds. Reuse its UUID key only for an identical retry within a minute. A 503 tunnel_queue_unconfirmed means the change may have happened. 409 machine_remote_prompts_off while the machine takes nothing from other devices.",
+        "description": "Control the owner’s main queue on the currently assigned desktop. A request waits up to eight seconds. Reuse its UUID key only for an identical retry within a minute. A 503 tunnel_queue_unconfirmed means the change may have happened. 409 machine_remote_prompts_off while the machine takes no prompts from other devices and guests.",
         "operationId": "controlDurableSessionTunnelQueue",
         "parameters": [
           {
@@ -24871,7 +25537,7 @@
     },
     "/durable/sessions/{session_id}/turns/{turn_id}/cancel": {
       "post": {
-        "description": "Cancels turn_id, one of the session's turns (404 otherwise), if it is still pending and answers 200 with the turn: failed with error_code canceled. No further model call is admitted for it and the agent is asked to stop its run; the conversation so far is kept, and the next message can be sent at once. A turn that waits for its new workspace (model_phase preparing_workspace) can be canceled: that workspace is discarded, and the next message that asks for one gets a fresh one. Once its workspace is ready, a turn that uses it cannot be canceled (409 durable_session_turn_uses_workspace). A canceled turn keeps no tools list. A turn that has already finished is returned unchanged. A product's session is stopped through the product instead (409 durable_session_product_bound). Requires the same access as sending (403 durable_session_locked). A local session refuses this (409 durable_session_runs_locally).",
+        "description": "Cancels turn_id, one of the session's turns (404 otherwise), if it is still pending and answers 200 with the turn: failed with error_code canceled. No further model call is admitted for it and the agent is asked to stop its run; the conversation so far is kept, and the next message can be sent at once. A turn that waits for its new workspace (model_phase preparing_workspace) can be canceled: that workspace is discarded, and the next message that asks for one gets a fresh one. Once its workspace is ready, a turn that uses it cannot be canceled (409 durable_session_turn_uses_workspace): stop it instead, which every turn allows. The turn's background agents work on after a cancel. A canceled turn keeps no tools list. A turn that has already finished is returned unchanged. A product's session is stopped through the product instead (409 durable_session_product_bound). Requires the same access as sending (403 durable_session_locked). A local session refuses this (409 durable_session_runs_locally).",
         "operationId": "cancelDurableSessionTurn",
         "parameters": [
           {
@@ -25210,6 +25876,207 @@
           }
         ],
         "summary": "Read an image of a durable session's turn",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/turns/{turn_id}/shown-images/{index}": {
+      "get": {
+        "description": "One image a turn of a local session showed: one its tools returned, or one its reply names by a path on the machine, as the harness copied it when the turn ended. index is the image's in the turn's shown_images. The answer is the image's bytes in that media type. Only the session's owner may read it, from any device and also while the machine is offline; anyone else gets 404, a locked caller 403 durable_session_locked. An image never changes: an If-None-Match with its ETag gets 304, after the access check. 404 when there is no such turn or image, when the log does not hold it where the machine said, and always in a cloud session. 503 when it cannot be read now. No request names a path, and none is read from the machine.",
+        "operationId": "getDurableSessionShownImage",
+        "parameters": [
+          {
+            "description": "The image's ETag. A match after authorization returns 304 without a body.",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "The image's ETag. A match after authorization returns 304 without a body.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The turn's ULID.",
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "description": "The turn's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The image's index in the turn's shown_images.",
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "description": "The image's index in the turn's shown_images.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The image's bytes.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read an image a local session's turn showed",
         "tags": [
           "durable-sessions"
         ]
@@ -25597,6 +26464,152 @@
           }
         ],
         "summary": "Read an image of a message sent into a durable session's running turn",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/sessions/{session_id}/turns/{turn_id}/stop": {
+      "post": {
+        "description": "Stops turn_id, one of the session's turns (404 otherwise), if it is still pending, and keeps its workspace. Answers 200 with the turn: stopped, with what the agent had written in partial_reply and its calls in tools. Once stopped, no further model call is admitted or billed for it. The agent's model call is cut off and the command it had running in the workspace is killed; a file it was writing is finished. The workspace stays as it then is, possibly with half-done work such as a partly run command, and the session's next message uses it; a message sent at once waits until the command has ended. A new workspace that is not ready yet (model_phase preparing_workspace) is discarded instead. The turn's sub-agents stop with it, also those in the background, which then report nothing; agents that earlier turns started work on. Messages waiting for the reply are held for their authors. A turn of any kind can be stopped, and a stopped turn is never resumed or retried: send a new message. Repeating the request is safe, and a turn that has already ended is returned unchanged. 409 durable_session_stop_unsupported: the agent's host cannot stop a turn yet, and the turn goes on; 503: it could not be asked. A product's session is stopped through the product instead (409 durable_session_product_bound). Requires the same access as sending (403 durable_session_locked), and a person: a plugin or an installation gets 403. A local session refuses this (409 durable_session_runs_locally).",
+        "operationId": "stopDurableSessionTurn",
+        "parameters": [
+          {
+            "description": "The session's ULID.",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "The session's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The turn's ULID.",
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "description": "The turn's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserChatTurnWire"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop a durable session's running turn and keep its workspace",
         "tags": [
           "durable-sessions"
         ]
@@ -27214,6 +28227,605 @@
           }
         ],
         "summary": "Take back one of your waiting messages",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/workstreams/{workstream_id}": {
+      "get": {
+        "description": "Returns a workstream with its people, teams, scope, instructions and every session in it, oldest first. A workstream has the ID of its first session, and the same access as each of its sessions: 404 for anyone not on them, and for an owner without workstreams. A caller whose access is locked gets the list of sessions without titles or activity, and no instructions.",
+        "operationId": "getDurableWorkstream",
+        "parameters": [
+          {
+            "description": "The workstream's ULID.",
+            "in": "path",
+            "name": "workstream_id",
+            "required": true,
+            "schema": {
+              "description": "The workstream's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to people for public profiles on the access list.",
+            "explode": false,
+            "in": "query",
+            "name": "include",
+            "schema": {
+              "description": "Set to people for public profiles on the access list.",
+              "enum": [
+                "people"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkstreamWire"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One workstream with its sessions",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/workstreams/{workstream_id}/instructions": {
+      "put": {
+        "description": "Replaces the instructions that all of a workstream's sessions share, and answers 200 with them. The rules are those of PUT /durable/sessions/{session_id}/instructions: the same people, the same limits (422 durable_session_instructions_invalid) and the same revision check, against the workstream's own instructions_revision (409 durable_session_instructions_changed). Every turn that starts after the change, in any of its sessions, runs with this text and then the session's own, each in a section that says who wrote it. A workstream starts without any. A local or a product's one refuses them (409 workstream_unsupported).",
+        "operationId": "setDurableWorkstreamInstructions",
+        "parameters": [
+          {
+            "description": "The workstream's ULID.",
+            "in": "path",
+            "name": "workstream_id",
+            "required": true,
+            "schema": {
+              "description": "The workstream's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkstreamInstructionsInputBody"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionInstructionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set the instructions all of a workstream's sessions share",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/workstreams/{workstream_id}/sessions": {
+      "post": {
+        "description": "Creates a cloud session in an existing workstream and answers 201 with it and its Location. It has the workstream's owner, people, teams and scope, and a title, model, instructions, wake-up setting, notes and transcript of its own. The caller must be able to use the workstream and to create a session for its owner: on a personal one that is its owner (403 for a guest), on an organization's any participant (403 durable_session_locked without access to all of the scope). checkout_scope picks which repos of the scope its own workspace checks out, all of them if omitted; one that is not in the scope answers 422 checkout_scope_not_in_scope. model, thinking and subagents are those of POST /durable/sessions, and so is Idempotency-Key. 409 workstream_full: it has 50 sessions. 409 workstream_unsupported: it is local or a product's. 409 workstream_not_enabled: its owner cannot have more sessions in it yet. 409 workstream_not_ready, durable_session_access_changed or durable_session_changed: it changed meanwhile; send the request again. 503: Core could not be asked. Nothing was created in any of these cases, and the same key can be used again. A workstream that has had a second session cannot be split again.",
+        "operationId": "addDurableWorkstreamSession",
+        "parameters": [
+          {
+            "description": "The workstream's ULID.",
+            "in": "path",
+            "name": "workstream_id",
+            "required": true,
+            "schema": {
+              "description": "The workstream's ULID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required. As for POST /durable/sessions: reuse it with the same request to retry, which returns the session the first attempt created.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Required. As for POST /durable/sessions: reuse it with the same request to retry, which returns the session the first attempt created.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkstreamSessionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurableSessionWire"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "description": "true when an earlier create or spawn with the same key created this session and nothing was created now; absent otherwise.",
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a session in a workstream",
+        "tags": [
+          "durable-sessions"
+        ]
+      },
+      "x-upstream": "activity"
+    },
+    "/durable/workstreams/{workstream_id}/title": {
+      "put": {
+        "description": "Names a workstream, in place of its first session's title, and answers 204. Each session keeps its own title. Whitespace runs are collapsed; the result must have 1 to 120 characters and no control characters (422). Whoever can change the people of its sessions can: the owner of a personal workstream, any participant of an organization's (403 otherwise, 403 durable_session_locked without access to all of its scope).",
+        "operationId": "setDurableWorkstreamTitle",
+        "parameters": [
+          {
+            "description": "The workstream's ULID.",
+            "in": "path",
+            "name": "workstream_id",
+            "required": true,
+            "schema": {
+              "description": "The workstream's ULID.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkstreamTitleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDocument"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          },
+          {
+            "oidc": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a workstream",
         "tags": [
           "durable-sessions"
         ]
@@ -30127,6 +31739,19 @@
             "name": "cursor",
             "schema": {
               "description": "Opaque continuation cursor from next_cursor; repeat the same filters and sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to public to return repository_ids as repo_ followed by the repository group ULID instead of placement ULIDs. Does not affect changes.",
+            "explode": false,
+            "in": "query",
+            "name": "repository_id_format",
+            "schema": {
+              "description": "Set to public to return repository_ids as repo_ followed by the repository group ULID instead of placement ULIDs. Does not affect changes.",
+              "enum": [
+                "public"
+              ],
               "type": "string"
             }
           }
@@ -38939,7 +40564,7 @@
     },
     "/repos/{repo_id}/changes/{number}/checkpoints": {
       "get": {
-        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nLists the checkpoints of a Change: those with a verified link to a commit in the Change's commit range, as on the Change timeline, in ascending checkpoint_id order; no other sort order and no filter is supported. Unverified link claims are not read. Follow next_cursor until it is absent to get every checkpoint; a commit range that cannot be read completely is an error, never a short page. A 200 omits a checkpoint whose verified link exists but that has no stored checkpoint row yet: ask again later for one you expect. A checkpoint whose row exists is listed whatever its payload state, including pending, partial or failed, so a listed id does not promise a readable payload. Every page reads the Change's range again: if the commits differ from the previous page's, the answer is 409 change_commits_incomplete. A checkpoint linked between pages can still be missed. On 409 change_commits_incomplete start again from the first page, without the cursor. Retry 502 and 503. Do not retry 400, 403, 404, 422, 409 change_commit_range_unavailable or 409 change_too_large unless the request or the Change has changed. A 500 may be retried but is not expected.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Also requires pull on a separate checkpoint-storage repository when configured; denial on that repository returns 404. Trails must be enabled. Send requests to the repository’s primary API region.",
+        "description": "**Accepted credentials:** User token, Plugin installation token.\n\nLists the checkpoints a Change owns, from those with a verified link to a commit in the Change's commit range, in ascending checkpoint_id order; no other sort order and no filter is supported. A Change's commits can carry checkpoints it does not own, which the Change timeline still shows: a checkpoint made on a branch this Change never used is left out when an open, draft or merged Change that used that branch contains its linked commit. Checkpoints made on this Change's own branch, including an earlier name, and all others stay. A Change with no commit range, or too large to list, takes nothing. Unverified link claims are not read. Follow next_cursor until it is absent to get every checkpoint. It is present only while more checkpoints remain. A commit range that cannot be read completely, this Change's or another's needed to decide ownership, is an error. A 200 omits a checkpoint whose verified link exists but that has no stored checkpoint row yet: ask again later for one you expect. A checkpoint whose row exists is listed whatever its payload state, including pending, partial or failed, so a listed id does not promise a readable payload. Every page reads the Change's range again: if the commits differ from the previous page's, the answer is 409 change_commits_incomplete. A checkpoint linked between pages can still be missed. On 409 change_commits_incomplete start again from the first page, without the cursor. Retry 502 and 503. Do not retry 400, 403, 404, 422, 409 change_commit_range_unavailable or 409 change_too_large unless the request or the Change has changed. change_too_large also covers a page that would need more than 500 other Changes read to decide which checkpoints this Change owns. A 500 may be retried but is not expected.\n\nUse an own-account bearer token (including supported service accounts) or a Core-issued plugin installation bearer token, subject to the permissions and restrictions below. Plugin assertion JWTs and plugin OAuth user-delegation tokens are not accepted here.\n\nRequires live repository pull permission (contents:read for plugin installations). Other authorized automation principals can also use this operation. Also requires pull on a separate checkpoint-storage repository when configured; denial on that repository returns 404. Trails must be enabled. Send requests to the repository’s primary API region.",
         "operationId": "changeCheckpointsByRepoID",
         "parameters": [
           {
@@ -86341,7 +87966,7 @@
         "type": "string",
         "description": "Served Insights contract version (semver), separate from build identity and stored-row provenance.",
         "examples": [
-          "1.1.3"
+          "1.1.4"
         ]
       },
       "SingleTrailMetrics": {
@@ -99275,7 +100900,7 @@
             "type": "string"
           },
           "remote_prompts": {
-            "description": "Whether the machine takes prompts, queued messages and queue commands that its owner sends from other devices, as its desktop app said last; true if it never said. While false those sends answer 409 machine_remote_prompts_off; a stop still works. Only the machine changes it.",
+            "description": "Whether the machine takes prompts from other devices and guests, including the owner’s queued messages and queue commands, as its desktop app said last; true if it never said. While false those sends answer 409 machine_remote_prompts_off; a stop still works. Only the machine changes it.",
             "type": "boolean"
           },
           "secret": {
@@ -99342,7 +100967,7 @@
             "type": "string"
           },
           "remote_prompts": {
-            "description": "Whether the machine takes prompts, queued messages and queue commands that its owner sends from other devices, as its desktop app said last; true if it never said. While false those sends answer 409 machine_remote_prompts_off; a stop still works. Only the machine changes it.",
+            "description": "Whether the machine takes prompts from other devices and guests, including the owner’s queued messages and queue commands, as its desktop app said last; true if it never said. While false those sends answer 409 machine_remote_prompts_off; a stop still works. Only the machine changes it.",
             "type": "boolean"
           }
         },
@@ -99756,6 +101381,35 @@
         "required": [
           "enabled",
           "revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionCheckoutInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DurableSessionCheckoutInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "checkout_scope": {
+            "description": "The repos of the session's scope that its own workspace checks out, and no other.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "checkout_scope"
         ],
         "type": "object"
       },
@@ -100782,6 +102436,136 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "DurableSessionPreviewShot": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "Its size in bytes, at most 1 MiB.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "current": {
+            "description": "False when it is of an earlier start of the preview, or of another.",
+            "type": "boolean"
+          },
+          "height": {
+            "description": "Its height in pixels.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "http_status": {
+            "description": "What the app answered the page with.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "media_type": {
+            "description": "image/png or image/jpeg.",
+            "type": "string"
+          },
+          "taken_at": {
+            "description": "When the API stored it.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "description": "The page's title. The page chose it: show it as text.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Names it in its address. A newer one replaces it, and its address then answers 404.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "width": {
+            "description": "Its width in pixels.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "current",
+          "taken_at",
+          "media_type",
+          "bytes",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "DurableSessionPreviewWire": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_at": {
+            "description": "When its status last changed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "failure_code": {
+            "description": "Why it failed, such as process-exit or readiness-timeout.",
+            "type": "string"
+          },
+          "generation": {
+            "description": "Raised each time the agent starts it anew.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of the folder it runs in, on the session's machine.",
+            "type": "string"
+          },
+          "preview_id": {
+            "description": "With generation, the preview to refresh.",
+            "type": "string"
+          },
+          "refresh_blocked_by": {
+            "description": "Why a refresh would be refused now, by its error code; absent when it may be asked for.",
+            "enum": [
+              "machine_revoked",
+              "machine_remote_prompts_off",
+              "machine_offline",
+              "preview_refresh_unsupported",
+              "preview_not_running"
+            ],
+            "type": "string"
+          },
+          "reported_at": {
+            "description": "When the machine last told of it, which it does at least once a minute while it runs.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "screenshot": {
+            "allOf": [
+              {
+                "description": "The latest screenshot, also after the preview ended. Absent until one was asked for."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionPreviewShot"
+              }
+            ]
+          },
+          "status": {
+            "description": "starting, ready, failed or stopped as the machine last said; unknown when it said starting or ready but has not repeated it for 150 seconds, or another app has the session since. Becoming unknown is not pushed: count from reported_at.",
+            "enum": [
+              "starting",
+              "ready",
+              "failed",
+              "stopped",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_id",
+          "generation",
+          "name",
+          "status",
+          "changed_at",
+          "reported_at"
+        ],
         "type": "object"
       },
       "DurableSessionScopeInputBody": {
@@ -101925,6 +103709,13 @@
               }
             ]
           },
+          "checkout_scope": {
+            "description": "The repos of scope that the session's own workspace checks out, when those are not all of them.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "type": "array"
+          },
           "compaction": {
             "allOf": [
               {
@@ -102041,6 +103832,16 @@
               "null"
             ]
           },
+          "preview": {
+            "allOf": [
+              {
+                "description": "Owner only. The web app the agent of a local session last ran on its machine, and the latest screenshot of it. Only on get, with access ok; absent when none was reported. It has no address here: the app runs on that machine alone."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionPreviewWire"
+              }
+            ]
+          },
           "scope": {
             "description": "The projects and repos the session may reach; may be empty.",
             "items": {
@@ -102139,6 +103940,16 @@
             "description": "How many messages wait, are held or are being sent (GET /durable/sessions/{session_id}/waiting-messages lists them). Only on get, with access ok.",
             "format": "int64",
             "type": "integer"
+          },
+          "workstream": {
+            "allOf": [
+              {
+                "description": "The workstream the session belongs to. All of its sessions have the same owner, people, teams and scope: a change through one is a change to all. Absent on a session from before workstreams until it is given one."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionWorkstreamWire"
+              }
+            ]
           }
         },
         "required": [
@@ -102155,6 +103966,33 @@
           "model_revision",
           "change_wakeups",
           "instructions_revision"
+        ],
+        "type": "object"
+      },
+      "DurableSessionWorkstreamWire": {
+        "additionalProperties": false,
+        "properties": {
+          "can_add_session": {
+            "description": "True on get when the caller can add a session to the workstream.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The workstream's ULID, which is its first session's too. Sessions with the same one belong together.",
+            "type": "string"
+          },
+          "sessions": {
+            "description": "How many sessions the workstream has, this one included. Present with title.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The workstream's name, otherwise its first session's title. With include=summary on list and get, and access ok, where the owner has workstreams.",
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -105525,7 +107363,7 @@
             "type": "boolean"
           },
           "remote_prompts": {
-            "description": "False while the machine takes nothing from its owner's other devices: this poll gets stops only, and sends to the machine are refused. Absent means true. The latest poll's stands.",
+            "description": "False while the machine takes no prompts from other devices and guests: this poll gets stops only, and sends to the machine are refused. Absent means true. The latest poll's stands.",
             "type": "boolean"
           }
         },
@@ -105625,6 +107463,16 @@
             "description": "Only with queue enabled. Add each to the local queue by message_id, then acknowledge it.",
             "items": {
               "$ref": "#/components/schemas/LocalInboxMessageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "preview_commands": {
+            "description": "Only with preview_capture. At most one: take the screenshot now and reply via inbox/preview. Handed out once.",
+            "items": {
+              "$ref": "#/components/schemas/PreviewInboxCommand"
             },
             "type": [
               "array",
@@ -105820,6 +107668,48 @@
         ],
         "type": "object"
       },
+      "LocalPreviewReportWire": {
+        "additionalProperties": false,
+        "properties": {
+          "failure_code": {
+            "description": "With failed: the local harness's reason.",
+            "type": "string"
+          },
+          "generation": {
+            "description": "Raised by each start.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The base name of the folder it runs in. Its first 200 bytes are kept.",
+            "type": "string"
+          },
+          "preview_id": {
+            "description": "The local harness's id for the session's preview.",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "type": "string"
+          },
+          "status": {
+            "description": "How it does.",
+            "enum": [
+              "starting",
+              "ready",
+              "failed",
+              "stopped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_id",
+          "generation",
+          "name",
+          "status"
+        ],
+        "type": "object"
+      },
       "LocalSessionClaimInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -105894,8 +107784,16 @@
             "description": "Heartbeats may include model_phase.",
             "type": "boolean"
           },
+          "preview_reports": {
+            "description": "Heartbeats may include preview.",
+            "type": "boolean"
+          },
           "session_instructions": {
             "description": "True when the claim was sent with session_instructions: every turn created with this epoch answers its instructions.",
+            "type": "boolean"
+          },
+          "shown_images": {
+            "description": "A turn's finish may include shown_images.",
             "type": "boolean"
           },
           "writer_epoch": {
@@ -106016,6 +107914,74 @@
         },
         "required": [
           "machine_id"
+        ],
+        "type": "object"
+      },
+      "LocalShownImageWire": {
+        "additionalProperties": false,
+        "properties": {
+          "block": {
+            "description": "The image's place among the result's images, from 0.",
+            "format": "int64",
+            "maximum": 31,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes": {
+            "description": "The image's decoded size.",
+            "format": "int64",
+            "maximum": 8388608,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "data": {
+            "description": "With ref: the image in standard base64, at most 4 MiB decoded and 6 MiB with the reply's others.",
+            "type": "string"
+          },
+          "entry": {
+            "description": "The log entry of the call's result, N-0.",
+            "type": "string"
+          },
+          "height": {
+            "description": "Its height in pixels, if known.",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "log_seq": {
+            "description": "The seq of the log batch that holds the entry, at most the finish's log_seq.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "media_type": {
+            "description": "The image's media type, which its bytes must show.",
+            "pattern": "^image/(png|jpeg|gif|webp)$",
+            "type": "string"
+          },
+          "ref": {
+            "description": "The Markdown image's destination as the reply has it.",
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "tool_index": {
+            "description": "The place in tools of the read or preview call that returned the image. With entry, log_seq, block and bytes, and without ref and data.",
+            "format": "int64",
+            "maximum": 199,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "width": {
+            "description": "Its width in pixels, if known.",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "media_type"
         ],
         "type": "object"
       },
@@ -106710,6 +108676,17 @@
               }
             ]
           },
+          "shown_images": {
+            "description": "Only when the claim answered shown_images: the images the turn showed, for the session's owner alone. At most 32 of tools and 8 of the reply. Not part of what a repeated finish is recognized by: those stored first stand.",
+            "items": {
+              "$ref": "#/components/schemas/LocalShownImageWire"
+            },
+            "maxItems": 40,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "steers": {
             "description": "Messages sent into the turn that its agent has placed. One already stored is left alone. A turn takes 10.",
             "items": {
@@ -106796,6 +108773,16 @@
           "partial": {
             "description": "The reply so far. Its newest 16 KiB are kept.",
             "type": "string"
+          },
+          "preview": {
+            "allOf": [
+              {
+                "description": "Only when the claim answered preview_reports: the web app the session's agent runs on the machine, for its owner alone. Send each change of it, and while it runs at least one a minute, also after its turn: it is stored before the turn is looked at, so turn_ended still keeps it. Ignored on a guest's turn. Never an address."
+              },
+              {
+                "$ref": "#/components/schemas/LocalPreviewReportWire"
+              }
+            ]
           },
           "reply_offsets": {
             "additionalProperties": {
@@ -107932,6 +109919,7 @@
             "$ref": "#/components/schemas/MeTrailProject"
           },
           "repository_ids": {
+            "description": "Visible Trail scope. Placement ULIDs by default; with repository_id_format=public, canonical repo_ IDs. Unresolved public IDs are omitted and flagged as unroutable_repos in meta.partial.",
             "items": {
               "type": "string"
             },
@@ -109957,6 +111945,215 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "PreviewInboxCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "generation": {
+            "description": "Exactly this start of it.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "height": {
+            "description": "Of the page, in CSS pixels.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "preview_id": {
+            "description": "Exactly this preview; for another than runs, answer not_running.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "The command identifier to return in the reply.",
+            "type": "string"
+          },
+          "session_id": {
+            "description": "The local session whose preview to look at.",
+            "type": "string"
+          },
+          "width": {
+            "description": "Of the page, in CSS pixels.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "preview_id",
+          "generation",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "PreviewRefreshInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PreviewRefreshInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "generation": {
+            "description": "The preview's generation.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "machine_id": {
+            "description": "The session's current machine ULID. A refresh cannot follow a move.",
+            "type": "string"
+          },
+          "preview_id": {
+            "description": "The preview's preview_id.",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "machine_id",
+          "preview_id",
+          "generation"
+        ],
+        "type": "object"
+      },
+      "PreviewRefreshOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PreviewRefreshOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "outcome": {
+            "description": "ok when preview has the new screenshot. Otherwise the one before stays: the preview ended meanwhile, its page was not drawn in time, or it could not be shown.",
+            "enum": [
+              "ok",
+              "not_running",
+              "timed_out",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "preview": {
+            "allOf": [
+              {
+                "description": "The preview as it is now."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionPreviewWire"
+              }
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "PreviewReplyInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PreviewReplyInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "outcome": {
+            "description": "ok with a screenshot, and only then.",
+            "enum": [
+              "ok",
+              "not_running",
+              "timed_out",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "request_id": {
+            "description": "The request identifier from the inbox command. The first reply stands.",
+            "pattern": "^qc-[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "screenshot": {
+            "allOf": [
+              {
+                "description": "The screenshot, taken out of sight in a page of its own."
+              },
+              {
+                "$ref": "#/components/schemas/PreviewShotUploadWire"
+              }
+            ]
+          },
+          "session_id": {
+            "description": "The session identifier from the inbox command.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "PreviewShotUploadWire": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The image in standard base64, at most 1 MiB decoded.",
+            "type": "string"
+          },
+          "height": {
+            "description": "Its height in pixels.",
+            "format": "int64",
+            "maximum": 8192,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "http_status": {
+            "description": "What the app answered the page with.",
+            "format": "int64",
+            "maximum": 999,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "media_type": {
+            "description": "The image's media type, which its bytes must show.",
+            "pattern": "^image/(png|jpeg)$",
+            "type": "string"
+          },
+          "title": {
+            "description": "The page's title. Its first 200 bytes are kept.",
+            "type": "string"
+          },
+          "width": {
+            "description": "Its width in pixels.",
+            "format": "int64",
+            "maximum": 8192,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "media_type",
+          "data",
+          "width",
+          "height"
+        ],
         "type": "object"
       },
       "ProblemDocument": {
@@ -118904,6 +121101,50 @@
         ],
         "type": "object"
       },
+      "ShownImageWire": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "The image's size in bytes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "height": {
+            "description": "Its height in pixels, as its header says; absent when unknown.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "index": {
+            "description": "The image's index in its address.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "media_type": {
+            "description": "The image's media type: image/png, image/jpeg, image/gif or image/webp.",
+            "type": "string"
+          },
+          "ref": {
+            "description": "For an image the reply names: the Markdown image's destination exactly as the reply has it, without surrounding angle brackets. Each is listed once, however often the reply names it.",
+            "type": "string"
+          },
+          "tool_index": {
+            "description": "For an image a tool returned: the call's place in the turn's tools, from 0. Either this or ref.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "width": {
+            "description": "Its width in pixels, as its header says; absent when unknown.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "media_type",
+          "bytes"
+        ],
+        "type": "object"
+      },
       "SkillCollapse": {
         "additionalProperties": false,
         "properties": {
@@ -124217,7 +126458,7 @@
             "type": "string"
           },
           "partial_reply": {
-            "description": "On a pending individual turn or transcript: the newest 16 KiB of the reply text the agent is writing, if any, without thinking or tool calls. Never present on a turn an automation runs. The final reply may replace it. Absent when unavailable. In a local session it is what the machine last sent.",
+            "description": "On a pending individual turn or transcript: the newest 16 KiB of the reply text the agent is writing, if any, without thinking or tool calls. On a stopped turn, wherever it is read: the same as it was when the turn was stopped, for good. Never present on a turn an automation runs. The final reply may replace it. Absent when unavailable. In a local session it is what the machine last sent.",
             "type": "string"
           },
           "prompt": {
@@ -124253,12 +126494,23 @@
             "description": "The cloud model failed before calling tools. This records the failure, not current permission to retry.",
             "type": "boolean"
           },
+          "shown_images": {
+            "description": "Only on the transcript of a local session, for its owner, once the turn has ended: the images its tools returned and its reply names. Read each at turns/{id}/shown-images/{index}. Absent for none, and when the machine's desktop app or its harness is from before them.",
+            "items": {
+              "$ref": "#/components/schemas/ShownImageWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "status": {
-            "description": "pending while the reply is awaited; succeeded with a reply; failed with an error_code.",
+            "description": "pending while the reply is awaited; succeeded with a reply; failed with an error_code; stopped when a person stopped it, with what it had written in partial_reply and no error_code.",
             "enum": [
               "pending",
               "succeeded",
-              "failed"
+              "failed",
+              "stopped"
             ],
             "type": "string"
           },
@@ -124290,7 +126542,7 @@
             "type": "string"
           },
           "tools": {
-            "description": "The tools the agent called during a turn that offers workspace or MCP tools, in call order: names and outcomes, with optional inspection only on the local session transcript. While the turn is pending it is read live, when the agent can report it. A turn canceled or stopped while it runs keeps no list, except in a local session, where the list is what the machine last sent. At most 200; absent for none.",
+            "description": "The tools the agent called during a turn that offers workspace or MCP tools, in call order: names and outcomes, with optional inspection only on the local session transcript. While the turn is pending it is read live, when the agent can report it. A stopped turn keeps the calls it had made, one that was cut off as failed. A turn that was canceled, or ended by a product's stop, keeps no list, except in a local session, where the list is what the machine last sent. At most 200; absent for none.",
             "items": {
               "$ref": "#/components/schemas/UserChatToolCallWire"
             },
@@ -125193,6 +127445,285 @@
           "if",
           "after",
           "output"
+        ],
+        "type": "object"
+      },
+      "WorkstreamInstructionsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/WorkstreamInstructionsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "instructions": {
+            "description": "The whole new text, at most 16,000 characters, without NUL characters. Blank text removes the instructions.",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The instructions_revision this text replaces.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instructions",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "WorkstreamSessionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/WorkstreamSessionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "checkout_scope": {
+            "description": "The repos of the workstream's scope that the session's own workspace checks out; an empty list for none. If omitted, all of them. A retry must repeat it.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "model": {
+            "description": "The session's model until a person's message names another, one GET /durable/models lists (422 durable_session_model_unavailable for any other). If omitted, the session has none until a message names one. A retry must repeat it.",
+            "type": "string"
+          },
+          "subagents": {
+            "allOf": [
+              {
+                "description": "As for POST /durable/sessions."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionSubagentsBody"
+              }
+            ]
+          },
+          "thinking": {
+            "description": "The thinking level that goes with model, one of its thinking_levels in GET /durable/models (422 durable_session_thinking_unsupported otherwise; 422 durable_session_model_required without model). If omitted, the model's default. A retry must repeat it.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkstreamSessionWire": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When the session was created.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The account that created the session.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The session's ULID.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "As on the session.",
+            "enum": [
+              "cloud",
+              "local"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "allOf": [
+              {
+                "description": "Its title, whether it is working, its last activity and whether it is unread, as in the sessions list. Only with access ok."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionSummaryWire"
+              }
+            ]
+          },
+          "viewer": {
+            "allOf": [
+              {
+                "description": "Your own pin and archive state."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionViewerWire"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "created_by",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "WorkstreamTitleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/WorkstreamTitleInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "title": {
+            "description": "1 to 120 characters after collapsing whitespace, without control characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "WorkstreamWire": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/WorkstreamWire.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "access": {
+            "description": "As on a session: locked when the caller lacks access to part of scope.",
+            "enum": [
+              "ok",
+              "locked"
+            ],
+            "type": "string"
+          },
+          "can_add_session": {
+            "description": "True when the caller can add a session (POST /durable/workstreams/{workstream_id}/sessions).",
+            "type": "boolean"
+          },
+          "can_manage": {
+            "description": "True when the caller can rename it and change its people, teams and scope.",
+            "type": "boolean"
+          },
+          "can_set_instructions": {
+            "description": "True when the caller can change its instructions.",
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "When the first session was created.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The account that created the first session.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The workstream's ULID, which its first session has too.",
+            "type": "string"
+          },
+          "instructions": {
+            "description": "What its people wrote for every agent in all of its sessions. A turn that starts after a change runs with it, before the session's own instructions. Only with access ok, and only when set.",
+            "type": "string"
+          },
+          "instructions_revision": {
+            "description": "The revision of instructions, for PUT /durable/workstreams/{workstream_id}/instructions.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "The kind of all of its sessions.",
+            "enum": [
+              "cloud",
+              "local"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "description": "Who owns the workstream and every session in it."
+              },
+              {
+                "$ref": "#/components/schemas/DurableSessionOwnerWire"
+              }
+            ]
+          },
+          "people": {
+            "description": "The people on every session of it, as on a session. The people routes of any of its sessions change them.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionPersonWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "scope": {
+            "description": "The projects and repos its sessions may reach. Everyone in the workstream needs access to all of them.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionScopeItemWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sessions": {
+            "description": "Its sessions, oldest first; the first one has the workstream's id.",
+            "items": {
+              "$ref": "#/components/schemas/WorkstreamSessionWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "teams": {
+            "description": "The teams on every session of it, as on a session.",
+            "items": {
+              "$ref": "#/components/schemas/DurableSessionTeamWire"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "The name people gave it, otherwise its first session's title. Absent when there is neither, or access is locked.",
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "owner",
+          "created_by",
+          "created_at",
+          "scope",
+          "people",
+          "teams",
+          "access",
+          "instructions_revision",
+          "sessions"
         ],
         "type": "object"
       }
